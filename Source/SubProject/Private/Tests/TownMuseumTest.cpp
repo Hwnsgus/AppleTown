@@ -247,6 +247,14 @@ bool FTownMuseumRoute::Update()
         if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==8)) return true;
         Museum->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Museum->IsComplete(TEXT("Fossil")) && Layout->Snapshot().Rooms.Num()==3);
+        // Reuse the verified floor positions with the new placeable models.
+        const FName Models[]={TownItems::DollNari,TownItems::RiverTrout,TownItems::BonesMammoth};
+        for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
+            Read->Layout.Rooms.FindChecked(Wings[I].Address).Furniture[0]=Spot(Models[I]);
+        if (!Test->TestTrue(TEXT("Exhibit models restore"),Saves->Restore(Player,Read))) return true;
+        const auto Restored=Layout->Snapshot();
+        for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
+            Test->TestTrue(Models[I].ToString(),Restored.Rooms.FindChecked(Wings[I].Address).Furniture.Contains(Spot(Models[I])));
         Read->Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Cell={23,23};
         Read->Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Item=TownItems::MoonBed;
         Test->TestFalse(TEXT("Furniture through a wall refused"),Saves->Restore(Player,Read));

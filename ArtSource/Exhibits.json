@@ -1,0 +1,254 @@
+{
+  "SM_BonesBrachio": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19192
+  },
+  "SM_BonesRex": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17288
+  },
+  "SM_BonesMammoth": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 16936
+  },
+  "SM_BonesTricera": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 18496
+  },
+  "SM_BonesStego": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19508
+  },
+  "SM_BonesRaptor": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17288
+  },
+  "SM_RiverTrout": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13824
+  },
+  "SM_RiverCatfish": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13892
+  },
+  "SM_RiverPerch": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13272
+  },
+  "SM_RiverPike": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13588
+  },
+  "SM_RiverGoldfish": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13272
+  },
+  "SM_RiverGuppy": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13272
+  },
+  "SM_RiverBluegill": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13904
+  },
+  "SM_RiverLoach": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13576
+  },
+  "SM_DollRabbit": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6320
+  },
+  "SM_DollMiso": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17362
+  },
+  "SM_DollNari": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19330
+  },
+  "SM_DollToto": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 15250
+  },
+  "SM_DollBomi": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 20590
+  },
+  "SM_DollLumi": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 43106
+  },
+  "SM_DollDuri": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 31709
+  },
+  "SM_DollBeodeul": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 30250
+  },
+  "SM_DollBogeul": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 59862
+  },
+  "SM_DollSyami": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 25682
+  },
+  "SM_CuratorDesk": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1060
+  },
+  "SM_RockCase": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1496
+  },
+  "SM_ReadingSeat": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 624
+  },
+  "SM_SpecimenRack": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1976
+  }
+}
