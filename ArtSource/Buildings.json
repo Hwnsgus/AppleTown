@@ -1,0 +1,74 @@
+{
+  "SM_Cottage": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 18132
+  },
+  "SM_Cafe": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 16648
+  },
+  "SM_Acorn": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 15430
+  },
+  "SM_Bench": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 840
+  },
+  "SM_Fence": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1200
+  },
+  "SM_Post": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 532
+  },
+  "SM_Lamp": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 728
+  },
+  "SM_Sign": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 496
+  }
+}

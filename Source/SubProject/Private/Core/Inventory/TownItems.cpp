@@ -1,0 +1,119 @@
+#include "Core/Inventory/TownItems.h"
+
+using EGroup = ETownFurnitureGroup;
+
+#define LOCTEXT_NAMESPACE "TownItems"
+TConstArrayView<FTownItemSpec> TownItems::Catalog()
+{
+    static const FTownItemSpec Items[] = {
+        {Rod, 1, LOCTEXT("Rod", "낚싯대"), LOCTEXT("RodHint", "장착하고 물가에서 F를 눌러 보세요."), TEXT("Rod")},
+        {Apple, 10, LOCTEXT("Apple", "사과"), LOCTEXT("AppleHint", "햇볕이 닿은 쪽부터 발그레 익었어요."), TEXT("Apple"), {0,0}, 20, true},
+        {Minnow, 5, LOCTEXT("Minnow", "피라미"), LOCTEXT("MinnowHint", "은빛 비늘이 물결처럼 반짝여요."), TEXT("Minnow"), {0,0}, 60, true},
+        {Carp, 5, LOCTEXT("Carp", "붕어"), LOCTEXT("CarpHint", "수련 잎 그늘을 좋아하는 물고기예요."), TEXT("Carp"), {0,0}, 120, true},
+        {Koi, 5, LOCTEXT("Koi", "비단잉어"), LOCTEXT("KoiHint", "물 위에 꽃잎이 떠다니는 줄 알았어요."), TEXT("Koi"), {0,0}, 400, true},
+        {Fence, 50, LOCTEXT("Fence","나무 울타리"), LOCTEXT("FenceHint","한 칸씩 이어 작은 정원을 만들어요."), TEXT("Picket"), {1,1}, 30, false, EGroup::Garden},
+        {Chair, 10, LOCTEXT("Chair","꽃잎 의자"), LOCTEXT("ChairHint","꽃 한 송이와 포근한 노란 방석."), TEXT("Chair"), {1,1}, 240, false, EGroup::Seat},
+        {Lamp, 10, LOCTEXT("Lamp","마을 가로등"), LOCTEXT("LampHint","산책길을 따라 세워 보세요."), TEXT("Lamp"), {1,1}, 140, false, EGroup::Lighting},
+        {Bench, 10, LOCTEXT("Bench","공원 벤치"), LOCTEXT("BenchHint","옆자리에 친구를 위한 여유가 있어요."), TEXT("Bench"), {2,1}, 180, false, EGroup::Seat},
+        {Sign, 10, LOCTEXT("Sign","새싹 이정표"), LOCTEXT("SignHint","화살표를 돌려 길을 알려 주세요."), TEXT("Sign"), {1,1}, 100, false, EGroup::Garden},
+        {Bed, 10, LOCTEXT("Bed","꽃이불 침대"), LOCTEXT("BedHint","민트빛 조각 이불에 꽃이 피었어요."), TEXT("Bed"), {1,2}, 460, false, EGroup::Table},
+        {Desk, 10, LOCTEXT("Desk","편지 책상"), LOCTEXT("DeskHint","초록 갓 아래 편지지를 펼쳐 뒀어요."), TEXT("Desk"), {2,1}, 160, false, EGroup::Table},
+        {Sofa, 10, LOCTEXT("Sofa","살구 소파"), LOCTEXT("SofaHint","폭신한 쿠션 두 개가 나란히 기대 있어요."), TEXT("Sofa"), {2,1}, 640, false, EGroup::Seat},
+        {Workbench, 10, LOCTEXT("Workbench","튼튼 작업대"), LOCTEXT("WorkbenchHint","놓아두고 F를 누르면 무엇이든 만들 수 있어요."), TEXT("Workbench"), {2,1}, 90, false, EGroup::Storage},
+        {Table, 10, LOCTEXT("Table","찻잔 탁자"), LOCTEXT("TableHint","찻잔이 두 개예요. 누구를 부를까요?"), TEXT("Table"), {1,1}, 110, false, EGroup::Table},
+        {Planter, 10, LOCTEXT("Planter","들꽃 화단"), LOCTEXT("PlanterHint","돌 틈에서도 꽃은 색색으로 피어요."), TEXT("Planter"), {1,1}, 200, false, EGroup::Garden},
+        {Shelf, 10, LOCTEXT("Shelf","이야기 책장"), LOCTEXT("ShelfHint","마을 이야기가 칸칸이 꽂혀 있어요."), TEXT("Shelf"), {2,1}, 480, false, EGroup::Storage},
+        {Campfire, 10, LOCTEXT("Campfire","모닥불"), LOCTEXT("CampfireHint","저녁이 되면 주변을 따뜻하게 밝혀요."), TEXT("Campfire"), {1,1}, 150, false, EGroup::Lighting},
+        {Stool, 10, LOCTEXT("Stool","그루터기 의자"), LOCTEXT("StoolHint","나이테 위에 폭신한 방석을 올렸어요."), TEXT("Stool"), {1,1}, 100, false, EGroup::Seat},
+        {Deckchair, 10, LOCTEXT("Deckchair","파도 긴의자"), LOCTEXT("DeckchairHint","줄무늬 천에 누우면 바다가 생각나요."), TEXT("Deckchair"), {1,2}, 200, false, EGroup::Seat},
+        {ShellSeat, 10, LOCTEXT("ShellSeat","진주 조개 의자"), LOCTEXT("ShellSeatHint","조개껍데기에 진주 쿠션을 쏙."), TEXT("ShellSeat"), {1,1}, 320, false, EGroup::Seat},
+        {MoonBed, 10, LOCTEXT("MoonBed","초승달 침대"), LOCTEXT("MoonBedHint","두 사람이 덮어도 넉넉한 밤하늘 이불."), TEXT("MoonBed"), {2,2}, 740, false, EGroup::Table},
+        {Picnic, 10, LOCTEXT("Picnic","소풍 식탁"), LOCTEXT("PicnicHint","체크무늬 보 위에 사과를 나눠 뒀어요."), TEXT("Picnic"), {2,1}, 280, false, EGroup::Table},
+        {Nightstand, 10, LOCTEXT("Nightstand","잠자리 협탁"), LOCTEXT("NightstandHint","책갈피를 꽂아 두면 내일도 이어 읽어요."), TEXT("Nightstand"), {1,1}, 120, false, EGroup::Table},
+        {Dresser, 10, LOCTEXT("Dresser","무지개 서랍장"), LOCTEXT("DresserHint","양말 한 짝은 분명 이 안에 있어요."), TEXT("Dresser"), {1,1}, 240, false, EGroup::Storage},
+        {Wardrobe, 10, LOCTEXT("Wardrobe","도토리 옷장"), LOCTEXT("WardrobeHint","가을 외투에선 아직 숲 냄새가 나요."), TEXT("Wardrobe"), {2,1}, 430, false, EGroup::Storage},
+        {Cubby, 10, LOCTEXT("Cubby","우편 정리장"), LOCTEXT("CubbyHint","색깔별로 편지와 소포를 나눠 둬요."), TEXT("Cubby"), {2,1}, 260, false, EGroup::Storage},
+        {Sewing, 10, LOCTEXT("Sewing","재봉 작업대"), LOCTEXT("SewingHint","실패를 돌리면 꽃무늬 천이 조금씩 나와요."), TEXT("Sewing"), {2,1}, 350, false, EGroup::Storage},
+        {TulipLight, 10, LOCTEXT("TulipLight","튤립 스탠드"), LOCTEXT("TulipLightHint","꽃봉오리 셋이 저녁이면 환해져요."), TEXT("TulipLight"), {1,1}, 180, false, EGroup::Lighting},
+        {FloorLight, 10, LOCTEXT("FloorLight","반딧불 바닥등"), LOCTEXT("FloorLightHint","밤길을 따라 작은 빛을 이어 보세요."), TEXT("FloorLight"), {1,1}, 90, false, EGroup::Lighting},
+        {StarLantern, 10, LOCTEXT("StarLantern","별빛 랜턴"), LOCTEXT("StarLanternHint","밤하늘에서 별 하나를 빌려 왔어요."), TEXT("StarLantern"), {1,1}, 210, false, EGroup::Lighting},
+        {Rocket, 10, LOCTEXT("Rocket","혜성 모형 로켓"), LOCTEXT("RocketHint","동그란 창 너머로 은하수가 보여요."), TEXT("Rocket"), {1,1}, 330, false, EGroup::Lighting},
+        {Oven, 10, LOCTEXT("Oven","체리 오븐"), LOCTEXT("OvenHint","노릇노릇 구워지는 빵을 구경해요."), TEXT("Oven"), {1,1}, 310, false, EGroup::Kitchen},
+        {Fridge, 10, LOCTEXT("Fridge","민트 냉장고"), LOCTEXT("FridgeHint","여행지에서 모은 자석을 붙여 뒀어요."), TEXT("Fridge"), {1,1}, 380, false, EGroup::Kitchen},
+        {CoffeeCart, 10, LOCTEXT("CoffeeCart","모닝 커피차"), LOCTEXT("CoffeeCartHint","동네 한 바퀴에 커피 향이 따라와요."), TEXT("CoffeeCart"), {2,1}, 400, false, EGroup::Kitchen},
+        {BakeryCase, 10, LOCTEXT("BakeryCase","빵집 진열대"), LOCTEXT("BakeryCaseHint","오늘의 첫 빵은 동글동글한 단팥빵."), TEXT("BakeryCase"), {2,1}, 420, false, EGroup::Kitchen},
+        {TeaShelf, 10, LOCTEXT("TeaShelf","꽃차 찻장"), LOCTEXT("TeaShelfHint","어느 찻잔으로 마실지 골라 보세요."), TEXT("TeaShelf"), {1,1}, 200, false, EGroup::Kitchen},
+        {Gelato, 10, LOCTEXT("Gelato","젤라토 수레"), LOCTEXT("GelatoHint","딸기와 레몬을 한 스푼씩 담았어요."), TEXT("Gelato"), {2,1}, 360, false, EGroup::Kitchen},
+        {Washstand, 10, LOCTEXT("Washstand","물방울 세면대"), LOCTEXT("WashstandHint","거울 앞에 칫솔 두 개가 나란히 서요."), TEXT("Washstand"), {1,1}, 190, false, EGroup::Bath},
+        {Bathtub, 10, LOCTEXT("Bathtub","구름 거품 욕조"), LOCTEXT("BathtubHint","작은 오리가 거품 사이를 헤엄쳐요."), TEXT("Bathtub"), {2,1}, 370, false, EGroup::Bath},
+        {Washer, 10, LOCTEXT("Washer","소다 세탁기"), LOCTEXT("WasherHint","둥근 창에 비눗방울이 맺혀 있어요."), TEXT("Washer"), {1,1}, 320, false, EGroup::Bath},
+        {Laundry, 10, LOCTEXT("Laundry","산들 빨랫대"), LOCTEXT("LaundryHint","햇살이 수건과 양말 사이에 걸렸어요."), TEXT("Laundry"), {2,1}, 150, false, EGroup::Bath},
+        {Mirror, 10, LOCTEXT("Mirror","호수 전신거울"), LOCTEXT("MirrorHint","잔잔한 물빛이 도는 타원 거울이에요."), TEXT("Mirror"), {1,1}, 210, false, EGroup::Bath},
+        {Hamper, 10, LOCTEXT("Hamper","버들 빨래통"), LOCTEXT("HamperHint","갓 갠 수건을 포개 담았어요."), TEXT("Hamper"), {1,1}, 100, false, EGroup::Bath},
+        {Keyboard, 10, LOCTEXT("Keyboard","노을 전자건반"), LOCTEXT("KeyboardHint","하얀 건반 위에 노을이 내려앉았어요."), TEXT("Keyboard"), {2,1}, 390, false, EGroup::Hobby},
+        {Gramophone, 10, LOCTEXT("Gramophone","나팔꽃 축음기"), LOCTEXT("GramophoneHint","황금 나팔 안에 꽃술이 숨어 있어요."), TEXT("Gramophone"), {1,1}, 290, false, EGroup::Hobby},
+        {Telescope, 10, LOCTEXT("Telescope","별자리 망원경"), LOCTEXT("TelescopeHint","가장 밝은 별에 이름을 지어 주세요."), TEXT("Telescope"), {1,1}, 280, false, EGroup::Hobby},
+        {Easel, 10, LOCTEXT("Easel","들녘 이젤"), LOCTEXT("EaselHint","한 뼘짜리 캔버스에 담은 마을 풍경."), TEXT("Easel"), {1,1}, 160, false, EGroup::Hobby},
+        {Surfboard, 10, LOCTEXT("Surfboard","물결 서핑보드"), LOCTEXT("SurfboardHint","바닷바람을 기다리는 파도 무늬 보드."), TEXT("Surfboard"), {1,1}, 220, false, EGroup::Hobby},
+        {Barbell, 10, LOCTEXT("Barbell","새벽 운동대"), LOCTEXT("BarbellHint","조금씩 무게를 늘려 가는 재미가 있죠."), TEXT("Barbell"), {2,1}, 300, false, EGroup::Hobby},
+        {Fountain, 10, LOCTEXT("Fountain","연꽃 분수"), LOCTEXT("FountainHint","연잎을 타고 물방울이 톡톡 떨어져요."), TEXT("Fountain"), {2,2}, 500, false, EGroup::Garden},
+        {Birdhouse, 10, LOCTEXT("Birdhouse","지붕 새집"), LOCTEXT("BirdhouseHint","현관에 작은 횃대를 달아 뒀어요."), TEXT("Birdhouse"), {1,1}, 140, false, EGroup::Garden},
+        {Citrus, 10, LOCTEXT("Citrus","금귤 화분"), LOCTEXT("CitrusHint","작은 해가 가지마다 열렸어요."), TEXT("Citrus"), {1,1}, 170, false, EGroup::Garden},
+        {Branch, 30, LOCTEXT("Branch","나뭇가지"), LOCTEXT("BranchHint","나무 아래에 떨어져 있어요. 판자의 재료예요."), TEXT("Branch"), {0,0}, 10, true},
+        {Stone, 30, LOCTEXT("Stone","돌멩이"), LOCTEXT("StoneHint","풀밭 여기저기에 있어요. 묵직하고 단단해요."), TEXT("Stone"), {0,0}, 12, true},
+        {Flower, 30, LOCTEXT("Flower","들꽃"), LOCTEXT("FlowerHint","날마다 다른 자리에 피어나요."), TEXT("Flower"), {0,0}, 16, true},
+        {Shell, 30, LOCTEXT("Shell","조가비"), LOCTEXT("ShellHint","모래사장에서 주워요. 빛을 은은하게 비춰요."), TEXT("Shell"), {0,0}, 24, true},
+        {Plank, 30, LOCTEXT("Plank","판자"), LOCTEXT("PlankHint","작업대에서 나뭇가지를 다듬어 만들어요."), TEXT("Plank"), {0,0}, 12},
+        {Cloth, 30, LOCTEXT("Cloth","포근한 천"), LOCTEXT("ClothHint","가판대에서 늘 살 수 있어요."), TEXT("Cloth"), {0,0}, 60}
+    };
+    return MakeArrayView(Items);
+}
+
+const FTownItemSpec* TownItems::Find(FName Item)
+{
+    for (const auto& Spec : Catalog())
+        if (Spec.Id == Item) return &Spec;
+    return nullptr;
+}
+
+TConstArrayView<FName> TownItems::Furniture(ETownFurnitureGroup Group)
+{
+    static const auto Sections=[]()
+    {
+        TArray<TArray<FName>> Result;
+        Result.SetNum(int32(EGroup::Count));
+        for (const auto& Spec : Catalog())
+        {
+            if (!Spec.IsFurniture()) continue;
+            Result[0].Add(Spec.Id);
+            if (Spec.Group>EGroup::All && Spec.Group<EGroup::Count) Result[int32(Spec.Group)].Add(Spec.Id);
+        }
+        return Result;
+    }();
+    if (Group>=EGroup::Count) return {};
+    return Sections[int32(Group)];
+}
+
+FText TownItems::GroupName(ETownFurnitureGroup Group)
+{
+    switch (Group)
+    {
+    case EGroup::All: return LOCTEXT("GroupAll","전체 가구");
+    case EGroup::Seat: return LOCTEXT("GroupSeat","의자와 소파");
+    case EGroup::Table: return LOCTEXT("GroupTable","침대와 탁자");
+    case EGroup::Storage: return LOCTEXT("GroupStorage","수납과 작업");
+    case EGroup::Lighting: return LOCTEXT("GroupLighting","조명과 장식");
+    case EGroup::Kitchen: return LOCTEXT("GroupKitchen","주방과 카페");
+    case EGroup::Bath: return LOCTEXT("GroupBath","욕실과 생활");
+    case EGroup::Hobby: return LOCTEXT("GroupHobby","음악과 취미");
+    case EGroup::Garden: return LOCTEXT("GroupGarden","정원과 마을");
+    default: return FText::GetEmpty();
+    }
+}
+
+bool TownItems::IsPickup(FName Item)
+{
+    const auto* Spec = Find(Item);
+    return Spec && Item != Rod && !Spec->IsFurniture();
+}
+#undef LOCTEXT_NAMESPACE

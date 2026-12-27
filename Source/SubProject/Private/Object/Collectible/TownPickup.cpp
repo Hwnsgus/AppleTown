@@ -1,0 +1,70 @@
+#include "Object/Collectible/TownPickup.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Core/Audio/TownFeedback.h"
+#include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Inventory/TownItems.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+
+ATownPickup::ATownPickup()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = false;
+    Hover = CreateDefaultSubobject<USphereComponent>(TEXT("Hover"));
+    SetRootComponent(Hover);
+    Hover->InitSphereRadius(20.f);
+    Hover->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    Hover->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Hover->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+    Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));
+    Visual->SetupAttachment(Hover);
+    Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Point = CreateDefaultSubobject<UTownInteractionPoint>(TEXT("Pickup"));
+    Point->SetupAttachment(Hover);
+    Point->Action = ETownAction::Pickup;
+    Point->bEnabled = false;
+}
+
+void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInstant)
+{
+    const FTownItemSpec* Spec = TownItems::Find(Id);
+    check(Spec);
+    Item = Id;
+    Origin = GetActorLocation();
+    Destination = End;
+    Age = -Delay;
+    Flight = FMath::Sqrt(2.f * FMath::Max(0.f, float(Origin.Z - End.Z)) / 980.f) + .14f;
+    Point->DisplayName = Spec->Name;
+    Point->Prompt = FText::Format(NSLOCTEXT("Town", "Pick", "{0} 줍기"), Spec->Name);
+    const FString Path = FString::Printf(TEXT("/Game/SubProject/Object/Collectible/SM_%s.SM_%s"),
+        *Spec->Art.ToString(), *Spec->Art.ToString());
+    Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));
+    if (bInstant) SetActorLocation(End);
+    Point->bEnabled = bInstant;
+    SetActorTickEnabled(!bInstant);
+}
+
+void ATownPickup::Tick(float Seconds)
+{
+    Super::Tick(Seconds);
+    Age += Seconds;
+    if (Age < 0.f) return;
+    const float Fraction = FMath::Min(Age / Flight, 1.f);
+    FVector P = FMath::Lerp(Origin,Destination,Fraction);
+    P.Z += 490.f * Flight * Flight * Fraction * (1.f - Fraction);
+    if (Age >= Flight)
+    {
+        if (Age - Seconds < Flight)
+            GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Land"), FMath::FRandRange(.93f,1.13f));
+        const float Bounce = FMath::Clamp((Age-Flight)/.235f,0.f,1.f);
+        P.Z += 27.f * Bounce * (1.f-Bounce);
+        if (Bounce >= 1.f)
+        {
+            Point->bEnabled = true;
+            SetActorTickEnabled(false);
+        }
+    }
+    SetActorLocation(P);
+    Visual->SetRelativeRotation(FRotator(0,0,22.f*FMath::Sin(Fraction*UE_PI)));
+}

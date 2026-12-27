@@ -1,0 +1,52 @@
+#pragma once
+
+#include "AbilitySystemInterface.h"
+#include "GameFramework/Character.h"
+#include "Core/Character/TownLook.h"
+#include "TownCharacterBase.generated.h"
+
+class UGameplayAbility;
+class UTownAttributeSet;
+
+UCLASS(Abstract, Blueprintable)
+class SUBPROJECT_API ATownCharacterBase : public ACharacter, public IAbilitySystemInterface
+{
+    GENERATED_BODY()
+
+public:
+    ATownCharacterBase();
+    virtual void OnConstruction(const FTransform& Transform) override;
+    virtual void Tick(float DeltaSeconds) override;
+    FVector RodTip() const { return Pose.RodTip(); }
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Appearance")
+    TSoftObjectPtr<UTownLook> Look;
+
+    virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bag")
+    TObjectPtr<class UTownInventoryComponent> Inventory;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Interaction", meta=(ClampMin="0", Units="cm"))
+    float InteractionRange = 200.f;
+
+private:
+    UPROPERTY()
+    FTownPoseManager Pose;
+
+protected:
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void PossessedBy(AController* NewController) override;
+    virtual void UnPossessed() override;
+    virtual void OnRep_Controller() override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GAS")
+    TObjectPtr<UAbilitySystemComponent> AbilitySystem;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GAS")
+    TObjectPtr<UTownAttributeSet> Attributes;
+
+    UPROPERTY(EditDefaultsOnly, Category = "GAS")
+    TArray<TSubclassOf<UGameplayAbility>> StartupAbilities;
+};

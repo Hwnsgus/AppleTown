@@ -1,0 +1,38 @@
+<canvas id=c width=1080 height=1920></canvas><script src="plan.js"></script><script>
+const q=new URLSearchParams(location.search),ep=q.get('ep'),test=q.get('test'),x=c.getContext('2d'),P=EP[ep];
+const F='"Noto Sans KR","Malgun Gothic",sans-serif',INK='#3b2f2a',TEAL='#1f7a6b',CREAM='#fff6df',WY=640,H=1280;
+const DAYS=[13,18,19,20,22,23,24,27],dx=d=>90+(d-13)/14*900;
+const img=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('missing '+u));i.src=u});
+const cl=t=>Math.max(0,Math.min(1,t)),es=t=>{t=cl(t);return t*t*(3-2*t)},out=t=>1-(1-cl(t))**3,bk=t=>{t=cl(t);const k=1.7;return 1+(k+1)*(t-1)**3+k*(t-1)**2},mix=(a,b,t)=>a+(b-a)*t;
+let n0=0;for(const s of P){s.f0=n0;s.n=s.b*18;n0+=s.n}
+let last=13;for(const s of P){if(s.d){s.from=last;last=s.d}else s.from=s.to=last;s.to=last}
+if(ep=='all'||1){const fd=P.find(s=>s.d).d;let hit=0;for(const s of P){if(!hit){if(!s.d){s.from=s.to=ep=='all'?13:fd}else{s.from=fd;hit=1}}}}
+const seqN={flight:144,pip:90,orbit:108,residents:108,keepers:108,clay:126,room:108,fronts:114,catalog:108};
+function crop(I,cx,cy,z,w,h,dx,dy){let sw=I.width/z,sh=sw*h/w;if(sh>I.height/z){sh=I.height/z;sw=sh*w/h}const sx=Math.max(0,Math.min(I.width-sw,cx*I.width-sw/2)),sy=Math.max(0,Math.min(I.height-sh,cy*I.height-sh/2));x.drawImage(I,sx,sy,sw,sh,dx,dy,w,h)}
+async function prep(s){if(s.src&&!s.I){s.I=await img('/p/'+encodeURI(s.src));if(s.k=='card'){const b=document.createElement('canvas');b.width=270;b.height=320;const y=b.getContext('2d');y.filter='blur(9px) brightness(.85) saturate(1.15)';const h=s.I.height,w=h*270/320;if(s.full){y.fillStyle='#e9c98f';y.filter='none';y.fillRect(0,0,270,320)}else y.drawImage(s.I,(s.I.width-w)/2,0,w,h,-15,-15,300,350);s.B=b}}}
+async function pic(s,i){ // draws window contents at 0,0
+ const u=i/s.n;
+ if(s.src){if(s.k=='fill')crop(s.I,mix(...s.x,es(u)),.52,mix(...s.z,es(u)),1080,H,0,0);
+  else{x.drawImage(s.B,0,0,1080,H);const w=s.full?1020:1010,h=s.full?510:740,k=.9+.1*bk((i-2)/12)+.03*u;x.save();x.translate(540,s.full?400:480);x.scale(k,k);x.shadowColor='rgba(40,25,15,.35)';x.shadowBlur=40;x.shadowOffsetY=16;x.fillStyle=CREAM;x.beginPath();x.roundRect(-w/2,-h/2,w,h,38);x.fill();x.shadowColor='transparent';x.clip();crop(s.I,mix(...(s.x||[.5,.5]),es((u-.1)/.6)),.5,1,w,h,-w/2,-h/2);x.restore()}}
+ else{const N=seqN[s.id];let j=s.k=='end'||s.k=='title'?Math.floor(i*Math.min(1,N/s.n)):i;if(s.k=='title'&&(s.id=='residents'||s.id=='keepers'))j+=48;j=Math.min(N-1,j);const I=await img(test?`/v/test/${s.id}/${String(Math.floor(N*.65)).padStart(4,"0")}.jpg`:`/v/f/${s.id}/${String(j).padStart(4,"0")}.jpg`);x.drawImage(I,0,-40,1080,1360)}
+}
+function lines(s,i){const big=s.k=='title'||s.k=='end',L=s.t.split('\n'),sz=big?(L.some(l=>l.length>11)?82:92):(L.some(l=>l.length>13)?70:80),lh=sz*1.2;
+ const total=70+22+lh*L.length+12+48;let y=188+(365-total)/2;
+ const pill=s.k=='title'?'사과마을 개발일지  '+(ep=='all'?'요약':s.n0||s.ep||''):s.k=='end'?'사과마을 개발일지':`12월 ${s.d}일`;
+ const fresh=s.d!==s.prev;x.textAlign='center';x.textBaseline='middle';x.font=`800 38px ${F}`;const w=x.measureText(pill).width+64,k=fresh?bk(i/9):1;
+ x.save();x.translate(540,y+32);x.scale(k,k);x.fillStyle=s.k=='shot'?TEAL:TEAL;x.beginPath();x.roundRect(-w/2,-32,w,64,32);x.fill();x.fillStyle='#fff';x.fillText(pill,0,1);x.restore();y+=70+22;
+ L.forEach((l,m)=>{const t=(i-1-m*3)/9,o=cl(t*1.5);x.save();x.globalAlpha=o;x.fillStyle=INK;x.font=`900 ${sz}px ${F}`;if(x.measureText(l).width>960)x.font=`900 ${Math.floor(sz*960/x.measureText(l).width)}px ${F}`;x.fillText(l,540,y+lh/2+34*(1-out(t)));x.restore();y+=lh});
+ y+=12;x.save();x.globalAlpha=cl((i-8)/8);x.fillStyle='#7a6250';x.font=`700 42px ${F}`;if(x.measureText(s.s).width>960)x.font=`700 ${Math.floor(42*960/x.measureText(s.s).width)}px ${F}`;x.fillText(s.s,540,y+24);x.restore()}
+let apple;
+function track(s,i){const y=612,px=mix(dx(s.from),dx(s.to),es(i/14));x.lineCap='round';x.lineWidth=8;x.strokeStyle='#e8d6ae';x.beginPath();x.moveTo(90,y);x.lineTo(990,y);x.stroke();x.strokeStyle='#e2604a';x.beginPath();x.moveTo(90,y);x.lineTo(px,y);x.stroke();
+ for(const d of DAYS){x.beginPath();x.arc(dx(d),y,10,0,7);x.fillStyle=dx(d)<=px+1?'#e2604a':'#d9c394';x.fill()}
+ const h=s.from!=s.to?Math.sin(Math.PI*cl(i/14))*30:0;x.drawImage(apple,px-32,y-40-h,64,64)}
+function win(y0,fn){x.save();x.beginPath();x.roundRect(0,y0,1080,H+80,[56,56,0,0]);x.clip();x.translate(0,y0);return fn().then(()=>x.restore())}
+async function frame(n){let k=P.findIndex(s=>n<s.f0+s.n),s=P[k],p=P[k-1],i=n-s.f0;await prep(s);x.fillStyle=CREAM;x.fillRect(0,0,1080,1920);
+ const t=out(i/9);if(p&&i<9){await prep(p);await win(WY,()=>pic(p,p.n-1))}
+ await win(p?WY+(1-t)*H:WY,()=>pic(s,i));lines(s,i);track(s,i)}
+(async()=>{try{await document.fonts.load(`900 80px ${F}`,'가');apple=await img('/p/ArtSource/Icons/T_Apple.png');P.forEach((s,k)=>{s.n0=s.k=='title'&&s.n?0:0;s.prev=k?P[k-1].d:undefined});P[0].ep={ep1:'1편',ep2:'2편',ep3:'3편',ep4:'4편',ep5:'5편',ep6:'6편'}[ep];
+ const todo=test?P.map(s=>s.f0+Math.floor(s.n*.7)):[...Array(n0).keys()],a=+(q.get('a')||0),b=+(q.get('m')||1);const busy=[];
+ for(let j=a;j<todo.length;j+=b){await frame(todo[j]);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',test?.8:.96));busy.push(fetch(`/save/${test?'t_':''}${ep}/${String(test?j:todo[j]).padStart(4,'0')}.jpg`,{method:'POST',body:bl}));if(busy.length>6)await busy.shift()}
+ await Promise.all(busy);await fetch(`/done/${ep}/${a}`)}catch(e){await fetch('/err/'+encodeURIComponent(ep+' '+e.stack))}})()
+</script>

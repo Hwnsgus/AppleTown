@@ -1,0 +1,119 @@
+{
+  "SM_Branch": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 332
+  },
+  "SM_Stone": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 616
+  },
+  "SM_Flower": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3064
+  },
+  "SM_Shell": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1956
+  },
+  "SM_Plank": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 336
+  },
+  "SM_Cloth": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2592
+  },
+  "SM_Workbench": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2188
+  },
+  "SM_Table": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3518
+  },
+  "SM_Planter": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8860
+  },
+  "SM_Shelf": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3848
+  },
+  "SM_Campfire": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2700
+  },
+  "SM_Stool": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2830
+  },
+  "SM_Stall": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19544
+  }
+}

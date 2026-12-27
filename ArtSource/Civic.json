@@ -1,0 +1,56 @@
+{
+  "SM_MuseumFront": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10360
+  },
+  "SM_BoutiqueFront": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 29350
+  },
+  "SM_OfficeFront": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 18138
+  },
+  "SM_RoomMuseum": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 46184
+  },
+  "SM_RoomBoutique": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 49726
+  },
+  "SM_RoomOffice": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 34800
+  }
+}

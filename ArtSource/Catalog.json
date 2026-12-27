@@ -1,0 +1,478 @@
+{
+  "SM_Deckchair": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4306,
+    "tiles": [
+      1,
+      2
+    ],
+    "set": "Seaside"
+  },
+  "SM_ShellSeat": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7246,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Seaside"
+  },
+  "SM_MoonBed": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13128,
+    "tiles": [
+      2,
+      2
+    ],
+    "set": "Seaside"
+  },
+  "SM_Picnic": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9536,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Seaside"
+  },
+  "SM_Nightstand": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4482,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Seaside"
+  },
+  "SM_Dresser": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4596,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Workshop"
+  },
+  "SM_Wardrobe": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3636,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Workshop"
+  },
+  "SM_Cubby": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9790,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Workshop"
+  },
+  "SM_Sewing": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7288,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Workshop"
+  },
+  "SM_TulipLight": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5576,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Lighting"
+  },
+  "SM_FloorLight": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2526,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Lighting"
+  },
+  "SM_StarLantern": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3418,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Lighting"
+  },
+  "SM_Rocket": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3862,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Lighting"
+  },
+  "SM_Oven": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6756,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_Fridge": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3332,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_CoffeeCart": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 15284,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_BakeryCase": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19284,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_TeaShelf": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13168,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_Gelato": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13032,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Kitchen"
+  },
+  "SM_Washstand": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4150,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Bathtub": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7588,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Washer": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5564,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Laundry": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4960,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Mirror": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4834,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Hamper": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9512,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Bath"
+  },
+  "SM_Keyboard": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4788,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Gramophone": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3666,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Telescope": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2600,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Easel": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3404,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Surfboard": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3024,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Barbell": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2118,
+    "tiles": [
+      2,
+      1
+    ],
+    "set": "Hobby"
+  },
+  "SM_Fountain": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 12064,
+    "tiles": [
+      2,
+      2
+    ],
+    "set": "Garden"
+  },
+  "SM_Birdhouse": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2776,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Garden"
+  },
+  "SM_Citrus": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10020,
+    "tiles": [
+      1,
+      1
+    ],
+    "set": "Garden"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "SM_OrchardTree": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14864
+  },
+  "SM_Blossom": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 19024
+  },
+  "SM_Fir": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7572
+  },
+  "SM_Flowers1": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1320
+  },
+  "SM_Flowers2": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1320
+  },
+  "SM_Flowers3": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1320
+  },
+  "SM_Hedge": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2150
+  },
+  "SM_Sprigs": {
+    "folder": "Object/Garden",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 476
+  }
+}

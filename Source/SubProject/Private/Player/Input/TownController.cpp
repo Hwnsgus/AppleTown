@@ -1,0 +1,383 @@
+#include "Player/Input/TownController.h"
+#include "Player/UI/TownHUD.h"
+#include "Player/Crafting/TownCraftTable.h"
+#include "Player/Decoration/TownDecorator.h"
+#include "Player/Owning/TownOwnerDesk.h"
+#include "Player/Shopping/TownShopVisit.h"
+#include "Player/UI/TownNameField.h"
+#include "Player/Visiting/TownServiceVisit.h"
+#include "Player/Working/TownCafeShift.h"
+#include "AbilitySystemComponent.h"
+#include "Core/Audio/TownFeedback.h"
+#include "Core/Inventory/TownInventoryComponent.h"
+#include "Town/Harvest/TownHarvestSubsystem.h"
+#include "Town/Housing/TownRoomSubsystem.h"
+#include "Town/Rest/TownRestSubsystem.h"
+#include "Core/Time/TownClockSubsystem.h"
+#include "Player/Catalog/TownCatalogView.h"
+#include "Core/Character/TownCharacterBase.h"
+#include "Core/GAS/TownInteractAbility.h"
+#include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Interaction/TownInteractionSubsystem.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputAction.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+
+namespace
+{
+bool IsArriving(const ATownController& PC)
+{
+    const auto* Hud=Cast<ATownHUD>(PC.GetHUD());
+    return (Hud && Hud->IsLoadingVillage()) || PC.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms() ||
+        PC.GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep();
+}
+}
+
+void ATownController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    auto* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
+    TownMapping = NewObject<UInputMappingContext>(this);
+    auto Map = [this](FKey Key)
+    {
+        auto* Action = NewObject<UInputAction>(TownMapping);
+        Action->ValueType = EInputActionValueType::Boolean;
+        TownMapping->MapKey(Action, Key);
+        return Action;
+    };
+    for (const FKey& Key : { EKeys::W, EKeys::A, EKeys::S, EKeys::D })
+    {
+        const FVector Direction = Key == EKeys::W ? FVector::ForwardVector :
+            Key == EKeys::S ? -FVector::ForwardVector :
+            Key == EKeys::D ? FVector::RightVector : -FVector::RightVector;
+        Input->BindAction(Map(Key), ETriggerEvent::Triggered, this, &ATownController::Move, Direction);
+    }
+    Input->BindAction(Map(EKeys::F), ETriggerEvent::Started, this, &ATownController::Interact);
+    Input->BindAction(Map(EKeys::I), ETriggerEvent::Started, this, &ATownController::ToggleBag);
+    Input->BindAction(Map(EKeys::G), ETriggerEvent::Started, this, &ATownController::ToggleCatalog);
+    for (const FKey& Key : {EKeys::B,EKeys::R,EKeys::X,EKeys::Home,EKeys::Escape,EKeys::MouseScrollUp,EKeys::MouseScrollDown})
+        Input->BindAction(Map(Key),ETriggerEvent::Started,this,&ATownController::DecorationKey,Key);
+    if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+        Enhanced->AddMappingContext(TownMapping, 0);
+}
+
+void ATownController::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!IsLocalController()) return;
+    bShowMouseCursor = true;
+    bEnableClickEvents = true;
+    SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+}
+
+void ATownController::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (IsReadingCatalog()) CatalogView()->Close();
+    if (IsDecorating()) Decorator()->Finish();
+    if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+        Enhanced->RemoveMappingContext(TownMapping);
+    Super::EndPlay(Reason);
+}
+
+void ATownController::OnUnPossess()
+{
+    if (IsReadingCatalog()) CatalogView()->Close();
+    if (IsDecorating()) Decorator()->Finish();
+    if (auto* Manager = UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld()))
+        Manager->CancelFor(Cast<ATownCharacterBase>(GetPawn()));
+    Super::OnUnPossess();
+}
+
+UTownCatalogView* ATownController::CatalogView() const
+{
+    return ULocalPlayer::GetSubsystem<UTownCatalogView>(GetLocalPlayer());
+}
+
+bool ATownController::IsReadingCatalog() const
+{
+    auto* View=CatalogView();
+    return View && View->IsOpen();
+}
+
+void ATownController::ToggleCatalog()
+{
+    if (auto* View=CatalogView())
+    {
+        if (View->IsOpen()) View->Close();
+        else if (!IsArriving(*this)) View->Open(this);
+    }
+}
+
+UTownDecorator* ATownController::Decorator() const
+{
+    return ULocalPlayer::GetSubsystem<UTownDecorator>(GetLocalPlayer());
+}
+
+bool ATownController::IsDecorating() const
+{
+    auto* Mode=Decorator();
+    return Mode && Mode->Active();
+}
+
+void ATownController::PlayerTick(float DeltaSeconds)
+{
+    Super::PlayerTick(DeltaSeconds);
+    if (IsDecorating() && !IsReadingCatalog()) Decorator()->Update(DeltaSeconds);
+}
+
+void ATownController::FlushPressedKeys()
+{
+    if (IsDecorating()) Decorator()->StopStroke();
+    Super::FlushPressedKeys();
+}
+
+bool ATownController::PointerPosition(FVector2D& Pixel) const
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    if (TestPointer.IsSet())
+    {
+        Pixel=TestPointer.GetValue();
+        return Pixel.X>=0 && Pixel.Y>=0;
+    }
+#endif
+    float X,Y;
+    if (!GetMousePosition(X,Y)) return false;
+    Pixel={X,Y};
+    return true;
+}
+
+bool ATownController::InputKey(const FInputKeyEventArgs& Params)
+{
+    // While a name is being typed, keys pressed after clicking elsewhere belong to the text, not to the village.
+    if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer()); Field && Field->IsOpen() &&
+        !Params.Key.IsMouseButton() && !Params.Key.IsGamepadKey() && Params.Key!=EKeys::Escape && Params.Event==IE_Pressed)
+    {
+        Field->Focus();
+        return true;
+    }
+    const bool bRight=Params.Key==EKeys::RightMouseButton;
+    if ((bRight || Params.Key==EKeys::LeftMouseButton) && IsDecorating() && !IsReadingCatalog())
+    {
+        if (Params.Event==IE_Released)
+        {
+            // The final mouse movement and release can arrive between two player ticks.
+            FVector2D Pixel;
+            if (PointerPosition(Pixel)) Decorator()->Point(Pixel);
+            Decorator()->Release(bRight);
+        }
+        if (Params.Event==IE_Pressed || Params.Event==IE_DoubleClick)
+        {
+            FVector2D Pixel;
+            if (PointerPosition(Pixel) && (!GetHUD() || !GetHUD()->GetHitBoxAtCoordinates(Pixel)))
+            {
+                Decorator()->Press(Pixel,bRight);
+                return true;
+            }
+        }
+    }
+    // Only HUD clicks reach the stock HUD dispatcher during editing.
+    return Super::InputKey(Params);
+}
+
+void ATownController::DecorationKey(FKey Key)
+{
+    if (IsReadingCatalog())
+    {
+        if (Key==EKeys::Escape || Key==EKeys::B) CatalogView()->Close();
+        else if (Key==EKeys::MouseScrollUp) CatalogView()->Next(-1);
+        else if (Key==EKeys::MouseScrollDown) CatalogView()->Next(1);
+        return;
+    }
+    auto* Mode=Decorator();
+    if (!Mode || IsArriving(*this)) return;
+    if (!Mode->Active())
+    {
+        if (Key==EKeys::Escape) LeaveVisit();
+        if (Key==EKeys::B)
+        {
+            GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close();
+            Mode->Begin(this);
+        }
+        return;
+    }
+    if (Key==EKeys::B || Key==EKeys::Escape) Mode->Finish();
+    else if (Key==EKeys::R) Mode->Turn();
+    else if (Key==EKeys::X) Mode->Collect();
+    else if (Key==EKeys::Home) Mode->CenterView();
+    else if (Key==EKeys::MouseScrollUp) Mode->Zoom(1);
+    else if (Key==EKeys::MouseScrollDown) Mode->Zoom(-1);
+}
+
+void ATownController::Move(FVector Direction)
+{
+    if (IsReadingCatalog()) return;
+    if (IsDecorating())
+    {
+        Decorator()->Pan(Direction);
+        return;
+    }
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    if (!User || bBagOpen || IsArriving(*this)) return;
+    GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close();
+    GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User);
+    User->AddMovementInput(Direction);
+}
+
+void ATownController::Interact()
+{
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    if (!User || bBagOpen || IsReadingCatalog() || IsDecorating() || IsArriving(*this)) return;
+    if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;
+    if (auto* Shift=GetLocalPlayer()->GetSubsystem<UTownCafeShift>(); Shift->IsOpen()) Shift->Primary();
+    else User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
+}
+
+void ATownController::ToggleBag()
+{
+    if (IsArriving(*this)) return;
+    if (IsReadingCatalog())
+    {
+        CatalogView()->Close();
+        if (bBagOpen) return;
+    }
+    if (IsDecorating()) Decorator()->Finish();
+    LeaveVisit();
+    bBagOpen = !bBagOpen;
+    bMovingStack = false;
+    GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Bag"),bBagOpen ? 1.f : .85f);
+}
+
+bool ATownController::LeaveVisit()
+{
+    if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return true;
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    auto* Actions = GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    const auto* Point = User ? Actions->ActivePoint(User) : nullptr;
+    return Point && (GetLocalPlayer()->GetSubsystem<UTownServiceVisit>()->Host() || Point->Action==ETownAction::Shop || Point->Action==ETownAction::Craft ||
+        Point->Action==ETownAction::Work) && Actions->CancelFor(User);
+}
+
+bool ATownController::HasRod() const
+{
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    return User && User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
+}
+
+void ATownController::ToggleRod()
+{
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    if (!User || !bBagOpen) return;
+    if (GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ToggleRod(User)) bBagOpen = false;
+}
+
+void ATownController::ClickBag(FName Button)
+{
+    auto* User = Cast<ATownCharacterBase>(GetPawn());
+    if (!User) return;
+    if (IsReadingCatalog()) { CatalogView()->Click(Button); return; }
+    if (Button==TEXT("Catalog")) { ToggleCatalog(); return; }
+    if (Button==TEXT("CatalogGifts"))
+    {
+        if (auto* View=CatalogView()) View->Claim(this);
+        return;
+    }
+    if (Button.GetComparisonIndex()==FName(TEXT("Wake")).GetComparisonIndex())
+    {
+        GetWorld()->GetSubsystem<UTownRestSubsystem>()->SleepUntil(User,ETownPhase(Button.GetNumber()-1));
+        return;
+    }
+    if (Button == TEXT("Leave"))
+    {
+        LeaveVisit();
+        return;
+    }
+    if (Button.ToString().StartsWith(TEXT("Shop")))
+    {
+        GetLocalPlayer()->GetSubsystem<UTownShopVisit>()->Click(Button);
+        return;
+    }
+    if (Button.ToString().StartsWith(TEXT("Svc")))
+    {
+        GetLocalPlayer()->GetSubsystem<UTownServiceVisit>()->Click(Button);
+        return;
+    }
+    if (Button.ToString().StartsWith(TEXT("Craft")))
+    {
+        GetLocalPlayer()->GetSubsystem<UTownCraftTable>()->Click(Button);
+        return;
+    }
+    if (Button.ToString().StartsWith(TEXT("Biz")))
+    {
+        GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Click(Button);
+        return;
+    }
+    if (Button.ToString().StartsWith(TEXT("Cafe")))
+    {
+        GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->Click(Button);
+        return;
+    }
+    if (Button == TEXT("Bag"))
+    {
+        ToggleBag();
+        return;
+    }
+    if (Button==TEXT("Decorate"))
+    {
+        DecorationKey(EKeys::B);
+        return;
+    }
+    if (IsDecorating())
+    {
+        Decorator()->SelectButton(Button);
+        return;
+    }
+    if (!bBagOpen) return;
+    auto* Inventory = User->Inventory.Get();
+    auto* Feedback = GetWorld()->GetSubsystem<UTownFeedback>();
+    if (Button == TEXT("Sort"))
+    {
+        Inventory->Organize();
+        SelectedSlot = 0;
+        bMovingStack = false;
+        Feedback->Play(TEXT("Sort"));
+        return;
+    }
+    if (Button == TEXT("Move"))
+    {
+        bMovingStack = !bMovingStack && !Inventory->GetSlot(SelectedSlot).IsEmpty();
+        return;
+    }
+    if (Button == TEXT("Action"))
+    {
+        const FName Item = Inventory->GetSlot(SelectedSlot).Item;
+        bMovingStack = false;
+        if (Item == TownItems::Rod) ToggleRod();
+        else if (const auto* Spec=TownItems::Find(Item); Spec && Spec->IsFurniture())
+        {
+            if (auto* Mode=Decorator()) Mode->Begin(this,SelectedSlot);
+        }
+        else if (!Item.IsNone()) GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->PutDown(User,SelectedSlot);
+        return;
+    }
+    for (int32 Index=0; Index<UTownInventoryComponent::Capacity; ++Index)
+    {
+        if (Button != FName(TEXT("Slot"),Index+1)) continue;
+        if (bMovingStack)
+        {
+            if (Inventory->MoveStack(SelectedSlot,Index)) Feedback->Play(TEXT("Sort"));
+            bMovingStack = false;
+        }
+        else if (SelectedSlot==Index)
+        {
+            const FName Item=Inventory->GetSlot(Index).Item;
+            const auto* Spec=TownItems::Find(Item);
+            if (Item==TownItems::Rod || (Spec && Spec->IsFurniture())) ClickBag(TEXT("Action"));
+            return;
+        }
+        SelectedSlot = Index;
+        return;
+    }
+}

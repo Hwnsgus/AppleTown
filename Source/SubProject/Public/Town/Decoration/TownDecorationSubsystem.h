@@ -1,0 +1,112 @@
+#pragma once
+
+#include "Subsystems/WorldSubsystem.h"
+#include "Town/Decoration/TownDecorationTypes.h"
+#include "TownDecorationSubsystem.generated.h"
+
+class ATownCharacterBase;
+class ATownFurniture;
+class ATownGrid;
+class ATownPathLayer;
+class UStaticMesh;
+class UMaterialInterface;
+
+DECLARE_MULTICAST_DELEGATE(FTownLayoutChanged);
+
+// Owns tile occupancy and transfers between the shared bag, island and addressed rooms.
+UCLASS()
+class SUBPROJECT_API UTownDecorationSubsystem : public UWorldSubsystem
+{
+    GENERATED_BODY()
+public:
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    virtual void OnWorldBeginPlay(UWorld& World) override;
+    virtual void Deinitialize() override;
+
+    ATownGrid* IslandGrid() const { return Island.Grid.Get(); }
+    ATownGrid* ActiveGrid() const { return Active().Grid.Get(); }
+    bool IsIndoors() const { return !Room.Address.IsNone(); }
+    UMaterialInterface* FurnitureFinish() const;
+    bool IsAvailable() const;
+    FTownFurnishing At(FIntPoint Cell) const;
+    FTownFurnishing FromActor(const AActor* Actor) const;
+    // Island queries keep working while the player is inside a house.
+    FTownFurnishing IslandPiece(FIntPoint Cell) const;
+    ETownPath IslandPath(FIntPoint Cell) const { return Paths.FindRef(Cell); }
+    // bRoom selects the visited room instead of the island.
+    TArray<FTownFurnishing> Pieces(bool bRoom) const;
+    FTransform PieceTransform(bool bRoom,const FTownFurnishing& Piece) const;
+    AActor* PieceActor(bool bRoom,FIntPoint Anchor) const;
+    ETownPath PathAt(FIntPoint Cell) const { return IsIndoors() ? ETownPath::Grass : Paths.FindRef(Cell); }
+    ETownEditResult CanPlace(const FTownFurnishing& Piece) const;
+    ETownEditResult PreviewRotation(FIntPoint Cell,FTownFurnishing& Rotated) const;
+    ETownEditResult CanPaint(FIntPoint Cell, ETownPath Type) const;
+    ETownEditResult Place(ATownCharacterBase* User, int32 Slot, const FTownFurnishing& Piece);
+    ETownEditResult Rotate(FIntPoint Cell);
+    ETownEditResult Take(ATownCharacterBase* User, FIntPoint Cell);
+    ETownEditResult Paint(FIntPoint Cell, ETownPath Type);
+    // Zero while nothing was ever placed in a room that is closed now.
+    FIntPoint RoomSize(FName Address) const;
+    // Returns every piece touching these cells of a room to the bag, or none of them. The room may be closed.
+    ETownEditResult TakeFrom(ATownCharacterBase* User, FName Address, const TSet<FIntPoint>& Cells);
+
+    FTransform Pose(const FTownFurnishing& Piece) const;
+    UStaticMesh* FurnitureMesh(FName Item) const;
+    UStaticMesh* PathMesh(FIntPoint Cell, ETownPath Type, FTransform& Transform) const;
+
+    // Cells of a room taken by something built in, such as a shop counter. Saved furniture is never refused for it.
+    void SetFixture(FName Address,const TSet<FIntPoint>& Cells) { Fixtures.Add(Address,Cells); }
+
+    FTownLayoutChanged OnChanged;
+    FTownIslandLayout Snapshot() const;
+    bool Restore(const FTownIslandLayout& Layout);
+    // Lifts everything out of a saved island that now stands where new scenery was built. Returns the furniture.
+    TArray<FName> MakeRoom(FTownIslandLayout& Layout) const;
+    // The nearest open tile for something small that now lies inside new scenery.
+    FVector ClearSpot(const FVector& Position) const;
+
+private:
+    // Only the island and the currently streamed room need collision and tile indices.
+    struct FFloor
+    {
+        FName Address;
+        TWeakObjectPtr<ATownGrid> Grid;
+        FIntPoint RoomBounds = FIntPoint::ZeroValue;
+        TMap<FIntPoint,FTownFurnishing> Pieces;
+        TMap<FIntPoint,FIntPoint> Occupants;
+        TMap<FIntPoint,TWeakObjectPtr<ATownFurniture>> Visuals;
+    };
+    FFloor Island;
+    FFloor Room;
+    TMap<FName,FTownRoomLayout> Unloaded;
+    TMap<FName,TSet<FIntPoint>> Fixtures;
+    const FFloor& Active() const { return IsIndoors() ? Room : Island; }
+    FFloor& Active() { return IsIndoors() ? Room : Island; }
+
+    TWeakObjectPtr<ATownPathLayer> Surface;
+    TMap<FIntPoint,ETownPath> Paths;
+    TSet<FIntPoint> Entrances;
+    TSet<FIntPoint> Water;
+    bool bEditing = false;
+
+    UPROPERTY()
+    TMap<FName,TObjectPtr<UStaticMesh>> Meshes;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> InteriorPaint;
+
+    bool Enter(FName Address,ATownGrid* Grid);
+    void Leave();
+    void CaptureRoom(TMap<FName,FTownRoomLayout>& Out) const;
+    bool ValidateRoom(FName Address,const FTownRoomLayout& Layout) const;
+    bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
+    void Clear(FFloor& Floor,bool bDestroy=true);
+    ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore) const;
+    ETownEditResult CheckPiece(const FFloor& Floor,const FTownFurnishing& Piece,bool bRotate,bool bRestore) const;
+    bool ValidUser(const ATownCharacterBase* User) const;
+    void Record(FFloor& Floor,const FTownFurnishing& Piece,ATownFurniture* Visual);
+    void Forget(FFloor& Floor,FIntPoint Anchor,bool bDestroy);
+    void DrawPath(FIntPoint Cell);
+    ATownFurniture* Spawn(const FFloor& Floor,const FTownFurnishing& Piece) const;
+    UFUNCTION()
+    void ReplaceVisual(AActor* Destroyed);
+};

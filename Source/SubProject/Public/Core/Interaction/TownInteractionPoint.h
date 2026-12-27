@@ -1,0 +1,63 @@
+#pragma once
+
+#include "Components/SceneComponent.h"
+#include "GameplayTagContainer.h"
+#include "TownInteractionPoint.generated.h"
+
+class UTownInteractionPoint;
+
+UENUM(BlueprintType)
+enum class ETownAction : uint8 { Use, Talk, Tree, Fish, Pickup, Door, Sleep, Shop, Craft, Work, Look };
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FTownInteractionStarted, AActor*, User, UTownInteractionPoint*, Point, FGuid, InteractionId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FTownInteractionEnded, AActor*, User, UTownInteractionPoint*, Point, FGuid, InteractionId, bool, bCompleted);
+
+// Describes one action at a world-space location on an actor.
+UCLASS(ClassGroup=(Town), meta=(BlueprintSpawnableComponent))
+class SUBPROJECT_API UTownInteractionPoint : public USceneComponent
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
+    ETownAction Action = ETownAction::Use;
+
+    // For a pond, measure from the shoreline rather than the centre of the water.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction", meta=(ClampMin="0",Units="cm"))
+    float Radius = 0.f;
+
+    // Zero keeps the character's normal reach. Doorways can have a closer activation zone.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction", meta=(ClampMin="0",Units="cm"))
+    float ReachLimit = 0.f;
+
+    double DistanceSquared(const FVector& From) const;
+    FVector ClosestPoint(const FVector& From) const;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fishing", meta=(ClampMin="0.1", Units="s"))
+    float BiteDelay = 1.65f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
+    FText DisplayName;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
+    FText Dialogue;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
+    FText Prompt = NSLOCTEXT("TownInteraction", "Use", "사용하기");
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
+    FGameplayTagContainer BlockedUserTags;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
+    bool bEnabled = true;
+
+    UPROPERTY(BlueprintAssignable, Category="Interaction")
+    FTownInteractionStarted OnStarted;
+
+    UPROPERTY(BlueprintAssignable, Category="Interaction")
+    FTownInteractionEnded OnEnded;
+
+protected:
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+};

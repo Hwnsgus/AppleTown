@@ -1,0 +1,390 @@
+﻿---,Personality,Resident,Topic,Phase,MinTier,Text
+Lazy_Daily_01,Lazy,,Daily,Morning,0,하아암… 벌써 아침이야? 조금만 더 자고 싶은데.
+Lazy_Daily_02,Lazy,,Daily,Morning,0,아침 햇살은 이불 속에서 봐야 제맛이지.
+Lazy_Daily_03,Lazy,,Daily,Afternoon,0,"점심 먹고 나면 말이야, 눈꺼풀이 천근만근이야."
+Lazy_Daily_04,Lazy,,Daily,Afternoon,0,서두르지 마. 사과도 천천히 익어야 달잖아.
+Lazy_Daily_05,Lazy,,Daily,Evening,0,노을이 이불 색이네. 덮고 자면 좋겠다.
+Lazy_Daily_06,Lazy,,Daily,Evening,0,오늘 뭐 했냐고? 열심히 쉬었지.
+Lazy_Daily_07,Lazy,,Daily,Night,0,"이 시간까지 안 자다니, 너 대단하다…"
+Lazy_Daily_08,Lazy,,Daily,Any,0,아무것도 안 하는 것도 꽤 바쁜 일이야.
+Lazy_Daily_09,Lazy,,Daily,Any,0,구름 하나 골라 봐. 난 저 납작한 걸로 할래.
+Lazy_Daily_10,Lazy,,Daily,Any,1,"너랑 있으면 말이야, 안 졸려. 이거 칭찬이다?"
+Lazy_Daily_11,Lazy,,Daily,Any,1,낮잠 명당 알려 줄까? 바람이 살살 부는 곳이야.
+Lazy_Daily_12,Lazy,,Daily,Any,2,너희 집 근처에서 자면 이상하게 꿈이 달더라.
+Lazy_Daily_13,Lazy,,Daily,Any,2,"네가 부르면 일어날게. 음, 세 번쯤 부르면."
+Lazy_Daily_14,Lazy,,Daily,Any,3,꿈에 네가 나왔어. 꿈에서도 같이 누워 있더라.
+Lazy_Daily_15,Lazy,,Daily,Any,3,"내 제일 좋은 베개, 너한테는 빌려줄 수 있어."
+Lazy_Asleep_01,Lazy,,Asleep,Any,0,음냐… 사과 파이… 한 조각만 더…
+Lazy_Asleep_02,Lazy,,Asleep,Any,0,"쿨쿨… 오 분만… 아니, 오십 분만…"
+Lazy_Asleep_03,Lazy,,Asleep,Any,2,쿨… 너도… 옆에 누워…
+Lazy_AtHome_01,Lazy,,AtHome,Any,0,왔어? 편하게 누워. 난 이미 누운 마음이야.
+Lazy_AtHome_02,Lazy,,AtHome,Any,0,우리 집은 어디서든 졸 수 있게 해 뒀어.
+Lazy_AtHome_03,Lazy,,AtHome,Any,2,네가 꾸며 주면 뭐든 좋아. 푹신하면 더 좋고.
+Lazy_Invite_01,Lazy,,Invite,Any,0,우리 집 놀러 올래? 문은 열어 둘게. 일어나기 귀찮거든.
+Lazy_New_01,Lazy,,New,Any,0,"오, 이거 새로 생겼네. 기대서 자도 돼?"
+Lazy_New_02,Lazy,,New,Any,0,네가 놓은 거야? 부지런하기도 해라…
+Lazy_Path_01,Lazy,,Path,Any,0,길이 생기니까 좋다. 눈 감고 걸어도 되겠어.
+Lazy_Furniture_01,Lazy,,Furniture,Any,0,이거 보고 있으니까 마음이 느긋해지네.
+Lazy_Bench_01,Lazy,,Furniture.Bench,Any,0,벤치 만든 사람은 천재야. 바깥에서 졸 수 있잖아.
+Lazy_Bench_02,Lazy,,Furniture.Bench,Any,1,옆에 앉아. 같이 아무 말도 하지 말자.
+Lazy_Chair_01,Lazy,,Furniture.Chair,Any,0,"이 의자, 엉덩이가 벌써 정들었어."
+Lazy_Sofa_01,Lazy,,Furniture.Sofa,Any,0,"밖에 소파라니. 이 마을, 나한테 너무 잘해 준다."
+Lazy_Bed_01,Lazy,,Furniture.Bed,Any,0,바깥에 침대를 놓다니! 너 정말 뭘 좀 아는구나.
+Lazy_Lamp_01,Lazy,,Furniture.Lamp,Any,0,불빛이 노곤노곤하다. 하아암…
+Lazy_Desk_01,Lazy,,Furniture.Desk,Any,0,책상은 엎드려 자기 딱 좋은 높이지.
+Diligent_Daily_01,Diligent,,Daily,Morning,0,좋은 아침이에요! 벌써 마을을 한 바퀴 돌았어요.
+Diligent_Daily_02,Diligent,,Daily,Morning,0,아침에 할 일을 적어 두면 하루가 반듯해져요.
+Diligent_Daily_03,Diligent,,Daily,Afternoon,0,"오후 순찰 중이에요. 이상 없음, 날씨 맑음!"
+Diligent_Daily_04,Diligent,,Daily,Afternoon,0,일하는 틈틈이 물도 마셔야 해요. 당신도요!
+Diligent_Daily_05,Diligent,,Daily,Evening,0,오늘 할 일을 모두 끝냈어요. 이제 쉬는 것도 일이에요.
+Diligent_Daily_06,Diligent,,Daily,Evening,0,하루를 돌아보는 시간이에요. 오늘은 몇 점이었나요?
+Diligent_Daily_07,Diligent,,Daily,Night,0,늦은 시간이네요. 내일을 위해 충전하세요.
+Diligent_Daily_08,Diligent,,Daily,Any,0,마을 가꾸는 일이라면 언제든 불러 주세요.
+Diligent_Daily_09,Diligent,,Daily,Any,0,"사과나무를 세어 봤어요. 열다섯 그루, 모두 건강해요."
+Diligent_Daily_10,Diligent,,Daily,Any,1,당신이 꾸민 곳을 순찰 길에 넣었어요. 볼 게 많거든요.
+Diligent_Daily_11,Diligent,,Daily,Any,1,메모해 뒀어요. 당신은 같이 있으면 든든한 이웃.
+Diligent_Daily_12,Diligent,,Daily,Any,2,계획표에 빈칸을 만들었어요. 당신과 보낼 시간이에요.
+Diligent_Daily_13,Diligent,,Daily,Any,2,당신이 있으면 일이 두 배로 즐거워요. 계산해 봤어요.
+Diligent_Daily_14,Diligent,,Daily,Any,3,제 목록 맨 위에는 늘 당신 이름이 있어요.
+Diligent_Daily_15,Diligent,,Daily,Any,3,쉬는 법은 당신에게 배웠어요. 아주 중요한 기술이에요.
+Diligent_Asleep_01,Diligent,,Asleep,Any,0,쿨… 할 일… 하나 더… 완료…
+Diligent_Asleep_02,Diligent,,Asleep,Any,0,쿨쿨… 내일은… 여섯 시에…
+Diligent_Asleep_03,Diligent,,Asleep,Any,2,쿨… 같이 하니까… 빨리 끝났네요…
+Diligent_AtHome_01,Diligent,,AtHome,Any,0,어서 오세요! 방금 청소를 마쳤어요.
+Diligent_AtHome_02,Diligent,,AtHome,Any,0,물건마다 자리가 정해져 있어요. 당신 자리도 있고요.
+Diligent_AtHome_03,Diligent,,AtHome,Any,2,방 배치를 바꿔도 좋아요. 새 동선을 외우면 되니까요.
+Diligent_Invite_01,Diligent,,Invite,Any,0,우리 집에 초대할게요. 손님 맞을 준비는 백 번쯤 했어요!
+Diligent_New_01,Diligent,,New,Any,0,새 물건 확인! 위치도 각도도 훌륭해요.
+Diligent_New_02,Diligent,,New,Any,0,어제는 없던 거네요. 마을 지도를 고쳐 둘게요.
+Diligent_Path_01,Diligent,,Path,Any,0,길이 반듯해서 걸음 수를 세기 좋아요.
+Diligent_Furniture_01,Diligent,,Furniture,Any,0,"잘 놓여 있네요. 점검 결과, 합격이에요!"
+Diligent_Bench_01,Diligent,,Furniture.Bench,Any,0,잠깐 앉아 있어요. 십 분 휴식도 계획에 있어요.
+Diligent_Bench_02,Diligent,,Furniture.Bench,Any,1,두 자리라서 좋아요. 한 자리는 당신 거예요.
+Diligent_Chair_01,Diligent,,Furniture.Chair,Any,0,튼튼한 의자네요. 다음 일을 정리하기 좋아요.
+Diligent_Sofa_01,Diligent,,Furniture.Sofa,Any,0,너무 푹신해요. 일어날 계획이 흔들리고 있어요.
+Diligent_Bed_01,Diligent,,Furniture.Bed,Any,0,밖에 침대가 있네요? 비 오는 날 대책이 필요해요.
+Diligent_Lamp_01,Diligent,,Furniture.Lamp,Any,0,가로등 덕분에 밤길이 안전해졌어요. 고마워요!
+Diligent_Picket_01,Diligent,,Furniture.Picket,Any,0,울타리 간격이 딱 맞아요. 솜씨가 좋네요.
+Diligent_Sign_01,Diligent,,Furniture.Sign,Any,0,이정표가 있으면 새 이웃도 길을 안 잃겠어요.
+Diligent_Desk_01,Diligent,,Furniture.Desk,Any,0,"야외 책상이라니, 일이 잘될 것 같아요!"
+Chatty_Daily_01,Chatty,,Daily,Morning,0,안녕 안녕! 아침 먹었어? 난 먹었어! 뭐 먹었게?
+Chatty_Daily_02,Chatty,,Daily,Morning,0,"있잖아, 아침 공기에서 사과 냄새 나지 않아?"
+Chatty_Daily_03,Chatty,,Daily,Afternoon,0,"마침 잘 왔다! 할 얘기가 세 개, 아니 다섯 개 있어!"
+Chatty_Daily_04,Chatty,,Daily,Afternoon,0,다들 어디 갔지? 아까 여기서 막 떠들고 있었는데!
+Chatty_Daily_05,Chatty,,Daily,Evening,0,벌써 저녁이야? 아직 할 말이 반이나 남았는데!
+Chatty_Daily_06,Chatty,,Daily,Evening,0,"저녁엔 앉아서 얘기해야 제맛이지. 자, 시작할게!"
+Chatty_Daily_07,Chatty,,Daily,Night,0,밤에는 작게 말해야 해. 이 정도면 작지? 작지?
+Chatty_Daily_08,Chatty,,Daily,Any,0,연못 물고기한테도 인사했어. 대답은 뽀글이래.
+Chatty_Daily_09,Chatty,,Daily,Any,0,나는 비밀을 정말 잘 지켜. 얘기해 줄까?
+Chatty_Daily_10,Chatty,,Daily,Any,1,네 얘기도 했어! 당연히 좋은 얘기였지!
+Chatty_Daily_11,Chatty,,Daily,Any,1,너는 잘 들어 줘서 좋아. 그래서 말인데 말이야…
+Chatty_Daily_12,Chatty,,Daily,Any,2,제일 재밌는 얘기는 너한테 제일 먼저 하려고 아껴 뒀어!
+Chatty_Daily_13,Chatty,,Daily,Any,2,우리 말 안 하고 있어도 재밌다? 나도 놀랐어!
+Chatty_Daily_14,Chatty,,Daily,Any,3,너랑은 하루 종일 떠들어도 하루가 짧아!
+Chatty_Daily_15,Chatty,,Daily,Any,3,"이건 진짜 비밀인데, 나 네가 제일 좋아."
+Chatty_Asleep_01,Chatty,,Asleep,Any,0,쿨쿨… 그래서 말이야… 내가 그랬거든…
+Chatty_Asleep_02,Chatty,,Asleep,Any,0,음냐… 아직… 얘기 안 끝났어…
+Chatty_Asleep_03,Chatty,,Asleep,Any,2,쿨… 너 그거… 들었어…?
+Chatty_AtHome_01,Chatty,,AtHome,Any,0,어서 와! 앉아 봐! 얘기부터 하고 구경은 나중에!
+Chatty_AtHome_02,Chatty,,AtHome,Any,0,"혼자 있으면 벽이랑 얘기했는데, 네가 와서 다행이야!"
+Chatty_AtHome_03,Chatty,,AtHome,Any,2,여기 네가 꾸민 거 다 자랑했어! 벽한테도 했어!
+Chatty_Invite_01,Chatty,,Invite,Any,0,우리 집 올래? 꼭 와! 오늘 와! 문 열어 둘게!
+Chatty_New_01,Chatty,,New,Any,0,"우와, 이거 뭐야? 새 거지? 다 알려 줘야지!"
+Chatty_New_02,Chatty,,New,Any,0,네가 놨어? 언제? 왜 여기야? 너무 좋다!
+Chatty_Path_01,Chatty,,Path,Any,0,이 길 따라가면 누구 나와? 누구든 만나면 좋겠다!
+Chatty_Furniture_01,Chatty,,Furniture,Any,0,이거 볼 때마다 할 말이 새로 생겨!
+Chatty_Bench_01,Chatty,,Furniture.Bench,Any,0,벤치는 수다 떨라고 두 칸인 거야. 얼른 앉아!
+Chatty_Bench_02,Chatty,,Furniture.Bench,Any,1,네 자리 맡아 뒀어! 어제 얘기 이어서 할게!
+Chatty_Chair_01,Chatty,,Furniture.Chair,Any,0,의자가 하나뿐이네? 옆에 하나 더 놓으면 안 돼?
+Chatty_Sofa_01,Chatty,,Furniture.Sofa,Any,0,밖에서 소파에 앉다니! 이거 되는 거였어?
+Chatty_Bed_01,Chatty,,Furniture.Bed,Any,0,풀밭에 침대라니! 별 보면서 떠들면 되겠다!
+Chatty_Lamp_01,Chatty,,Furniture.Lamp,Any,0,가로등 아래는 밤 수다 자리로 딱이야!
+Chatty_Sign_01,Chatty,,Furniture.Sign,Any,0,화살표다! 저쪽에 뭐 있어? 재밌는 거?
+Grumpy_Daily_01,Grumpy,,Daily,Morning,0,아침부터 무슨 일이야. 용건만 해.
+Grumpy_Daily_02,Grumpy,,Daily,Morning,0,조용한 아침이었는데. 방금 전까지는.
+Grumpy_Daily_03,Grumpy,,Daily,Afternoon,0,"뭐, 할 일 없으면 마당 구경이라도 하든가."
+Grumpy_Daily_04,Grumpy,,Daily,Afternoon,0,햇볕이 너무 세잖아. 누가 좀 줄여 봐.
+Grumpy_Daily_05,Grumpy,,Daily,Evening,0,"노을? 뭐, 나쁘지 않네. 매일 봐도."
+Grumpy_Daily_06,Grumpy,,Daily,Evening,0,산책하는 거 아니야. 그냥 걷는 거야.
+Grumpy_Daily_07,Grumpy,,Daily,Night,0,"밤이 제일 나아. 조용하고, 별도 말이 없고."
+Grumpy_Daily_08,Grumpy,,Daily,Night,0,안 자고 뭐 해. 나? 나는 원래 안 자.
+Grumpy_Daily_09,Grumpy,,Daily,Any,0,딱히 널 기다린 건 아니야. 지나가던 길이었어.
+Grumpy_Daily_10,Grumpy,,Daily,Any,0,사과 하나 떨어졌던데. 네가 주워. 난 됐어.
+Grumpy_Daily_11,Grumpy,,Daily,Any,1,"또 왔네. 뭐, 오지 말라는 뜻은 아니고."
+Grumpy_Daily_12,Grumpy,,Daily,Any,1,"네가 꾸민 데, 봐 줄 만하더라. 봐 줄 만하다고."
+Grumpy_Daily_13,Grumpy,,Daily,Any,2,"안 오길래 걱정… 아니, 심심할 뻔했어."
+Grumpy_Daily_14,Grumpy,,Daily,Any,2,다른 애들한텐 말하지 마. 너랑 있는 게 편해.
+Grumpy_Daily_15,Grumpy,,Daily,Any,3,"너는 예외야. 뭐가 예외냐고? 됐어, 그냥 전부."
+Grumpy_Daily_16,Grumpy,,Daily,Any,3,한 번만 말할 거야. 이웃이라 다행이야. 끝.
+Grumpy_Asleep_01,Grumpy,,Asleep,Any,0,쿨… 시끄러워… 별들아…
+Grumpy_Asleep_02,Grumpy,,Asleep,Any,0,"음… 저리 가… 아니, 거기 있어…"
+Grumpy_Asleep_03,Grumpy,,Asleep,Any,2,쿨… 안 기다렸다니까… 쿨…
+Grumpy_AtHome_01,Grumpy,,AtHome,Any,0,"신발은 털고 들어와. 차는, 뭐, 마시든가."
+Grumpy_AtHome_02,Grumpy,,AtHome,Any,0,아무거나 만지지 마. 그건 만져도 돼.
+Grumpy_AtHome_03,Grumpy,,AtHome,Any,2,네가 놓은 거라 안 치운 거야. 귀찮아서가 아니라.
+Grumpy_Invite_01,Grumpy,,Invite,Any,0,"우리 집, 와도 돼. 딱히 치워 둔 건 아니고. 문은 열어 뒀어."
+Grumpy_New_01,Grumpy,,New,Any,0,"흠, 또 뭘 놨네. 삐뚤진 않네."
+Grumpy_New_02,Grumpy,,New,Any,0,누가 여기 놨어. 너야? 그럼 됐어.
+Grumpy_Path_01,Grumpy,,Path,Any,0,길 색은 괜찮네. 내 취향이랑 우연히 같아.
+Grumpy_Furniture_01,Grumpy,,Furniture,Any,0,보고 있던 거 아니야. 눈이 여기 있었을 뿐이야.
+Grumpy_Bench_01,Grumpy,,Furniture.Bench,Any,0,앉으려던 거 아니야. 벤치가 여기 있길래.
+Grumpy_Bench_02,Grumpy,,Furniture.Bench,Any,1,"옆자리 비었어. 앉으라는 말은 아니고, 비었다고."
+Grumpy_Chair_01,Grumpy,,Furniture.Chair,Any,0,방석 색이 유치해. …폭신하긴 하네.
+Grumpy_Sofa_01,Grumpy,,Furniture.Sofa,Any,0,밖에 소파를 누가 놔. …잘 놨네.
+Grumpy_Bed_01,Grumpy,,Furniture.Bed,Any,0,침대가 왜 길에 있어. 말이 되냐고. …푹신하네.
+Grumpy_Lamp_01,Grumpy,,Furniture.Lamp,Any,0,이 불빛은 마음에 들어. 눈이 안 아파.
+Grumpy_Picket_01,Grumpy,,Furniture.Picket,Any,0,울타리 좋네. 다들 좀 멀리 있으라고 해.
+Grumpy_Sign_01,Grumpy,,Furniture.Sign,Any,0,화살표가 있어도 난 내 맘대로 갈 거야.
+Shy_Daily_01,Shy,,Daily,Morning,0,"아, 안녕… 아침 인사 연습하고 있었어."
+Shy_Daily_02,Shy,,Daily,Morning,0,아침엔 사람이 적어서… 조금 용기가 나.
+Shy_Daily_03,Shy,,Daily,Afternoon,0,연못에 앉아 있으면… 물소리가 대신 말해 줘.
+Shy_Daily_04,Shy,,Daily,Afternoon,0,저기… 방해된 거 아니지? 내가 말이야…
+Shy_Daily_05,Shy,,Daily,Evening,0,노을 질 때 혼자 걷는 거… 조금 좋아해.
+Shy_Daily_06,Shy,,Daily,Evening,0,여기 조용하지…? 아무한테도 말 안 한 자리야.
+Shy_Daily_07,Shy,,Daily,Night,0,밤은 조금 무서워… 그래도 별은 예뻐.
+Shy_Daily_08,Shy,,Daily,Any,0,어… 할 말이 있었는데… 까먹었어. 미안.
+Shy_Daily_09,Shy,,Daily,Any,0,네가 먼저 말 걸어 줘서… 다행이야.
+Shy_Daily_10,Shy,,Daily,Any,1,오늘은 내가 먼저 인사하려고 했는데… 졌다.
+Shy_Daily_11,Shy,,Daily,Any,1,너랑은… 말이 조금 덜 엉켜.
+Shy_Daily_12,Shy,,Daily,Any,2,예쁜 조개를 찾으면… 너한테 먼저 보여 줄게.
+Shy_Daily_13,Shy,,Daily,Any,2,너 오는 발소리… 이제 알아. 헤헤.
+Shy_Daily_14,Shy,,Daily,Any,3,"나, 네 앞에서는 목소리가 커지는 것 같아!"
+Shy_Daily_15,Shy,,Daily,Any,3,무서운 밤엔… 네 생각을 하면 괜찮아져.
+Shy_Asleep_01,Shy,,Asleep,Any,0,쿨… 안녕… 이라고… 말했어…
+Shy_Asleep_02,Shy,,Asleep,Any,0,음냐… 물고기야… 놀라지 마…
+Shy_Asleep_03,Shy,,Asleep,Any,2,쿨… 같이… 있어서… 좋다…
+Shy_AtHome_01,Shy,,AtHome,Any,0,"와, 와 줬구나… 차를 끓일까? 아니, 일단 안녕…"
+Shy_AtHome_02,Shy,,AtHome,Any,0,집에서는 조금 더 말할 수 있어. 정말이야.
+Shy_AtHome_03,Shy,,AtHome,Any,2,네가 놓아 준 거… 매일 닦고 있어.
+Shy_Invite_01,Shy,,Invite,Any,0,"저, 저기… 우리 집에 올래? 문… 열어 둘게. 언제든지."
+Shy_New_01,Shy,,New,Any,0,"아, 새 거다… 가까이 가서 봐도 돼?"
+Shy_New_02,Shy,,New,Any,0,이거 네가 놓은 거지? 왠지 알 것 같았어.
+Shy_Path_01,Shy,,Path,Any,0,길이 있으면… 어디로 갈지 고민 안 해도 돼서 좋아.
+Shy_Furniture_01,Shy,,Furniture,Any,0,이거… 볼수록 마음에 들어.
+Shy_Bench_01,Shy,,Furniture.Bench,Any,0,끝에 앉으면… 누가 와도 괜찮을 것 같아서.
+Shy_Bench_02,Shy,,Furniture.Bench,Any,1,옆에… 앉아도 돼. 너는 괜찮아.
+Shy_Chair_01,Shy,,Furniture.Chair,Any,0,한 사람 자리라서… 마음이 편해.
+Shy_Sofa_01,Shy,,Furniture.Sofa,Any,0,밖인데 집 같아… 이상하고 좋다.
+Shy_Bed_01,Shy,,Furniture.Bed,Any,0,여기서 자도… 되는 거야? 다들 보는데…?
+Shy_Lamp_01,Shy,,Furniture.Lamp,Any,0,불빛 아래 있으면… 밤이 덜 무서워.
+Shy_Picket_01,Shy,,Furniture.Picket,Any,0,울타리 안쪽은… 조금 안심돼.
+Shy_Desk_01,Shy,,Furniture.Desk,Any,0,편지로는… 말을 잘할 수 있어. 정말이야.
+Miso_Daily_01,Chatty,Miso,Daily,Any,0,왼쪽 사과나무가 빨갛게 익었어. 흔들어 볼래?
+Nari_Daily_01,Grumpy,Nari,Daily,Any,0,"나한테는 분홍 지붕이 딱이지? 뭐, 구경은 하게 해 줄게."
+Toto_Daily_01,Diligent,Toto,Daily,Any,0,삐빅! 오늘의 배달은 따끈한 사과 편지예요.
+Bomi_Daily_01,Lazy,Bomi,Daily,Any,0,바닷바람이 살랑살랑 불어. 오늘은 어디서 낮잠을 잘까?
+Lumi_Daily_01,Shy,Lumi,Daily,Any,0,가방에서 낚싯대를 꺼내 봐… 연못에 뭐가 보여!
+Any_Daily_01,Any,,Daily,Evening,0,저녁이 되면 가로등이 켜져. 하나 놓아 볼래?
+Lazy_Market_01,Lazy,,Market,Any,0,사는 것보다 구경하는 게 덜 피곤해.
+Lazy_Market_02,Lazy,,Market,Any,1,폭신한 거 들어오면 나 좀 깨워 줘.
+Lazy_Stool_01,Lazy,,Furniture.Stool,Any,0,그루터기는 원래 쉬라고 있는 거야.
+Lazy_Campfire_01,Lazy,,Furniture.Campfire,Any,0,불 앞에 있으니까 스르르… 눈이 감겨.
+Lazy_Cafe_01,Lazy,,Cafe,Any,0,여기 냄새 맡고 있으면 졸음이 반만 와. 반은 와.
+Lazy_Cafe_02,Lazy,,Cafe,Any,0,커피는 안 마셔. 잠이 달아나면 큰일이잖아.
+Lazy_CafeOrder_01,Lazy,,CafeOrder,Any,0,"주문하려고 줄 서는 것도 운동이다, 그치?"
+Lazy_CafeOrder_02,Lazy,,CafeOrder,Any,0,천천히 해 줘. 나도 천천히 기다릴게.
+Lazy_CafeOrder_03,Lazy,,CafeOrder,Any,1,네가 있길래 왔어. 멀리서부터 걸어왔다고.
+Lazy_CafeServed_01,Lazy,,CafeServed,Any,0,하아… 이불을 마시는 기분이야.
+Lazy_CafeServed_02,Lazy,,CafeServed,Any,0,딱 이거야. 이제 어디 누워서 마시지?
+Lazy_CafeServed_03,Lazy,,CafeServed,Any,2,네가 만든 건 꿈에서도 마시고 싶더라.
+Lazy_CafeWrong_01,Lazy,,CafeWrong,Any,0,이게 아닌 것 같은데… 아무렴 어때. 맛있네.
+Lazy_CafeWrong_02,Lazy,,CafeWrong,Any,0,"어? 새로운 맛이다. 바꾸러 가기도 귀찮고, 좋아."
+Lazy_Regular_01,Lazy,,Regular,Any,0,"카페에서 네가 만들어 준 거, 그거 마시고 푹 잤어."
+Lazy_Regular_02,Lazy,,Regular,Any,0,너 일하는 거 보고 있으면 나까지 일한 기분이야.
+Lazy_Regular_03,Lazy,,Regular,Any,2,나중에 네 가게 생기면 구석에 누울 자리 하나만.
+Lazy_StaffTerms_01,Lazy,,StaffTerms,Any,0,"일…? 앉아서 해도 되는 거면, 급료 보고 생각해 볼게."
+Lazy_StaffTerms_02,Lazy,,StaffTerms,Any,0,하아암… 계약금이랑 급료만 맞으면 눈은 뜨고 있을게.
+Lazy_StaffFriend_01,Lazy,,StaffFriend,Any,0,친구 좋은 게 뭐야… 내가 도와줄게. 낮잠 시간만 줘.
+Lazy_StaffFriend_02,Lazy,,StaffFriend,Any,0,네 가게라면 이불 밖으로 나갈게. 돈은 조금이면 돼.
+Lazy_StaffYes_01,Lazy,,StaffYes,Any,0,"그럼 내일부… 아, 오늘부터? 알았어, 천천히 갈게."
+Lazy_StaffYes_02,Lazy,,StaffYes,Any,0,좋아. 의자는 푹신한 걸로 부탁해.
+Lazy_StaffLater_01,Lazy,,StaffLater,Any,0,"응, 천천히 생각해. 나도 한숨 자면서 기다릴게."
+Lazy_StaffLater_02,Lazy,,StaffLater,Any,0,급할 거 없잖아. 생각나면 깨워 줘.
+Lazy_StaffBye_01,Lazy,,StaffBye,Any,0,그동안 재밌었어. 이제 밀린 잠 좀 자야겠다.
+Lazy_StaffWork_01,Lazy,,StaffWork,Any,0,나 지금 안 졸았어. 눈을 오래 감았다 뜬 거야.
+Lazy_StaffWork_02,Lazy,,StaffWork,Any,0,서서 자는 법을 배웠어. 가게 일은 대단해.
+Lazy_StaffWork_03,Lazy,,StaffWork,Any,0,손님이 없을 땐 숨만 쉬는 게 내 특기야.
+Lazy_ShopOrder_01,Lazy,,ShopOrder,Any,0,오늘은 멀리 왔다… 이거 하나만 줘.
+Lazy_ShopOrder_02,Lazy,,ShopOrder,Any,0,고르는 것도 힘들어. 저게 제일 가까우니까 저거.
+Lazy_ShopOrder_03,Lazy,,ShopOrder,Any,0,포장은 대충 해 줘. 어차피 바로 풀 거야.
+Lazy_ShopServed_01,Lazy,,ShopServed,Any,0,이거 안고 자면 좋은 꿈 꾸겠다.
+Lazy_ShopServed_02,Lazy,,ShopServed,Any,0,하아… 걸어온 보람이 있네. 이제 누우러 갈래.
+Diligent_Market_01,Diligent,,Market,Any,0,매일 아침 6시에 물건이 바뀐대요. 메모해 뒀어요.
+Diligent_Market_02,Diligent,,Market,Any,1,천을 넉넉히 사 두면 소파도 만들 수 있어요!
+Diligent_Workbench_01,Diligent,,Furniture.Workbench,Any,0,좋은 작업대네요! 연장이 반듯하게 놓여 있어요.
+Diligent_Shelf_01,Diligent,,Furniture.Shelf,Any,0,책이 색깔별이네요. 번호순도 추천해요!
+Diligent_Stool_01,Diligent,,Furniture.Stool,Any,0,나이테를 세어 보니 서른두 줄이에요.
+Diligent_Cafe_01,Diligent,,Cafe,Any,0,잠깐 쉬는 것도 계획표에 넣어 뒀어요!
+Diligent_Cafe_02,Diligent,,Cafe,Any,0,컵이 줄 맞춰 서 있네요. 아주 마음에 들어요.
+Diligent_CafeOrder_01,Diligent,,CafeOrder,Any,0,좋은 하루는 좋은 한 잔부터죠! 부탁해요.
+Diligent_CafeOrder_02,Diligent,,CafeOrder,Any,0,"오늘 할 일 세 번째, 카페 들르기. 지금 하는 중이에요."
+Diligent_CafeOrder_03,Diligent,,CafeOrder,Any,1,일하는 모습이 멋진데요? 저도 힘이 나요.
+Diligent_CafeServed_01,Diligent,,CafeServed,Any,0,완벽해요! 이걸로 하루 종일 거뜬하겠어요.
+Diligent_CafeServed_02,Diligent,,CafeServed,Any,0,손이 야무지네요. 하루하루 늘고 있어요!
+Diligent_CafeServed_03,Diligent,,CafeServed,Any,2,당신의 한 잔이면 언덕도 두 번 넘을 수 있어요.
+Diligent_CafeWrong_01,Diligent,,CafeWrong,Any,0,"주문이랑 다르네요? 좋아요, 오늘은 도전하는 날!"
+Diligent_CafeWrong_02,Diligent,,CafeWrong,Any,0,"오호, 새 메뉴 연습이군요? 시음은 제가 맡을게요."
+Diligent_Regular_01,Diligent,,Regular,Any,0,따르는 솜씨가 또 늘었던데요? 연습하셨죠?
+Diligent_Regular_02,Diligent,,Regular,Any,0,당신이 일하는 날은 괜히 카페 앞을 지나가게 돼요.
+Diligent_Regular_03,Diligent,,Regular,Any,2,언젠가 가게를 연다면 말해 줘요. 첫 손님은 저예요!
+Diligent_StaffTerms_01,Diligent,,StaffTerms,Any,0,계약서는 꼼꼼히 볼게요. 급료만큼은 확실히 일하죠!
+Diligent_StaffTerms_02,Diligent,,StaffTerms,Any,0,"조건을 정리해 왔어요. 계약금과 급료, 확인해 주세요."
+Diligent_StaffFriend_01,Diligent,,StaffFriend,Any,0,친구 좋은 게 뭐예요? 제가 도와줄게요! 계약금은 됐어요.
+Diligent_StaffFriend_02,Diligent,,StaffFriend,Any,0,당신 일이면 제 일이죠. 급료는 간식값이면 충분해요!
+Diligent_StaffYes_01,Diligent,,StaffYes,Any,0,잘 부탁해요! 벌써 할 일 목록을 만들었어요.
+Diligent_StaffYes_02,Diligent,,StaffYes,Any,0,"좋아요, 문 여는 시간보다 먼저 와 있을게요!"
+Diligent_StaffLater_01,Diligent,,StaffLater,Any,0,"그럼요, 신중한 건 좋은 거예요. 언제든 불러 줘요."
+Diligent_StaffLater_02,Diligent,,StaffLater,Any,0,알겠어요. 계획표에 연필로 적어 둘게요.
+Diligent_StaffBye_01,Diligent,,StaffBye,Any,0,함께 일해서 즐거웠어요. 정리 노트는 두고 갈게요!
+Diligent_StaffWork_01,Diligent,,StaffWork,Any,0,진열대 줄을 맞췄어요. 3도쯤 틀어져 있더라고요.
+Diligent_StaffWork_02,Diligent,,StaffWork,Any,0,손님 오시기 전에 한 번 더 닦을게요!
+Diligent_StaffWork_03,Diligent,,StaffWork,Any,0,쉬는 시간도 일정이에요. 5분 뒤에 쉴 거예요.
+Diligent_ShopOrder_01,Diligent,,ShopOrder,Any,0,오늘 살 것 첫 번째! 이걸로 부탁해요.
+Diligent_ShopOrder_02,Diligent,,ShopOrder,Any,0,가게가 반듯하네요. 이거 하나 주세요!
+Diligent_ShopOrder_03,Diligent,,ShopOrder,Any,0,"미리 적어 왔어요. 네, 바로 이거예요."
+Diligent_ShopServed_01,Diligent,,ShopServed,Any,0,포장까지 깔끔하네요! 장부에 별표 칠게요.
+Diligent_ShopServed_02,Diligent,,ShopServed,Any,0,고마워요! 덕분에 오늘 계획을 다 지켰어요.
+Chatty_Market_01,Chatty,,Market,Any,0,오늘 들어온 거 봤어? 어제랑 완전 달라!
+Chatty_Market_02,Chatty,,Market,Any,1,직접 만든 가구도 판다며? 나 단골 할래!
+Chatty_Table_01,Chatty,,Furniture.Table,Any,0,찻잔이 두 개! 이건 수다 떨라는 뜻이지?
+Chatty_Campfire_01,Chatty,,Furniture.Campfire,Any,0,모닥불엔 무서운 이야기지! 누구부터 할래?
+Chatty_Stool_01,Chatty,,Furniture.Stool,Any,0,이거 네가 만들었어? 앉아 봐도 되지? 벌써 앉았어!
+Chatty_Cafe_01,Chatty,,Cafe,Any,0,"카페는 마실 거 반, 수다 반이잖아!"
+Chatty_Cafe_02,Chatty,,Cafe,Any,0,"있잖아, 여기 서 있으면 온 마을 소식이 다 들려."
+Chatty_CafeOrder_01,Chatty,,CafeOrder,Any,0,나 오늘 뭐 마실지 아침부터 고민했다? 이걸로!
+Chatty_CafeOrder_02,Chatty,,CafeOrder,Any,0,"와, 네가 만들어 주는 거야? 대박! 기대돼!"
+Chatty_CafeOrder_03,Chatty,,CafeOrder,Any,1,너 일한다는 소문 듣고 바로 뛰어왔지!
+Chatty_CafeServed_01,Chatty,,CafeServed,Any,0,"꺄, 맛있어! 이건 모두한테 말해야 해!"
+Chatty_CafeServed_02,Chatty,,CafeServed,Any,0,한 모금에 비밀 하나씩 말하고 싶어지는 맛이야!
+Chatty_CafeServed_03,Chatty,,CafeServed,Any,2,역시 내 친구! 손끝에 마법이라도 있어?
+Chatty_CafeWrong_01,Chatty,,CafeWrong,Any,0,어라? 이거 비밀 메뉴지? 나만 아는 거지?
+Chatty_CafeWrong_02,Chatty,,CafeWrong,Any,0,시킨 거랑 다른데 더 재밌다! 이름은 뭐야?
+Chatty_Regular_01,Chatty,,Regular,Any,0,"있지, 요즘 다들 네 음료 이야기만 해!"
+Chatty_Regular_02,Chatty,,Regular,Any,0,카페에서 들은 소문 말해 줄까? 네가 잘한대!
+Chatty_Regular_03,Chatty,,Regular,Any,2,너 가게 열면 내가 매일 가서 손님 불러 줄게!
+Chatty_StaffTerms_01,Chatty,,StaffTerms,Any,0,"있잖아, 나 일 잘해! 급료 이야기부터 해 볼까?"
+Chatty_StaffTerms_02,Chatty,,StaffTerms,Any,0,면접이야? 두근두근! 계약금은 이 정도면 어때?
+Chatty_StaffFriend_01,Chatty,,StaffFriend,Any,0,"야, 친구 좋은 게 뭐냐! 내가 도와줄게!!"
+Chatty_StaffFriend_02,Chatty,,StaffFriend,Any,0,"계약금? 우리 사이에 무슨! 간식값만 줘, 당장 시작하자!"
+Chatty_StaffYes_01,Chatty,,StaffYes,Any,0,"꺄, 됐다! 온 마을에 소문내고 올게!"
+Chatty_StaffYes_02,Chatty,,StaffYes,Any,0,우리 이제 동료야? 대박! 앞치마 색은 내가 고를래!
+Chatty_StaffLater_01,Chatty,,StaffLater,Any,0,"에이, 괜찮아! 마음 바뀌면 바로 불러, 바로!"
+Chatty_StaffLater_02,Chatty,,StaffLater,Any,0,그래그래! 그동안 손님한테 할 말이나 연습할게.
+Chatty_StaffBye_01,Chatty,,StaffBye,Any,0,"아쉽다! 그래도 손님으로 맨날 올 거야, 알지?"
+Chatty_StaffWork_01,Chatty,,StaffWork,Any,0,"방금 손님이 뭐랬는지 알아? 아, 이건 비밀이다!"
+Chatty_StaffWork_02,Chatty,,StaffWork,Any,0,나 계산하면서 수다 떠는 거 완전 잘하지?
+Chatty_StaffWork_03,Chatty,,StaffWork,Any,0,손님이 없으면 네가 나랑 이야기하면 되지!
+Chatty_ShopOrder_01,Chatty,,ShopOrder,Any,0,"있잖아, 이거 요즘 제일 인기라며? 나도 하나!"
+Chatty_ShopOrder_02,Chatty,,ShopOrder,Any,0,"와, 여기 네 가게야? 이거 줘, 이거!"
+Chatty_ShopOrder_03,Chatty,,ShopOrder,Any,0,고르다가 해 지겠다! 음… 이걸로 할래!
+Chatty_ShopServed_01,Chatty,,ShopServed,Any,0,"꺄, 예쁘다! 다들 어디서 샀냐고 물어볼걸?"
+Chatty_ShopServed_02,Chatty,,ShopServed,Any,0,역시! 내가 손님 다섯 명은 데려올게!
+Grumpy_Market_01,Grumpy,,Market,Any,0,살 거 없어. 그냥 지나가던 길이야. 세 번째로.
+Grumpy_Market_02,Grumpy,,Market,Any,1,조가비 등불 만들 거면… 바닷가가 싸. 공짜니까.
+Grumpy_Campfire_01,Grumpy,,Furniture.Campfire,Any,0,불은 말이 없어서 좋아.
+Grumpy_Shelf_01,Grumpy,,Furniture.Shelf,Any,0,책을 밖에 두면 어떡해. …이 책 다음 권은 없어?
+Grumpy_Stool_01,Grumpy,,Furniture.Stool,Any,0,"딱딱할 줄 알았는데. …아니야, 아무것도."
+Grumpy_Cafe_01,Grumpy,,Cafe,Any,0,지나가던 길이야. 냄새에 끌린 게 아니라고.
+Grumpy_Cafe_02,Grumpy,,Cafe,Any,0,"흥, 줄이 짧군. 뭐… 서 볼까."
+Grumpy_CafeOrder_01,Grumpy,,CafeOrder,Any,0,단 건 안 좋아해. 그래도… 저걸로 줘.
+Grumpy_CafeOrder_02,Grumpy,,CafeOrder,Any,0,얼마나 잘하나 보러 왔을 뿐이야.
+Grumpy_CafeOrder_03,Grumpy,,CafeOrder,Any,1,네가 만든다니까 온 거야. 두 번은 말 안 해.
+Grumpy_CafeServed_01,Grumpy,,CafeServed,Any,0,…나쁘지 않군. 정말 나쁘지 않아.
+Grumpy_CafeServed_02,Grumpy,,CafeServed,Any,0,흥. 다음에도 이렇게만 해.
+Grumpy_CafeServed_03,Grumpy,,CafeServed,Any,2,…맛있다. 됐지? 크게 말하게 하지 마.
+Grumpy_CafeWrong_01,Grumpy,,CafeWrong,Any,0,주문한 게 아니잖아. …한 모금 더 마셔 보고.
+Grumpy_CafeWrong_02,Grumpy,,CafeWrong,Any,0,이게 뭐야? …버리긴 아까우니 마시는 거야.
+Grumpy_Regular_01,Grumpy,,Regular,Any,0,네 음료가 생각난 건 아니야. 목이 말랐을 뿐이지.
+Grumpy_Regular_02,Grumpy,,Regular,Any,0,"카페 일, 힘들면 쉬어. 누가 뭐라고 안 해."
+Grumpy_Regular_03,Grumpy,,Regular,Any,2,네 가게라면… 가끔은 가 주지. 자주일 수도 있고.
+Grumpy_StaffTerms_01,Grumpy,,StaffTerms,Any,0,"흥, 공짜로는 안 해. 급료는 제대로 줘."
+Grumpy_StaffTerms_02,Grumpy,,StaffTerms,Any,0,조건부터 봐. 계약은 계약이니까.
+Grumpy_StaffFriend_01,Grumpy,,StaffFriend,Any,0,친구 좋은 게 뭐냐. …내가 도와줄게. 두 번 말 안 해.
+Grumpy_StaffFriend_02,Grumpy,,StaffFriend,Any,0,계약금은 넣어 둬. 네가 못 미더워서 그러는 거야.
+Grumpy_StaffYes_01,Grumpy,,StaffYes,Any,0,좋아. 하기로 한 이상 대충은 없어.
+Grumpy_StaffYes_02,Grumpy,,StaffYes,Any,0,"흥, 후회하지 마. 나는 까다로우니까."
+Grumpy_StaffLater_01,Grumpy,,StaffLater,Any,0,그러든가. …자리 비면 말은 해 줘.
+Grumpy_StaffLater_02,Grumpy,,StaffLater,Any,0,"흥, 급한 건 너지 내가 아니야. 기다려는 줄게."
+Grumpy_StaffBye_01,Grumpy,,StaffBye,Any,0,끝이군. …나쁘지 않았어. 밥은 챙겨 먹고.
+Grumpy_StaffWork_01,Grumpy,,StaffWork,Any,0,손님한테 웃었냐고? …눈이 부셨던 거야.
+Grumpy_StaffWork_02,Grumpy,,StaffWork,Any,0,먼지 하나 없지? 당연한 거니까 칭찬하지 마.
+Grumpy_StaffWork_03,Grumpy,,StaffWork,Any,0,서 있지 말고 너도 좀 쉬어. 여긴 내가 볼게.
+Grumpy_ShopOrder_01,Grumpy,,ShopOrder,Any,0,지나가다 들른 거야. …이거 하나 줘.
+Grumpy_ShopOrder_02,Grumpy,,ShopOrder,Any,0,얼마나 하는지 보러 왔다. 이걸로.
+Grumpy_ShopOrder_03,Grumpy,,ShopOrder,Any,0,"흥, 딱히 갖고 싶은 건 아니야. 포장은 해 줘."
+Grumpy_ShopServed_01,Grumpy,,ShopServed,Any,0,…괜찮네. 다음에도 여기서 사지.
+Grumpy_ShopServed_02,Grumpy,,ShopServed,Any,0,"흥, 값은 하는군. 문 닫지 마."
+Shy_Market_01,Shy,,Market,Any,0,저기… 이거 얼마냐고 대신 물어봐 줄래?
+Shy_Market_02,Shy,,Market,Any,1,들꽃을 팔더라. 나도… 한 송이 살까 해.
+Shy_Planter_01,Shy,,Furniture.Planter,Any,0,꽃 이름… 하나씩 지어 줘도 될까?
+Shy_Table_01,Shy,,Furniture.Table,Any,0,찻잔 하나는… 내 거라고 생각해도 돼?
+Shy_Stool_01,Shy,,Furniture.Stool,Any,0,작아서… 여기라면 숨은 것 같아.
+Shy_Cafe_01,Shy,,Cafe,Any,0,저기… 사람이 많으면 조금 이따 올게…
+Shy_Cafe_02,Shy,,Cafe,Any,0,김이 오르는 걸 보고 있었어. 예뻐서…
+Shy_CafeOrder_01,Shy,,CafeOrder,Any,0,"저… 이거 한 잔, 부탁해도 될까…?"
+Shy_CafeOrder_02,Shy,,CafeOrder,Any,0,"주문하는 말, 오면서 열 번 연습했어…"
+Shy_CafeOrder_03,Shy,,CafeOrder,Any,1,네가 있어서… 용기 내서 왔어.
+Shy_CafeServed_01,Shy,,CafeServed,Any,0,좋다… 마음까지 편해져.
+Shy_CafeServed_02,Shy,,CafeServed,Any,0,"아껴 마실래. 천천히, 아주 천천히…"
+Shy_CafeServed_03,Shy,,CafeServed,Any,2,네가 만든 건… 향기만으로 알 수 있어.
+Shy_CafeWrong_01,Shy,,CafeWrong,Any,0,"어… 다른 거지만, 이것도 정말 좋아…"
+Shy_CafeWrong_02,Shy,,CafeWrong,Any,0,처음 마셔 봐. 조금 두근거려…
+Shy_Regular_01,Shy,,Regular,Any,0,"저… 네가 만들어 준 한 잔, 아직도 생각나…"
+Shy_Regular_02,Shy,,Regular,Any,0,"네가 일하는 모습, 멀리서 봤어. 멋졌어…"
+Shy_Regular_03,Shy,,Regular,Any,2,나중에 가게를 열면… 꽃을 꽂아 줘도 될까?
+Shy_StaffTerms_01,Shy,,StaffTerms,Any,0,"저… 나라도 괜찮으면, 급료는 이 정도로… 될까?"
+Shy_StaffTerms_02,Shy,,StaffTerms,Any,0,"일은 처음이라… 조건, 천천히 읽어 봐도 돼…?"
+Shy_StaffFriend_01,Shy,,StaffFriend,Any,0,"친구 좋은 게 뭐야… 내, 내가 도와줄게!"
+Shy_StaffFriend_02,Shy,,StaffFriend,Any,0,계약금은 괜찮아… 네 옆이면 나도 용기가 나.
+Shy_StaffYes_01,Shy,,StaffYes,Any,0,저… 열심히 할게. 인사 연습부터 해 둘게…
+Shy_StaffYes_02,Shy,,StaffYes,Any,0,"고마워… 같이 일하자고 해 줘서, 정말 기뻐."
+Shy_StaffLater_01,Shy,,StaffLater,Any,0,"으응, 괜찮아… 물어봐 준 것만으로도 기뻐."
+Shy_StaffLater_02,Shy,,StaffLater,Any,0,천천히 생각해… 나도 그동안 마음 준비할게.
+Shy_StaffBye_01,Shy,,StaffBye,Any,0,"그동안 고마웠어… 가게 앞에 꽃, 놓고 갈게."
+Shy_StaffWork_01,Shy,,StaffWork,Any,0,"어서 오… 앗, 너였구나. 다행이다…"
+Shy_StaffWork_02,Shy,,StaffWork,Any,0,오늘은 손님 눈을 두 번이나 봤어…
+Shy_StaffWork_03,Shy,,StaffWork,Any,0,"조용한 가게, 좋아. 꽃병 물은 갈아 뒀어…"
+Shy_ShopOrder_01,Shy,,ShopOrder,Any,0,"저… 이거, 하나만 살 수 있을까…?"
+Shy_ShopOrder_02,Shy,,ShopOrder,Any,0,밖에서 세 번 돌다가 들어왔어… 이걸로.
+Shy_ShopOrder_03,Shy,,ShopOrder,Any,0,네 가게라서… 조금 덜 떨려. 이거 줘.
+Shy_ShopServed_01,Shy,,ShopServed,Any,0,예쁘다… 소중히 할게. 고마워.
+Shy_ShopServed_02,Shy,,ShopServed,Any,0,또… 와도 되지? 다음엔 한 번만 돌고 올게.
+Duri_Daily_01,Any,Duri,Daily,Any,0,"사과마을 매니저 두리예요! 무엇을 정해 볼까요?"
+Duri_Daily_02,Any,Duri,Daily,Any,0,"서류는 제가 볼게요. 하고 싶은 것만 말해 주세요!"
+Duri_Daily_03,Any,Duri,Daily,Any,0,"멀리서부터 보고 있었어요. 오늘은 무슨 일이에요?"
+Duri_Daily_04,Any,Duri,Daily,Any,0,"결정은 천천히, 도장은 시원하게! 무엇을 도울까요?"
+Duri_Daily_05,Any,Duri,Daily,Morning,0,"좋은 아침이에요! 오늘 할 일을 같이 골라 볼까요?"
+Duri_Daily_06,Any,Duri,Daily,Night,0,"늦은 시간에도 매니저는 깨어 있답니다. 말씀하세요!"
+Duri_ShopTrade_01,Any,Duri,ShopTrade,Any,0,"어떤 가게가 좋을까요? 마음이 가는 쪽을 골라 주세요."
+Duri_ShopTrade_02,Any,Duri,ShopTrade,Any,0,"광장 오른쪽 점포가 비어 있어요. 무엇을 팔아 볼까요?"
+Duri_ShopName_01,Any,Duri,ShopName,Any,0,"간판에 적을 이름이에요. 뭐라고 부르면 좋을까요?"
+Duri_ShopName_02,Any,Duri,ShopName,Any,0,"제일 설레는 순서네요! 가게 이름을 지어 주세요."
+Duri_ShopConfirm_01,Any,Duri,ShopConfirm,Any,0,"‘{0}’! 소리 내어 읽어 보니 더 좋아요. 이대로 할까요?"
+Duri_ShopConfirm_02,Any,Duri,ShopConfirm,Any,0,"‘{0}’, 간판에 꼭 맞는 이름이에요. 도장 찍을까요?"
+Duri_ShopFounded_01,Any,Duri,ShopFounded,Any,0,"쾅! 이제 ‘{0}’ 사장님이에요. 정말 축하해요!"
+Duri_ShopChanged_01,Any,Duri,ShopChanged,Any,0,"쾅! 간판을 ‘{0}’|hpp(으로,로) 바꿔 달았어요."
+Duri_Loan_01,Any,Duri,Loan,Any,0,"집 대출금은 언제 갚아도 괜찮아요. 이자도 없어요!"
+Duri_Loan_02,Any,Duri,Loan,Any,0,"여유가 있을 때만요. 오늘은 얼마나 갚아 볼까요?"
+Duri_LoanPaid_01,Any,Duri,LoanPaid,Any,0,"잘 받았어요! 장부에 또박또박 적어 둘게요."
+Duri_LoanPaid_02,Any,Duri,LoanPaid,Any,0,"고마워요. 집이 조금 더 내 집이 되었네요!"
+Duri_LoanDone_01,Any,Duri,LoanDone,Any,0,"대출금을 모두 갚았어요. 이제 온전히 당신의 집이에요!"
+Beodeul_Daily_01,Any,Beodeul,Daily,Any,0,"어서 오세요, 관장 버들입니다. 새로운 발견이 있나요?"
+Beodeul_Daily_02,Any,Beodeul,Daily,Any,0,"박물관에서는 돌멩이 하나도 주인공이랍니다."
+Beodeul_Daily_03,Any,Beodeul,Daily,Any,0,"전시대는 넉넉해요. 이야기가 담긴 물건을 기다려요."
+Beodeul_Daily_04,Any,Beodeul,Daily,Any,0,"이 돋보기로 보면요, 사과 껍질에도 별이 있어요."
+Beodeul_Museum_01,Any,Beodeul,Museum,Any,0,"마을에서 찾은 것이라면 무엇이든 좋아요. 보여 주시겠어요?"
+Beodeul_Museum_02,Any,Beodeul,Museum,Any,0,"종류마다 하나씩이면 충분해요. 소중히 전시할게요."
+Beodeul_MuseumThanks_01,Any,Beodeul,MuseumThanks,Any,0,"오오, 이 색과 모양을 보세요! 바로 전시할게요."
+Beodeul_MuseumThanks_02,Any,Beodeul,MuseumThanks,Any,0,"훌륭한 표본이에요. 이름표도 정성껏 써 둘게요."
+Beodeul_MuseumThanks_03,Any,Beodeul,MuseumThanks,Any,0,"이런 발견은 언제 봐도 가슴이 뛰네요!"
+Beodeul_MuseumFull_01,Any,Beodeul,MuseumFull,Any,0,"모든 전시대가 찼어요! 마을 전체가 담긴 기분이에요."
+Bogeul_Daily_01,Any,Bogeul,Daily,Any,0,"어머, 어서 와요! 보글보글 옷가게의 보글이에요."
+Bogeul_Daily_02,Any,Bogeul,Daily,Any,0,"단추 하나만 바꿔도 하루가 달라진답니다."
+Bogeul_Daily_03,Any,Bogeul,Daily,Any,0,"지금 새 옷을 짓고 있어요. 천천히 구경해요!"
+Bogeul_Daily_04,Any,Bogeul,Daily,Any,0,"그 색 정말 잘 어울려요. 거짓말은 못 하는 성격이에요."
+Bogeul_Daily_05,Any,Bogeul,Daily,Evening,0,"노을색 원단을 찾고 있어요. 하늘에서 잘라 올까요?"
+Syami_Daily_01,Any,Syami,Daily,Any,0,"동사무소 샤미입니다. 번호표는… 지금은 안 뽑으셔도 돼요."
+Syami_Daily_02,Any,Syami,Daily,Any,0,"서류는 각을 맞춰야 마음이 편해요. 보셨죠, 이 각도."
+Syami_Daily_03,Any,Syami,Daily,Any,0,"마을 소식은 여기 다 모여요. 게시판도 보고 가세요."
+Syami_Daily_04,Any,Syami,Daily,Any,0,"창업과 대출 상담은 광장의 두리 매니저가 맡고 있어요."
+Syami_Daily_05,Any,Syami,Daily,Morning,0,"정각에 문을 열었습니다. 일 초도 늦지 않았어요."

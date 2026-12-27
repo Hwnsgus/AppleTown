@@ -1,0 +1,65 @@
+{
+  "SM_BreadLoaf": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1488
+  },
+  "SM_BreadPie": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1894
+  },
+  "SM_BreadCream": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3504
+  },
+  "SM_BreadSalt": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3504
+  },
+  "SM_BreadDonut": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3432
+  },
+  "SM_BreadMuffin": {
+    "folder": "Business/Startup",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2084
+  },
+  "SM_ShopCounter": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8532
+  }
+}

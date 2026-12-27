@@ -1,0 +1,22 @@
+{
+  "tile_cm": 100,
+  "island": {
+    "total": [120, 96],
+    "editable": [80, 64],
+    "beach": 4
+  },
+  "rooms": {
+    "Home": [6, 6],
+    "Resident": [8, 8],
+    "Hall": [10, 6]
+  },
+  "buildings": {
+    "Player":   {"title": "내 집",     "model": "Cottage",   "room": "Home",     "offset": [ -9,  -9], "plot": [5, 4]},
+    "Miso":     {"title": "미소네 집", "model": "Acorn",     "room": "Resident", "offset": [ -2, -15], "plot": [4, 4]},
+    "Nari":     {"title": "나리네 집", "model": "NariHouse", "room": "Resident", "offset": [-23, -11], "plot": [5, 4]},
+    "Toto":     {"title": "토토네 집", "model": "TotoHouse", "room": "Resident", "offset": [ 18, -11], "plot": [5, 4]},
+    "Bomi":     {"title": "보미네 집", "model": "BomiHouse", "room": "Resident", "offset": [-23,   9], "plot": [4, 4]},
+    "Lumi":     {"title": "루미네 집", "model": "LumiHouse", "room": "Resident", "offset": [ 19,   9], "plot": [4, 4]},
+    "Business": {"title": "빈 점포",   "model": "HallFront", "room": "Hall",     "offset": [  4, -10], "plot": [6, 4]}
+  }
+}

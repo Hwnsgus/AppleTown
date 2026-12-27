@@ -1,0 +1,83 @@
+{
+  "SM_Chair": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3100
+  },
+  "SM_Picket": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1016
+  },
+  "SM_PathEarth": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 53
+  },
+  "SM_PathEarthEnd": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 41
+  },
+  "SM_PathEarthTurn": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 35
+  },
+  "SM_PathEarthFill": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 29
+  },
+  "SM_PathStone": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 432
+  },
+  "SM_PathDeck": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 524
+  },
+  "SM_CellGuide": {
+    "folder": "Town/Decoration",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 144
+  }
+}

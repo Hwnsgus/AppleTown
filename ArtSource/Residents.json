@@ -1,0 +1,425 @@
+{
+  "SM_Pip_Body": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5578
+  },
+  "SM_Pip_LegL": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 624
+  },
+  "SM_Pip_ArmL": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Pip_LegR": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 624
+  },
+  "SM_Pip_ArmR": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Pip_Head": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      0,
+      0,
+      79
+    ],
+    "triangles": 12888
+  },
+  "SM_Pip_Eyes": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      0,
+      0,
+      115
+    ],
+    "triangles": 3240
+  },
+  "SM_Miso_Body": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2966
+  },
+  "SM_Miso_LegL": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      -12,
+      0,
+      33
+    ],
+    "triangles": 592
+  },
+  "SM_Miso_ArmL": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Miso_LegR": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      12,
+      0,
+      33
+    ],
+    "triangles": 592
+  },
+  "SM_Miso_ArmR": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Miso_Head": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      0,
+      0,
+      77
+    ],
+    "triangles": 5712
+  },
+  "SM_Miso_Eyes": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      0,
+      0,
+      116
+    ],
+    "triangles": 3240
+  },
+  "SM_Miso_Tail": {
+    "folder": "NPC/Character/Miso",
+    "pivot": [
+      0,
+      15,
+      37
+    ],
+    "triangles": 508
+  },
+  "SM_Nari_Body": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5016
+  },
+  "SM_Nari_LegL": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 624
+  },
+  "SM_Nari_ArmL": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Nari_LegR": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 624
+  },
+  "SM_Nari_ArmR": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Nari_Head": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      0,
+      0,
+      75
+    ],
+    "triangles": 5866
+  },
+  "SM_Nari_Eyes": {
+    "folder": "NPC/Character/Nari",
+    "pivot": [
+      0,
+      0,
+      112
+    ],
+    "triangles": 3448
+  },
+  "SM_Toto_Body": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1706
+  },
+  "SM_Toto_LegL": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      -15,
+      0,
+      35
+    ],
+    "triangles": 448
+  },
+  "SM_Toto_ArmL": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      -27,
+      0,
+      65
+    ],
+    "triangles": 1584
+  },
+  "SM_Toto_LegR": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      15,
+      0,
+      35
+    ],
+    "triangles": 448
+  },
+  "SM_Toto_ArmR": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      27,
+      0,
+      65
+    ],
+    "triangles": 1584
+  },
+  "SM_Toto_Head": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      0,
+      0,
+      80
+    ],
+    "triangles": 6952
+  },
+  "SM_Toto_Eyes": {
+    "folder": "NPC/Character/Toto",
+    "pivot": [
+      0,
+      0,
+      117
+    ],
+    "triangles": 1264
+  },
+  "SM_Bomi_Body": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4924
+  },
+  "SM_Bomi_ArmL": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      -24,
+      -4,
+      76
+    ],
+    "triangles": 384
+  },
+  "SM_Bomi_LegL": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      -13,
+      0,
+      45
+    ],
+    "triangles": 590
+  },
+  "SM_Bomi_ArmR": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      24,
+      -4,
+      76
+    ],
+    "triangles": 384
+  },
+  "SM_Bomi_LegR": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      13,
+      0,
+      45
+    ],
+    "triangles": 590
+  },
+  "SM_Bomi_Head": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      0,
+      0,
+      83
+    ],
+    "triangles": 6318
+  },
+  "SM_Bomi_Eyes": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      0,
+      0,
+      116
+    ],
+    "triangles": 3240
+  },
+  "SM_Bomi_WingL": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      -16,
+      22,
+      79
+    ],
+    "triangles": 1448
+  },
+  "SM_Bomi_WingR": {
+    "folder": "NPC/Character/Bomi",
+    "pivot": [
+      16,
+      22,
+      79
+    ],
+    "triangles": 1448
+  },
+  "SM_Lumi_Body": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4878
+  },
+  "SM_Lumi_ArmL": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      -24,
+      -4,
+      80
+    ],
+    "triangles": 384
+  },
+  "SM_Lumi_LegL": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      -13,
+      0,
+      49
+    ],
+    "triangles": 590
+  },
+  "SM_Lumi_ArmR": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      24,
+      -4,
+      80
+    ],
+    "triangles": 384
+  },
+  "SM_Lumi_LegR": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      13,
+      0,
+      49
+    ],
+    "triangles": 590
+  },
+  "SM_Lumi_Head": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      0,
+      0,
+      85
+    ],
+    "triangles": 6128
+  },
+  "SM_Lumi_Eyes": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      0,
+      0,
+      118
+    ],
+    "triangles": 3448
+  },
+  "SM_Lumi_WingL": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      -16,
+      16,
+      85
+    ],
+    "triangles": 12720
+  },
+  "SM_Lumi_WingR": {
+    "folder": "NPC/Character/Lumi",
+    "pivot": [
+      16,
+      16,
+      85
+    ],
+    "triangles": 12720
+  }
+}

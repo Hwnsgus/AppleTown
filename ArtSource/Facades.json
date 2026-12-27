@@ -1,0 +1,47 @@
+{
+  "SM_NariHouse": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 18132
+  },
+  "SM_TotoHouse": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 18132
+  },
+  "SM_BomiHouse": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 15430
+  },
+  "SM_LumiHouse": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 15430
+  },
+  "SM_HallFront": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7560
+  }
+}

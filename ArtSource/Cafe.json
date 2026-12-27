@@ -1,0 +1,74 @@
+{
+  "SM_DrinkCoffee": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1424
+  },
+  "SM_DrinkLatte": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1612
+  },
+  "SM_DrinkHoneyTea": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1268
+  },
+  "SM_DrinkFlowerTea": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1672
+  },
+  "SM_DrinkAppleAde": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1336
+  },
+  "SM_DrinkHoneyMilk": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1054
+  },
+  "SM_DrinkOdd": {
+    "folder": "Business/Cafe",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1192
+  },
+  "SM_CafeStand": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 33256
+  }
+}

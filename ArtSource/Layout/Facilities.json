@@ -1,0 +1,64 @@
+{
+  "manager": {
+    "key": "Duri",
+    "at": [60, -560],
+    "yaw": 180
+  },
+  "keepers": {
+    "Duri": {
+      "name": "두리",
+      "jobs": [
+        "STARTUP",
+        "DECORATE",
+        "HOME_LOAN"
+      ]
+    },
+    "Beodeul": {
+      "name": "버들",
+      "jobs": [
+        "MUSEUM"
+      ]
+    },
+    "Bogeul": {
+      "name": "보글",
+      "jobs": []
+    },
+    "Syami": {
+      "name": "샤미",
+      "jobs": []
+    }
+  },
+  "places": {
+    "Museum": {
+      "title": "박물관",
+      "front": "SM_MuseumFront",
+      "room": "SM_RoomMuseum",
+      "center": [
+        0,
+        1700
+      ],
+      "keeper": "Beodeul"
+    },
+    "Boutique": {
+      "title": "옷가게",
+      "front": "SM_BoutiqueFront",
+      "room": "SM_RoomBoutique",
+      "center": [
+        -800,
+        -1300
+      ],
+      "keeper": "Bogeul"
+    },
+    "Office": {
+      "title": "동사무소",
+      "front": "SM_OfficeFront",
+      "room": "SM_RoomOffice",
+      "center": [
+        -1300,
+        600
+      ],
+      "keeper": "Syami"
+    }
+  },
+  "note": "Room fixtures, stands and the spots of the keepers come from Civic.json."
+}

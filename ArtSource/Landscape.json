@@ -1,0 +1,47 @@
+{
+  "SM_Island": {
+    "folder": "Town/Orchard/Scenery",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 53220
+  },
+  "SM_Coast": {
+    "folder": "Town/Orchard/Scenery",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 117558
+  },
+  "SM_IslandSky": {
+    "folder": "Town/Orchard/Scenery",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 49428
+  },
+  "SM_SeaBackdrop": {
+    "folder": "Town/Orchard/Scenery",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10188
+  },
+  "SM_Pond": {
+    "folder": "Town/Orchard/Scenery",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9384
+  }
+}

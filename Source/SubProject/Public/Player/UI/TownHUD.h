@@ -1,0 +1,42 @@
+#pragma once
+
+#include "GameFramework/HUD.h"
+#include "TownHUD.generated.h"
+
+UCLASS()
+class SUBPROJECT_API ATownHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void BeginPlay() override;
+    virtual void DrawHUD() override;
+    virtual void NotifyHitBoxClick(FName BoxName) override;
+    bool IsLoadingVillage() const { return bLoading; }
+private:
+    bool bLoading = false;
+    double ReadySince = -1;
+    void DrawArrival(class ATownController* PC);
+    UPROPERTY()
+    TMap<FName,TObjectPtr<class UTexture2D>> Icons;
+    void DrawBag(ATownController* PC, class UTownInventoryComponent* Bag);
+    void DrawCatalog(ATownController* PC, class ATownCharacterBase* User);
+    void DrawSleep(ATownController* PC, class ATownCharacterBase* User);
+    void DrawBubbles(ATownController* PC, ATownCharacterBase* User);
+    void DrawSpeech(ATownController* PC, ATownCharacterBase* User, const class UTownInteractionPoint& Point, float PromptY);
+    void DrawCafe(ATownController* PC, ATownCharacterBase* User);
+    // Reading the notice at the cafe, before the shift has started.
+    void DrawCafeNotice(ATownController* PC, ATownCharacterBase* User);
+    // Buttons and orders in the player's shop, drawn over the room.
+    void DrawOwner(ATownController* PC, ATownCharacterBase* User);
+    // The shop's papers. Returns false while none are open.
+    bool DrawDesk(ATownController* PC, ATownCharacterBase* User);
+    // Talking to somebody with a job: the village manager or the museum's keeper.
+    void DrawService(ATownController* PC, ATownCharacterBase* User);
+    void DrawContract(ATownController* PC, ATownCharacterBase* User);
+    // Returns true while the stall, the workbench, the cafe or the player's shop has the screen.
+    bool DrawVisit(ATownController* PC, ATownCharacterBase* User);
+    void DrawShop(ATownController* PC, ATownCharacterBase* User);
+    void DrawCraft(ATownController* PC, ATownCharacterBase* User);
+    void DrawMessage(ATownController* PC);
+    void DrawDecoration(ATownController* PC, UTownInventoryComponent* Bag);
+};

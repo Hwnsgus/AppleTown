@@ -1,0 +1,290 @@
+{
+  "SM_Duri_Body": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5348
+  },
+  "SM_Duri_LegL": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 308
+  },
+  "SM_Duri_LegR": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 308
+  },
+  "SM_Duri_ArmL": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1625
+  },
+  "SM_Duri_ArmR": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Duri_Head": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      0,
+      0,
+      78
+    ],
+    "triangles": 17488
+  },
+  "SM_Duri_Eyes": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      0,
+      0,
+      116
+    ],
+    "triangles": 3240
+  },
+  "SM_Duri_Tail": {
+    "folder": "NPC/Character/Duri",
+    "pivot": [
+      0,
+      15,
+      37
+    ],
+    "triangles": 884
+  },
+  "SM_Beodeul_Body": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4670
+  },
+  "SM_Beodeul_LegL": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 708
+  },
+  "SM_Beodeul_LegR": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 708
+  },
+  "SM_Beodeul_ArmL": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1244
+  },
+  "SM_Beodeul_ArmR": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1772
+  },
+  "SM_Beodeul_Head": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      0,
+      0,
+      77
+    ],
+    "triangles": 13476
+  },
+  "SM_Beodeul_Eyes": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      0,
+      0,
+      116
+    ],
+    "triangles": 3240
+  },
+  "SM_Beodeul_Tail": {
+    "folder": "NPC/Character/Beodeul",
+    "pivot": [
+      0,
+      15,
+      37
+    ],
+    "triangles": 3168
+  },
+  "SM_Bogeul_Body": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4682
+  },
+  "SM_Bogeul_LegL": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 2920
+  },
+  "SM_Bogeul_ArmL": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 3360
+  },
+  "SM_Bogeul_LegR": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 2920
+  },
+  "SM_Bogeul_ArmR": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 3916
+  },
+  "SM_Bogeul_Head": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      0,
+      0,
+      77
+    ],
+    "triangles": 34044
+  },
+  "SM_Bogeul_Eyes": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      0,
+      0,
+      115
+    ],
+    "triangles": 3448
+  },
+  "SM_Bogeul_Tail": {
+    "folder": "NPC/Character/Bogeul",
+    "pivot": [
+      0,
+      15,
+      37
+    ],
+    "triangles": 3308
+  },
+  "SM_Syami_Body": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3990
+  },
+  "SM_Syami_LegL": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      -12,
+      0,
+      34
+    ],
+    "triangles": 844
+  },
+  "SM_Syami_LegR": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      12,
+      0,
+      34
+    ],
+    "triangles": 844
+  },
+  "SM_Syami_ArmL": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      -19,
+      0,
+      67
+    ],
+    "triangles": 1628
+  },
+  "SM_Syami_ArmR": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      19,
+      0,
+      67
+    ],
+    "triangles": 1496
+  },
+  "SM_Syami_Head": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      0,
+      0,
+      77
+    ],
+    "triangles": 11492
+  },
+  "SM_Syami_Eyes": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      0,
+      0,
+      116
+    ],
+    "triangles": 3240
+  },
+  "SM_Syami_Tail": {
+    "folder": "NPC/Character/Syami",
+    "pivot": [
+      0,
+      15,
+      37
+    ],
+    "triangles": 884
+  }
+}

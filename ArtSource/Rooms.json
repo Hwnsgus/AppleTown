@@ -1,0 +1,47 @@
+{
+  "SM_RoomHome": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 11156
+  },
+  "SM_RoomResident": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14240
+  },
+  "SM_RoomHall": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 16876
+  },
+  "SM_RoomExit": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 480
+  },
+  "SM_RoomStudio": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 702
+  }
+}

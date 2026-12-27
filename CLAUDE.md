@@ -1,0 +1,20 @@
+# 사과마을 협업 안내
+
+2026-12-28 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **9**
+
+새 작업을 시작할 때 [AGENTS.md](AGENTS.md)의 컴포넌트와 GAS 규칙, [전체 인수인계](Docs/Handover.md)의 설계 결정, 수정할 경로의 하위 지침을 먼저 읽는다. 이 파일과 프로젝트 안의 문서로 Claude Code와 Codex가 작업 상태를 공유한다.
+
+## 최신 작업
+
+- [가구 도감 인수인계](Docs/FurnitureCatalog.md)에 **G** 조작, 획득 판정, 저장 호환, 에셋 경로, 재현 명령과 확인 결과가 있다. [가구 48종 명세](Docs/FurnitureList.md)는 아이콘, ID, 크기, 가격과 제작법을 담는다.
+- 새 섬은 **0/48**로 시작한다. 선물 9종은 **이사 선물 받기**로 지급한다. 자동 검사에서 준비물이 필요하면 `UTownOrchardSaveSubsystem::OfferFurniture(Player)`를 한 번 호출한다. 게임 시작 시 일괄 지급하면 처음부터 물음표가 사라진다.
+- 도감은 `Player/Catalog`와 `Player/UI/TownCatalogHUD`가 맡는다. 배치 규칙은 [꾸미기](Docs/Decoration.md), 재료와 가격은 [상점과 제작](Docs/Market.md), 점장·대출·박물관은 [시설](Docs/Services.md)에서 계속 관리한다.
+- [통합 Blender 파일](ArtSource/Library/OrchardFurniture.blend)과 [가구표 한 장](Docs/Gallery/FurnitureIndex.png)에서 48종을 분류별로 확인할 수 있다. 통합 파일은 참조용이며 실제 원본은 오브젝트의 `SourceFile`에 적혀 있다.
+- [도감용 Blender 원본](ArtSource/Catalog.blend)에 신규 34종이 있다. 상점·주민·건물과 레벨을 다시 만들 필요가 없다. 가구 ID와 `TownItems::Catalog()`에서 가구끼리의 순서를 유지한다. 새 항목은 기존 가구 뒤에 추가한다.
+
+## 이어서 작업할 때
+
+1. 이 프로젝트의 파일을 여러 편집기가 같이 쓸 수 있다. 저장, 아이템, 입력, HUD, 테스트, 임포트 스크립트는 수정 직전에 최신 내용을 다시 읽고 변경한 부분만 합친다. 같은 타깃의 빌드와 패키징을 겹쳐 실행하지 않는다.
+2. `TownOrchardSave`의 v8 대출·박물관과 v9 도감·당일 진열을 모두 보존한다. 필드를 바꾸면 이전 버전 처리도 확인한다. 도감 발견 기록을 현재 보유 수량만으로 다시 만들면 판매한 물건의 기록을 잃는다.
+3. 사용자 원본 `Saved/SaveGames`를 테스트에 직접 사용하지 않는다. [검증 스크립트](Tools/Dev/check_catalog.ps1)는 `Saved/DecorQA` 아래에 새 시험 폴더를 만들고 이전 저장은 복사해서 연다. 주민 모델과 수동으로 수정한 맵은 보존한다.
+4. 마무리할 때 해당 기능 문서와 [전체 인수인계](Docs/Handover.md)에 변경 파일, 저장 버전, 실제 검증 결과, 확인하지 못한 항목을 기록한다. 다른 작업자의 미완료 사항은 남겨 둔다.

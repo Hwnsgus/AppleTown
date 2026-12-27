@@ -1,0 +1,46 @@
+#pragma once
+
+#include "GameFramework/PlayerController.h"
+#include "TownController.generated.h"
+
+UCLASS()
+class SUBPROJECT_API ATownController : public APlayerController
+{
+    GENERATED_BODY()
+public:
+    virtual void SetupInputComponent() override;
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    virtual void OnUnPossess() override;
+    virtual void PlayerTick(float DeltaSeconds) override;
+    virtual bool InputKey(const FInputKeyEventArgs& Params) override;
+    virtual void FlushPressedKeys() override;
+
+    class UTownDecorator* Decorator() const;
+    bool IsDecorating() const;
+    bool PointerPosition(FVector2D& Pixel) const;
+#if WITH_DEV_AUTOMATION_TESTS
+    // Offscreen input tests never move the OS cursor.
+    TOptional<FVector2D> TestPointer;
+#endif
+    class UTownCatalogView* CatalogView() const;
+    bool IsReadingCatalog() const;
+    void ToggleCatalog();
+
+    void ToggleRod();
+    bool HasRod() const;
+    bool bBagOpen = false;
+    int32 SelectedSlot = 0;
+    bool bMovingStack = false;
+    void ToggleBag();
+    void ClickBag(FName Button);
+    // Steps away from the stall, the workbench, the cafe or the shop's papers. Returns false when at none.
+    bool LeaveVisit();
+
+private:
+    UPROPERTY()
+    TObjectPtr<class UInputMappingContext> TownMapping;
+    void Move(FVector Direction);
+    void Interact();
+    void DecorationKey(FKey Key);
+};
