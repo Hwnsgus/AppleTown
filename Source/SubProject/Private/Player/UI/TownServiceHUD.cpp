@@ -20,10 +20,7 @@ namespace
 {
 using namespace TownUI;
 constexpr float TalkW=820,PanelW=920;
-const FLinearColor Mist=FLinearColor::FromSRGBColor(FColor(223,217,196));
-const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(222,83,57));
 
-FString Money(int32 Amount) { return UTownWalletComponent::Format(Amount).ToString(); }
 
 FString JobName(ETownService Job,bool bFounded)
 {

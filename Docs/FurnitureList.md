@@ -1,4 +1,4 @@
-# 사과마을 가구 48종
+# 사과마을 가구 57종
 
 게임 안에서 직접 발견하고 싶다면 [도감 사용법](FurnitureCatalog.md)부터 읽어 주세요. 아래 표는 개발용으로 모든 가구와 제작법을 공개합니다.
 
@@ -102,6 +102,22 @@
 | 46 | [<img src="../ArtSource/Icons/T_Fountain.png" width="56" alt="연꽃 분수">](../ArtSource/Icons/T_Fountain.png) | 연꽃 분수 | 2×2 | – | 500 | 꽃 조 꽃<br>조 천 조<br>천 돌 천 | `Furniture.Fountain` |
 | 47 | [<img src="../ArtSource/Icons/T_Birdhouse.png" width="56" alt="지붕 새집">](../ArtSource/Icons/T_Birdhouse.png) | 지붕 새집 | 1×1 | – | 140 | 판 조 판<br>가 판 가<br>· 가 · | `Furniture.Birdhouse` |
 | 48 | [<img src="../ArtSource/Icons/T_Citrus.png" width="56" alt="금귤 화분">](../ArtSource/Icons/T_Citrus.png) | 금귤 화분 | 1×1 | – | 170 | 꽃 꽃 꽃<br>가 가 가<br>돌 돌 돌 | `Furniture.Citrus` |
+
+## 인형과 전시
+
+박물관 전시방에 어울리는 9종이다. 다른 가구처럼 집과 섬에도 놓을 수 있다. 위의 가구표 그림에는 아직 들어 있지 않다. 이름과 가격은 임시값이다.
+
+| 번호 | 아이콘 | 가구 | 칸 | 선물 | 닢 | 작업대 | 저장 ID |
+| ---: | :---: | --- | :---: | ---: | ---: | :---: | --- |
+| 49 | [<img src="../ArtSource/Icons/T_PlushApple.png" width="56" alt="사과 인형">](../ArtSource/Icons/T_PlushApple.png) | 사과 인형 | 1×1 | – | 260 | 꽃 · ·<br>천 천 ·<br>천 천 · | `Furniture.PlushApple` |
+| 50 | [<img src="../ArtSource/Icons/T_AppleBasket.png" width="56" alt="사과 바구니">](../ArtSource/Icons/T_AppleBasket.png) | 사과 바구니 | 1×1 | – | 180 | 가 · 가<br>가 꽃 가<br>판 판 판 | `Furniture.AppleBasket` |
+| 51 | [<img src="../ArtSource/Icons/T_AppleCart.png" width="56" alt="사과 수레">](../ArtSource/Icons/T_AppleCart.png) | 사과 수레 | 2×1 | – | 210 | 판 판 판<br>꽃 꽃 꽃<br>돌 · 돌 | `Furniture.AppleCart` |
+| 52 | [<img src="../ArtSource/Icons/T_PlushKoi.png" width="56" alt="비단잉어 인형">](../ArtSource/Icons/T_PlushKoi.png) | 비단잉어 인형 | 1×1 | – | 320 | · 천 ·<br>천 조 천<br>· 꽃 · | `Furniture.PlushKoi` |
+| 53 | [<img src="../ArtSource/Icons/T_PlushWhale.png" width="56" alt="고래 인형">](../ArtSource/Icons/T_PlushWhale.png) | 고래 인형 | 2×1 | – | 480 | 천 천 천<br>천 천 천<br>· 조 · | `Furniture.PlushWhale` |
+| 54 | [<img src="../ArtSource/Icons/T_FishBowl.png" width="56" alt="동그란 어항">](../ArtSource/Icons/T_FishBowl.png) | 동그란 어항 | 1×1 | – | 260 | 조 · 조<br>조 꽃 조<br>조 조 조 | `Furniture.FishBowl` |
+| 55 | [<img src="../ArtSource/Icons/T_PlushRex.png" width="56" alt="아기 공룡 인형">](../ArtSource/Icons/T_PlushRex.png) | 아기 공룡 인형 | 1×1 | – | 340 | 천 천 ·<br>천 천 ·<br>천 돌 · | `Furniture.PlushRex` |
+| 56 | [<img src="../ArtSource/Icons/T_PlushLongneck.png" width="56" alt="긴목공룡 인형">](../ArtSource/Icons/T_PlushLongneck.png) | 긴목공룡 인형 | 2×1 | – | 520 | 천 · ·<br>천 · ·<br>천 천 천 | `Furniture.PlushLongneck` |
+| 57 | [<img src="../ArtSource/Icons/T_HornSkull.png" width="56" alt="세뿔공룡 머리뼈">](../ArtSource/Icons/T_HornSkull.png) | 세뿔공룡 머리뼈 | 2×2 | – | 460 | 돌 조 돌<br>돌 천 돌<br>조 천 조 | `Furniture.HornSkull` |
 
 ## 개발 자료
 

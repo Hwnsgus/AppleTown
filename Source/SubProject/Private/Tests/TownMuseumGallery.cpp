@@ -143,14 +143,19 @@ void Stage(UWorld* World,int32 Step)
     case 30: Snap(TEXT("FossilRoom")); break;
     case 31: Local(800,700); Later(1.6f); break;
     case 32: Snap(TEXT("FossilCorner")); break;
-    case 33: Local(-700,60); User->Inventory->TryAdd(PlushLongneck); Later(1.2f); break;
-    case 34: PC->Decorator()->Begin(PC,User->Inventory->FindSlot(PlushLongneck)); Later(1.f); break;
-    case 35: Snap(TEXT("Decorate")); break;
-    case 36:
+    case 33: Local(-300,60,0); Later(1.2f); break;
+    case 34: Press(); Later(1.f); break;
+    case 35: Snap(TEXT("FossilRead")); break;
+    case 36: World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User); Local(330,-330); Later(1.6f,false); break;
+    case 37: Snap(TEXT("FossilGiant")); break;
+    case 38: Local(-700,60); User->Inventory->TryAdd(PlushLongneck); Later(1.2f); break;
+    case 39: PC->Decorator()->Begin(PC,User->Inventory->FindSlot(PlushLongneck)); Later(1.f); break;
+    case 40: Snap(TEXT("Decorate")); break;
+    case 41:
         PC->Decorator()->Finish();
         for (const FName Item : Furniture(ETownFurnitureGroup::Exhibit)) User->Inventory->TryAdd(Item);
         PC->ToggleCatalog(); Click(TEXT("CatalogGroup"),int32(ETownFurnitureGroup::Exhibit)); Later(.8f); break;
-    case 37: Snap(TEXT("Catalog")); break;
+    case 42: Snap(TEXT("Catalog")); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("MuseumGallery finished"));
         FPlatformMisc::RequestExit(false);

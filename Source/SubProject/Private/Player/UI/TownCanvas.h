@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CanvasItem.h"
+#include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -16,6 +17,10 @@ inline const FLinearColor Pale = FLinearColor::FromSRGBColor(FColor(246,234,203)
 inline const FLinearColor Cream = FLinearColor::FromSRGBColor(FColor(255,250,232));
 inline const FLinearColor Honey = FLinearColor::FromSRGBColor(FColor(255,197,76));
 inline const FLinearColor Mint = FLinearColor::FromSRGBColor(FColor(192,231,203));
+inline const FLinearColor Mist = FLinearColor::FromSRGBColor(FColor(223,217,196));
+inline const FLinearColor Coral = FLinearColor::FromSRGBColor(FColor(222,83,57));
+
+inline FString Money(int32 Amount) { return UTownWalletComponent::Format(Amount).ToString(); }
 
 struct FBagText : FCanvasTextItem
 {

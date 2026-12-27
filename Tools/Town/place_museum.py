@@ -138,7 +138,11 @@ for key,place in places.items():
             a.set_editor_property('display',shell(big['mesh']))
             a.set_editor_property('title','긴목공룡의 뼈')
             a.set_editor_property('story','마을에서 찾은 화석이 모두 모인 날, 드디어 일어섰어요!')
-            a.get_editor_property('point').set_editor_property('reach_limit',330.)
+            # The base is wider than an arm's reach, so its story is read at the front edge.
+            half=next(b['half'][0] for b in plan['blocks'] if abs(b['center'][0]-big['at'][0])<1 and abs(b['center'][1]-big['at'][1])<1)
+            point=a.get_editor_property('point')
+            point.set_relative_location(V(half+10,0,15),False,False)
+            point.set_editor_property('reach_limit',0.)
     passages(plan)
     assert levels.save_current_level()
 

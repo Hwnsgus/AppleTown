@@ -6,11 +6,14 @@
 
 ## 최신 작업
 
-- [가구 도감 인수인계](Docs/FurnitureCatalog.md)에 **G** 조작, 획득 판정, 저장 호환, 에셋 경로, 재현 명령과 확인 결과가 있다. [가구 48종 명세](Docs/FurnitureList.md)는 아이콘, ID, 크기, 가격과 제작법을 담는다.
-- 새 섬은 **0/48**로 시작한다. 선물 9종은 **이사 선물 받기**로 지급한다. 자동 검사에서 준비물이 필요하면 `UTownOrchardSaveSubsystem::OfferFurniture(Player)`를 한 번 호출한다. 게임 시작 시 일괄 지급하면 처음부터 물음표가 사라진다.
+- [가구 도감 인수인계](Docs/FurnitureCatalog.md)에 **G** 조작, 획득 판정, 저장 호환, 에셋 경로, 재현 명령과 확인 결과가 있다. [가구 57종 명세](Docs/FurnitureList.md)는 아이콘, ID, 크기, 가격과 제작법을 담는다.
+- 새 섬은 **0/57**로 시작한다. 선물 9종은 **이사 선물 받기**로 지급한다. 자동 검사에서 준비물이 필요하면 `UTownOrchardSaveSubsystem::OfferFurniture(Player)`를 한 번 호출한다. 게임 시작 시 일괄 지급하면 처음부터 물음표가 사라진다.
 - 도감은 `Player/Catalog`와 `Player/UI/TownCatalogHUD`가 맡는다. 배치 규칙은 [꾸미기](Docs/Decoration.md), 재료와 가격은 [상점과 제작](Docs/Market.md), 점장·대출·박물관은 [시설](Docs/Services.md)에서 계속 관리한다.
-- [통합 Blender 파일](ArtSource/Library/OrchardFurniture.blend)과 [가구표 한 장](Docs/Gallery/FurnitureIndex.png)에서 48종을 분류별로 확인할 수 있다. 통합 파일은 참조용이며 실제 원본은 오브젝트의 `SourceFile`에 적혀 있다.
+- [통합 Blender 파일](ArtSource/Library/OrchardFurniture.blend)과 [가구표 한 장](Docs/Gallery/FurnitureIndex.png)에서 기존 48종을 분류별로 확인할 수 있다. 통합 파일은 참조용이며 실제 원본은 오브젝트의 `SourceFile`에 적혀 있다.
 - [도감용 Blender 원본](ArtSource/Catalog.blend)에 신규 34종이 있다. 상점·주민·건물과 레벨을 다시 만들 필요가 없다. 가구 ID와 `TownItems::Catalog()`에서 가구끼리의 순서를 유지한다. 새 항목은 기존 가구 뒤에 추가한다.
+
+- 박물관은 중앙 방에서 과일관, 물고기관, 화석관(각 24×24)으로 이어진다. 구조와 고치는 법은 [시설](Docs/Services.md), 모델은 [전시방 모델](Docs/MuseumModels.md)에 있다.
+- 작업 폴더는 git 저장소인 `D:\git\AppleTown`이다. 이전의 `D:\Unreal Project\SubProject`는 원본으로 보관하고 고치지 않는다.
 
 ## 이어서 작업할 때
 

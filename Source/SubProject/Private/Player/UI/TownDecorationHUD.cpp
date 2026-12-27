@@ -15,7 +15,6 @@
 namespace
 {
 using namespace TownUI;
-const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(222,83,57));
 const FLinearColor Jade=FLinearColor::FromSRGBColor(FColor(44,227,172));
 
 struct FEditCanvas : FBagCanvas

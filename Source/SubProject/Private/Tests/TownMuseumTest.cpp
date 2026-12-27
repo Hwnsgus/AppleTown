@@ -69,7 +69,7 @@ struct FVisit
 struct FWing { FName Address,Section,Toy; };
 const FWing Wings[]={{TEXT("MuseumFruit"),TEXT("Fruit"),TownItems::PlushApple},{TEXT("MuseumFish"),TEXT("Fish"),TownItems::PlushWhale},
     {TEXT("MuseumFossil"),TEXT("Fossil"),TownItems::HornSkull}};
-FTownFurnishing Spot(FName Toy) { return {Toy,{3,17},1}; }
+FTownFurnishing Spot(FName Toy) { return {Toy,{3,15},1}; }
 }
 
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownMuseumRoute,FAutomationTestBase*,Test,TSharedPtr<TownMuseumTest::FVisit>,Visit);
@@ -253,10 +253,10 @@ bool FTownMuseumRoute::Update()
         // An old collection from before the wings.
         auto* Old=Saves->Capture(Player);
         Old->Layout.Rooms.Reset();
-        Old->Layout.Rooms.Add(Hall,{FIntPoint(10,6),{{TownItems::Lamp,{0,5},0}}});
+        Old->Layout.Rooms.Add(Hall,{FIntPoint(10,6),{{TownItems::Lamp,{3,5},0}}});
         Old->Museum={TownItems::Apple,TownItems::Koi,TownItems::Shell};
         Test->TestTrue(TEXT("Old donations and hall furniture stay"),Saves->Restore(Player,Old) && Museum->Count()==3 && Museum->Has(TownItems::Koi) &&
-            Layout->At({0,5}).Item==TownItems::Lamp);
+            Layout->At({3,5}).Item==TownItems::Lamp);
         if (!Test->TestTrue(TEXT("Back into a wing"),UseDoor(Find(Wings[1].Address,true)))) return true;
         return Wait(.3f);
     }
@@ -283,7 +283,7 @@ bool FTownMuseumRoute::Update()
     case 7:
     {
         if (Rooms->IsChangingRooms()) return false;
-        Test->TestTrue(TEXT("Still in the hall"),Rooms->CurrentAddress()==Hall && Layout->IsAvailable() && Layout->At({0,5}).Item==TownItems::Lamp);
+        Test->TestTrue(TEXT("Still in the hall"),Rooms->CurrentAddress()==Hall && Layout->IsAvailable() && Layout->At({3,5}).Item==TownItems::Lamp);
         ATownDoor* Out=nullptr;
         for (TActorIterator<ATownDoor> It(World);It;++It) if (It->bExit) Out=*It;
         if (!Test->TestTrue(TEXT("Outside"),UseDoor(Out))) return true;

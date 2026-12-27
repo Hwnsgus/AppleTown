@@ -1,6 +1,8 @@
 # 사과마을 가구 도감
 
-2026-12-28 기준 · UE 5.7 · 저장 v9 · [전체 인수인계](Handover.md) · [48종 사진과 조합표](FurnitureList.md)
+2026-12-28 기준 · UE 5.7 · 저장 v9 · [전체 인수인계](Handover.md) · [57종 사진과 조합표](FurnitureList.md)
+
+> 박물관 확장으로 **인형과 전시** 9종(49~57번)이 더해져 지금은 57종, 9개 분류다. 아래의 48종 검증 기록, 가구표 그림, 통합 Blender 파일은 추가 전 기준이다. 새 9종의 원본은 [Museum.blend](../ArtSource/Museum.blend)에 있다.
 
 [48종을 한 장으로 보기](Gallery/FurnitureIndex.png) · [통합 Blender 파일](../ArtSource/Library/OrchardFurniture.blend) · [새 가구 34종 원본](../ArtSource/Catalog.blend)
 
