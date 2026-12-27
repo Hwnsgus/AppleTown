@@ -50,21 +50,23 @@ void Parcel(const FBagCanvas& UI,float X,float Y)
 
 void GroupList(const FBagCanvas& UI,const UTownCatalogView& View,const UTownFurnitureBookComponent& Book,float X,float Y)
 {
+    // Every section stays above the recent discovery.
+    const float Step=FMath::Min(52.f,460.f/int32(ETownFurnitureGroup::Count)),High=Step-7;
     for (int32 I=0;I<int32(ETownFurnitureGroup::Count);++I)
     {
         const auto Group=ETownFurnitureGroup(I);
         const int32 Found=Book.Count(Group),Total=TownItems::Furniture(Group).Num();
         const bool Selected=View.Group()==Group;
-        const float Top=Y+I*52;
-        const bool Hover=UI.Hover(X,Top,213,45);
+        const float Top=Y+I*Step;
+        const bool Hover=UI.Hover(X,Top,213,High);
         const bool Complete=Total>0 && Found==Total;
-        UI.Box(X,Top,213,45,15,Selected ? Teal : Hover ? Pale : Cream);
-        UI.Box(X+11,Top+15,14,14,7,Complete ? Honey : Selected ? Mint : Sand);
-        if (!Complete && Found) UI.Box(X+14,Top+18,8,8,4,Selected ? Honey : Teal);
-        UI.Text(TownItems::GroupName(Group).ToString(),X+85,Top+22,21,Selected ? Cream : Ink,114);
-        UI.Box(X+149,Top+8,55,29,12,Complete ? Honey : Selected ? Fern : Seafoam);
-        UI.Text(FString::Printf(TEXT("%d/%d"),Found,Total),X+176,Top+22,17,Selected && !Complete ? Cream : Ink,46);
-        UI.Hit(FName(TEXT("CatalogGroup"),I+1),X,Top,213,45);
+        UI.Box(X,Top,213,High,15,Selected ? Teal : Hover ? Pale : Cream);
+        UI.Box(X+11,Top+High*.5f-7,14,14,7,Complete ? Honey : Selected ? Mint : Sand);
+        if (!Complete && Found) UI.Box(X+14,Top+High*.5f-4,8,8,4,Selected ? Honey : Teal);
+        UI.Text(TownItems::GroupName(Group).ToString(),X+85,Top+High*.5f,21,Selected ? Cream : Ink,114);
+        UI.Box(X+149,Top+High*.5f-14,55,29,12,Complete ? Honey : Selected ? Fern : Seafoam);
+        UI.Text(FString::Printf(TEXT("%d/%d"),Found,Total),X+176,Top+High*.5f,17,Selected && !Complete ? Cream : Ink,46);
+        UI.Hit(FName(TEXT("CatalogGroup"),I+1),X,Top,213,High);
     }
 }
 

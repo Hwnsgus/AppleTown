@@ -77,7 +77,7 @@ void Stage(UWorld* World,int32 Step)
         if (Check(Box && Box->GetName()==Id,TEXT("Expected ")+Id.ToString()+TEXT(", hit ")+(Box ? Box->GetName().ToString() : FString(TEXT("nothing")))))
             Check(HUD->UpdateAndDispatchHitBoxClickEvents(Point,IE_Pressed),Id.ToString());
     };
-    const auto Group=[&](EGroup Id){ Click(X+102,Y+122+52*int32(Id),FName(TEXT("CatalogGroup"),int32(Id)+1)); };
+    const auto Group=[&](EGroup Id){ Click(X+102,Y+121+46*int32(Id),FName(TEXT("CatalogGroup"),int32(Id)+1)); };
     const auto CardButton=[](const TCHAR* Name,FName Id){ return FName(Name,Furniture().Find(Id)+1); };
     const auto Card=[&](FName Id)
     {
@@ -254,7 +254,7 @@ void Stage(UWorld* World,int32 Step)
     case 52: Snap(TEXT("Complete")); break;
     case 53: Click(X+414,Y+585,TEXT("CatalogPrev")); Later(); break;
     case 54:
-        Check(View->Page()==0 && Book->Count()==48,TEXT("First page again"));
+        Check(View->Page()==0 && Book->Count()==TownItems::Furniture().Num(),TEXT("First page again"));
         UE_LOG(LogTemp,Display,TEXT("CatalogGallery finished at %dx%d"),Width,Height);
         FPlatformMisc::RequestExit(false); break;
     // Separate journey without any starter gifts. Learn a pattern on the last page, then actually craft it.

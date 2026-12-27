@@ -72,6 +72,9 @@ private:
         FName Address;
         TWeakObjectPtr<ATownGrid> Grid;
         FIntPoint RoomBounds = FIntPoint::ZeroValue;
+        // In front of the passages to other rooms.
+        TSet<FIntPoint> Doorways;
+        bool bFrontStep = true;
         TMap<FIntPoint,FTownFurnishing> Pieces;
         TMap<FIntPoint,FIntPoint> Occupants;
         TMap<FIntPoint,TWeakObjectPtr<ATownFurniture>> Visuals;

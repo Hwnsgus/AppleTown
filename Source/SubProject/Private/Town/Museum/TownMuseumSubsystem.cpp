@@ -5,11 +5,51 @@
 
 const FName UTownMuseumSubsystem::Hall(TEXT("Museum"));
 
-TArray<FName> UTownMuseumSubsystem::Wanted()
+TArray<FName> UTownMuseumSubsystem::Wanted(FName Section)
 {
     TArray<FName> Items;
-    for (const auto& Spec : TownItems::Catalog()) if (Spec.bCollectible) Items.Add(Spec.Id);
+    for (const auto& Spec : TownItems::Catalog())
+        if (Spec.bCollectible && (Section.IsNone() || SectionOf(Spec.Id)==Section)) Items.Add(Spec.Id);
     return Items;
+}
+
+TConstArrayView<FName> UTownMuseumSubsystem::Sections()
+{
+    // In the order of the rooms: left, right, back and the hall itself.
+    static const FName All[]={TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material")};
+    return MakeArrayView(All);
+}
+
+FName UTownMuseumSubsystem::SectionOf(FName Item)
+{
+    FString Kind;
+    return Item.ToString().Split(TEXT("."),&Kind,nullptr) ? FName(*Kind) : NAME_None;
+}
+
+FText UTownMuseumSubsystem::SectionName(FName Section)
+{
+    if (Section==TEXT("Fruit")) return NSLOCTEXT("TownMuseum","Fruit","과일");
+    if (Section==TEXT("Fish")) return NSLOCTEXT("TownMuseum","Fish","물고기");
+    if (Section==TEXT("Fossil")) return NSLOCTEXT("TownMuseum","Fossil","화석");
+    return NSLOCTEXT("TownMuseum","Nature","자연 재료");
+}
+
+int32 UTownMuseumSubsystem::Count(FName Section) const
+{
+    int32 Found=0;
+    for (const FName Item : Donated) Found+=SectionOf(Item)==Section;
+    return Found;
+}
+
+bool UTownMuseumSubsystem::IsComplete(FName Section) const
+{
+    const int32 All=Wanted(Section).Num();
+    return All>0 && Count(Section)==All;
+}
+
+bool UTownMuseumSubsystem::IsOpen(const ATownExhibit& Stand) const
+{
+    return Stand.Section.IsNone() ? Has(Stand.Item) : IsComplete(Stand.Section);
 }
 
 ETownDonation UTownMuseumSubsystem::Check(const ATownCharacterBase* User,FName Item) const
@@ -36,7 +76,7 @@ ETownDonation UTownMuseumSubsystem::Donate(ATownCharacterBase* User,FName Item)
 void UTownMuseumSubsystem::Join(ATownExhibit* Stand)
 {
     Stands.Add(Stand);
-    Stand->Show(Has(Stand->Item));
+    Stand->Show(IsOpen(*Stand));
 }
 
 void UTownMuseumSubsystem::Leave(ATownExhibit* Stand)
@@ -47,7 +87,7 @@ void UTownMuseumSubsystem::Leave(ATownExhibit* Stand)
 void UTownMuseumSubsystem::Arrange()
 {
     for (const auto& Weak : Stands)
-        if (auto* Stand=Weak.Get()) Stand->Show(Has(Stand->Item));
+        if (auto* Stand=Weak.Get()) Stand->Show(IsOpen(*Stand));
 }
 
 bool UTownMuseumSubsystem::IsValidSnapshot(const TArray<FName>& Saved)

@@ -31,6 +31,7 @@ enum class ETownFurnitureGroup : uint8
     Bath,
     Hobby,
     Garden,
+    Exhibit,
     Count
 };
 
@@ -113,6 +114,23 @@ namespace TownItems
     inline const FName Shell(TEXT("Material.Shell"));
     inline const FName Plank(TEXT("Material.Plank"));
     inline const FName Cloth(TEXT("Material.Cloth"));
+    inline const FName FossilAmmonite(TEXT("Fossil.Ammonite"));
+    inline const FName FossilTrilobite(TEXT("Fossil.Trilobite"));
+    inline const FName FossilFish(TEXT("Fossil.Fish"));
+    inline const FName FossilLeaf(TEXT("Fossil.Leaf"));
+    inline const FName FossilTooth(TEXT("Fossil.Tooth"));
+    inline const FName FossilFootprint(TEXT("Fossil.Footprint"));
+    inline const FName FossilEgg(TEXT("Fossil.Egg"));
+    inline const FName FossilAmber(TEXT("Fossil.Amber"));
+    inline const FName PlushApple(TEXT("Furniture.PlushApple"));
+    inline const FName AppleBasket(TEXT("Furniture.AppleBasket"));
+    inline const FName AppleCart(TEXT("Furniture.AppleCart"));
+    inline const FName PlushKoi(TEXT("Furniture.PlushKoi"));
+    inline const FName PlushWhale(TEXT("Furniture.PlushWhale"));
+    inline const FName FishBowl(TEXT("Furniture.FishBowl"));
+    inline const FName PlushRex(TEXT("Furniture.PlushRex"));
+    inline const FName PlushLongneck(TEXT("Furniture.PlushLongneck"));
+    inline const FName HornSkull(TEXT("Furniture.HornSkull"));
 
     SUBPROJECT_API TConstArrayView<FTownItemSpec> Catalog();
     SUBPROJECT_API const FTownItemSpec* Find(FName Item);

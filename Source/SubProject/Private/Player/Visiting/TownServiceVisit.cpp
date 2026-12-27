@@ -127,6 +127,16 @@ void UTownServiceVisit::Click(FName Button)
             Turn(P::Loan,Guest->FindComponentByClass<UTownLoanComponent>()->Owed() ? TownTopics::Loan : TownTopics::LoanDone);
             break;
         case ETownService::Museum:
+            PickedSection=UTownMuseumSubsystem::Sections()[0];
+            for (const FName Section : UTownMuseumSubsystem::Sections())
+            {
+                // Opens where there is something to give.
+                const auto* Museum=World->GetSubsystem<UTownMuseumSubsystem>();
+                const auto Items=UTownMuseumSubsystem::Wanted(Section);
+                if (!Items.ContainsByPredicate([&](FName Item){ return Museum->Check(Guest,Item)==ETownDonation::Ok; })) continue;
+                PickedSection=Section;
+                break;
+            }
             Turn(P::Museum,World->GetSubsystem<UTownMuseumSubsystem>()->Count()<UTownMuseumSubsystem::Wanted().Num() ?
                 TownTopics::Museum : TownTopics::MuseumFull);
             break;
@@ -191,6 +201,11 @@ void UTownServiceVisit::Click(FName Button)
         Turn(P::Loan,Result==E::Cleared ? TownTopics::LoanDone : TownTopics::LoanPaid);
         Feedback->Play(TEXT("Coin"));
         if (Result==E::Cleared) Feedback->Notify(LOCTEXT("Cleared","집 대출금을 모두 갚았어요!"),TEXT("Catch"));
+    }
+    else if (Is(TEXT("SvcPart")) && At==P::Museum && UTownMuseumSubsystem::Sections().IsValidIndex(Index))
+    {
+        PickedSection=UTownMuseumSubsystem::Sections()[Index];
+        Feedback->Play(TEXT("Sort"),1.12f,.6f);
     }
     else if (Is(TEXT("SvcGive")) && At==P::Museum)
     {

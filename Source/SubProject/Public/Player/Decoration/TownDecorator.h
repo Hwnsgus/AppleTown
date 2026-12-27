@@ -22,6 +22,8 @@ class SUBPROJECT_API UTownDecorator : public ULocalPlayerSubsystem
 {
     GENERATED_BODY()
 public:
+    // A room longer than this many cells is not framed as a whole.
+    static constexpr int32 LargeRoom=12;
     virtual void Deinitialize() override;
 
     bool Begin(ATownController* PC,int32 FromSlot=INDEX_NONE);

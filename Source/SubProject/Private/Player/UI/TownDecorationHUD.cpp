@@ -136,7 +136,7 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
     }
     UI.Text(Position,Header-25,53,19,Ink,73);
     UI.Hit(TEXT("DecorationTitle"),26,26,Header,54);
-    UI.Button(TEXT("CenterView"),bRoom ? TEXT("방 전체") : TEXT("내 위치"),W-375,28,109,46,Cream);
+    UI.Button(TEXT("CenterView"),bRoom && Grid->Dimensions.GetMax()<=UTownDecorator::LargeRoom ? TEXT("방 전체") : TEXT("내 위치"),W-375,28,109,46,Cream);
     UI.Button(TEXT("Bag"),TEXT("I   가방"),W-256,28,105,46,Cream);
     UI.Button(TEXT("Decorate"),TEXT("B   완료"),W-141,28,115,46,Teal);
 

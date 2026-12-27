@@ -23,6 +23,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Door")
     bool bExit = false;
 
+    // Inside a building, leads to another of its rooms. Address and Interior name that room.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Door")
+    bool bPassage = false;
+
+    // Rooms that can only be reached through passages behind this front door.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Door")
+    TArray<FName> Wings;
+
     UFUNCTION(BlueprintPure, Category="Door")
     FVector Landing() const;
 };

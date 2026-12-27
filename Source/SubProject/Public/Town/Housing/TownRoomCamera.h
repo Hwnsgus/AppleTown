@@ -19,4 +19,21 @@ class SUBPROJECT_API ATownRoomCamera : public ACameraActor
     GENERATED_BODY()
 public:
     explicit ATownRoomCamera(const FObjectInitializer& ObjectInitializer);
+    virtual void Tick(float Seconds) override;
+
+    // Large rooms do not fit on the screen. The placed view is kept and slides along with the visitor.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Room")
+    bool bFollow = false;
+
+    // How far the view may slide from the middle of the room, towards the back wall and to the sides.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Room", meta=(Units="cm",EditCondition="bFollow"))
+    FVector2D Travel = FVector2D(700,700);
+
+    void Follow(const AActor* Visitor,const FVector& RoomCenter);
+
+private:
+    TWeakObjectPtr<const AActor> Target;
+    FVector Center = FVector::ZeroVector;
+    FVector Home = FVector::ZeroVector;
+    FVector Offset() const;
 };

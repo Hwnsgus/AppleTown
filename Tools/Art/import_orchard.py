@@ -159,6 +159,10 @@ def run():
     if '-MeshesOnly' not in flags and '-ArtGroup=Catalog' in flags:
         catalog=json.loads((data/'Catalog.json').read_text(encoding='utf8'))
         tasks.extend(task(data/'Icons'/('T_'+name[3:]+'.png'),'Player/UI/Icons') for name in catalog)
+    if '-MeshesOnly' not in flags and '-ArtGroup=Museum' in flags:
+        museum=json.loads((data/'Museum.json').read_text(encoding='utf8'))
+        tasks.extend(task(data/'Icons'/('T_'+name[3:]+'.png'),'Player/UI/Icons') for name in museum
+                     if (data/'Icons'/('T_'+name[3:]+'.png')).exists())
     if '-ArtOnly=' in flags:
         selected=flags.split('-ArtOnly=')[-1].split()[0].split(',')
         tasks=[t for t in tasks if t.get_editor_property('destination_name') in selected]

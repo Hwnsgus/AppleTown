@@ -69,14 +69,14 @@ bool FTownCatalogAssetsTest::RunTest(const FString& Parameters)
 {
     using namespace TownItems;
     const auto Items=Furniture();
-    TestEqual(TEXT("48 permanent slots"),Items.Num(),48);
+    TestEqual(TEXT("57 permanent slots"),Items.Num(),57);
     TSet<FName> Unique,ArtNames;
     for (int32 I=1;I<int32(ETownFurnitureGroup::Count);++I)
     {
         const auto Section=ETownFurnitureGroup(I);
         TestFalse(TEXT("Section name"),GroupName(Section).IsEmpty());
         const auto List=Furniture(Section);
-        TestEqual(TEXT("Six entries per section"),List.Num(),6);
+        TestEqual(TEXT("Entries per section"),List.Num(),Section==ETownFurnitureGroup::Exhibit ? 9 : 6);
         int32 Prev=INDEX_NONE;
         for (FName Id : List)
         {
@@ -147,7 +147,7 @@ bool FTownCatalogRoute::Update()
     Test->TestTrue(TEXT("Recipe alone is not discovery"),Player->Recipes->Learn(TulipLight) && Book->Count()==0);
     Test->TestTrue(TEXT("No pre-order from a locked card"),Shop->Order(Player,TulipLight)==E::Closed && Wallet->Balance()==500);
     PC->ToggleCatalog();
-    Test->TestTrue(TEXT("Global list"),View->IsOpen() && View->Pages()==4);
+    Test->TestTrue(TEXT("Global list"),View->IsOpen() && View->Pages()==5);
     PC->ClickBag(FName(TEXT("CatalogGroup"),int32(ETownFurnitureGroup::Lighting)+1));
     PC->ClickBag(Button(TEXT("CatalogCard"),TulipLight));
     const int32 Position=View->Selection();

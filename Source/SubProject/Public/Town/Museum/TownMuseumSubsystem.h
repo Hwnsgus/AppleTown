@@ -22,10 +22,15 @@ public:
     static const FName Hall;
     FSimpleMulticastDelegate OnChanged;
 
-    // Everything the museum would like, in catalog order.
-    static TArray<FName> Wanted();
+    // Everything the museum would like, in catalog order. A section is the first part of the item IDs.
+    static TArray<FName> Wanted(FName Section=NAME_None);
+    static TConstArrayView<FName> Sections();
+    static FName SectionOf(FName Item);
+    static FText SectionName(FName Section);
     bool Has(FName Item) const { return Donated.Contains(Item); }
     int32 Count() const { return Donated.Num(); }
+    int32 Count(FName Section) const;
+    bool IsComplete(FName Section) const;
 
     ETownDonation Check(const ATownCharacterBase* User,FName Item) const;
     // Gives one away for good.
@@ -42,4 +47,5 @@ private:
     TSet<FName> Donated;
     TSet<TWeakObjectPtr<ATownExhibit>> Stands;
     void Arrange();
+    bool IsOpen(const ATownExhibit& Stand) const;
 };

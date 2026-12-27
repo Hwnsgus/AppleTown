@@ -33,6 +33,8 @@ public:
     FName Trade() const { return PickedTrade; }
     const FString& Name() const { return PickedName; }
     int32 Sum() const { return PickedSum; }
+    // The part of the museum on show in the donation panel.
+    FName Section() const { return PickedSection; }
     void Click(FName Button);
 
 private:
@@ -42,6 +44,7 @@ private:
     FName PickedTrade;
     FString PickedName;
     int32 PickedSum=0;
+    FName PickedSection;
 
     void Turn(ETownServicePage Next,FName Topic);
     void Submit();

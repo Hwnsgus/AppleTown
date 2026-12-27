@@ -111,7 +111,16 @@ TConstArrayView<FTownRecipe> TownRecipes::All()
         Make(TownItems::Barbell,1,      TEXT("SCSPSPSCS")),
         Make(TownItems::Fountain,1,     TEXT("FHFHCHCSC")),
         Make(TownItems::Birdhouse,1,    TEXT("PHPBPB.B.")),
-        Make(TownItems::Citrus,1,       TEXT("FFFBBBSSS"))};
+        Make(TownItems::Citrus,1,       TEXT("FFFBBBSSS")),
+        Make(TownItems::PlushApple,1,       TEXT("F..CC.CC.")),
+        Make(TownItems::AppleBasket,1,      TEXT("B.BBFBPPP")),
+        Make(TownItems::AppleCart,1,        TEXT("PPPFFFS.S")),
+        Make(TownItems::PlushKoi,1,         TEXT(".C.CHC.F.")),
+        Make(TownItems::PlushWhale,1,       TEXT("CCCCCC.H.")),
+        Make(TownItems::FishBowl,1,         TEXT("H.HHFHHHH")),
+        Make(TownItems::PlushRex,1,         TEXT("CC.CC.CS.")),
+        Make(TownItems::PlushLongneck,1,    TEXT("C..C..CCC")),
+        Make(TownItems::HornSkull,1,        TEXT("SHSSCSHCH"))};
     return MakeArrayView(Recipes);
 }
 

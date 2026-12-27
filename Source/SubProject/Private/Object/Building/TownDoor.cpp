@@ -14,5 +14,5 @@ ATownDoor::ATownDoor()
 
 FVector ATownDoor::Landing() const
 {
-    return Point->GetComponentLocation() + GetActorForwardVector() * (bExit ? 155. : 110.);
+    return Point->GetComponentLocation() + GetActorForwardVector() * (bPassage ? 54. : bExit ? 155. : 110.);
 }

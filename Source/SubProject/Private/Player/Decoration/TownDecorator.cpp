@@ -101,9 +101,11 @@ void UTownDecorator::CenterView()
 {
     if (!Active()) return;
     Pivot=Player->GetActorLocation();
-    if (Decoration->IsIndoors())
+    const auto* Grid=Decoration->ActiveGrid();
+    // A large hall is furnished piece by piece around the player, like the island.
+    if (Decoration->IsIndoors() && Grid->Dimensions.GetMax()>LargeRoom) Distance=1700.f;
+    else if (Decoration->IsIndoors())
     {
-        const auto* Grid=Decoration->ActiveGrid();
         // Frame the entire floor above the tool tray, including the front corners.
         const int32 ExtraWidth=FMath::Max(0,Grid->Dimensions.X-Grid->Dimensions.Y);
         Distance=Grid->TileCm*(4.7f+1.85f*Grid->Dimensions.Y+.5f*ExtraWidth);

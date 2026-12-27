@@ -35,10 +35,11 @@ namespace
 // Homes, the shop, public rooms and the island each have their own word.
 const TCHAR* DecorateLabel(const UWorld* World)
 {
-    const FName Place=World->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress();
+    const auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
+    const FName Place=Rooms->CurrentAddress();
     if (Place.IsNone()) return TEXT("B   섬 꾸미기");
     if (Place==UTownBusinessSubsystem::Hall) return TEXT("B   가게 꾸미기");
-    return Place==FName(TEXT("Museum")) || Place==FName(TEXT("Boutique")) || Place==FName(TEXT("Office")) ? TEXT("B   실내 꾸미기") : TEXT("B   집 꾸미기");
+    return Rooms->IsWing(Place) || Place==FName(TEXT("Museum")) || Place==FName(TEXT("Boutique")) || Place==FName(TEXT("Office")) ? TEXT("B   실내 꾸미기") : TEXT("B   집 꾸미기");
 }
 }
 

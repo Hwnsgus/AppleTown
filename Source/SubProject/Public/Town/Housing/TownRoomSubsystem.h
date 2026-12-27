@@ -6,6 +6,7 @@
 class ATownCharacterBase;
 class ATownDoor;
 class ATownGrid;
+class ATownRoomCamera;
 class ULevelStreamingDynamic;
 class UTownInteractionPoint;
 
@@ -14,7 +15,7 @@ DECLARE_MULTICAST_DELEGATE(FTownVacateRoom);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTownRoomEntered,FName);
 DECLARE_DELEGATE_RetVal_ThreeParams(bool,FTownAdmitVisitor,ATownCharacterBase*,FName,FText&);
 
-// Stream one room at a time. The pawn, its ASC and the island stay in the same world.
+// Stream one room at a time. Passages lead from one room of a building to the next. The pawn, its ASC and the island stay in the same world.
 UCLASS()
 class SUBPROJECT_API UTownRoomSubsystem : public UWorldSubsystem
 {
@@ -37,6 +38,8 @@ public:
     FText RoomTitle() const;
 
     bool HasAddress(FName Address) const { return Origins.Contains(Address); }
+    // A room behind another room. It has passages instead of a front step.
+    bool IsWing(FName Address) const { return Wings.Contains(Address); }
     FTownFurnishRoom FurnishRoom;
     FTownVacateRoom OnVacateRoom;
     FTownRoomEntered OnEntered;
@@ -49,13 +52,18 @@ public:
 
 private:
     TMap<FName,FVector> Origins;
+    TSet<FName> Wings;
     TWeakObjectPtr<ATownGrid> Island;
     TWeakObjectPtr<ATownGrid> Room;
     TWeakObjectPtr<ATownCharacterBase> Visitor;
-    TWeakObjectPtr<ATownDoor> Entrance;
     TWeakObjectPtr<ATownDoor> Exit;
     TWeakObjectPtr<ULevelStreamingDynamic> Stream;
     FName Inside;
+    FText Title;
+    // The room being opened. The current one stays loaded until this one is ready.
+    TWeakObjectPtr<ULevelStreamingDynamic> NextStream;
+    FName Next;
+    FText NextTitle;
     FVector ReturnPoint = FVector::ZeroVector;
     FRotator ReturnFacing = FRotator::ZeroRotator;
     FTimerHandle Timer;
@@ -64,6 +72,7 @@ private:
 
     bool Use(ATownCharacterBase* Player, UTownInteractionPoint* Point);
     void FinishTransfer();
-    void CloseStream();
+    void LeaveToIsland(ATownCharacterBase* User,class APlayerController* PC);
+    static void Close(TWeakObjectPtr<ULevelStreamingDynamic>& Level);
     void FinishFade(bool bSuccess);
 };
