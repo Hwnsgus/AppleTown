@@ -39,7 +39,7 @@ class SUBPROJECT_API UTownOrchardSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    static constexpr int32 CurrentVersion=9;
+    static constexpr int32 CurrentVersion=10;
 
     UPROPERTY(SaveGame)
     int32 Version = 1;
@@ -113,6 +113,13 @@ public:
     // Version 9. IDs remain here even after the last copy is sold or installed.
     UPROPERTY(SaveGame)
     TArray<FName> DiscoveredFurniture;
+
+    // Version 10. Older files start with an empty storage and only the finds that can be proven.
+    UPROPERTY(SaveGame)
+    TArray<FName> DiscoveredFinds;
+
+    UPROPERTY(SaveGame)
+    TArray<FTownStack> Storage;
 };
 
 // A local snapshot for one orchard. The editor and standalone game have separate profiles.

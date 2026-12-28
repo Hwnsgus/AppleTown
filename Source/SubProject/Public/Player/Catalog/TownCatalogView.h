@@ -13,6 +13,7 @@ class SUBPROJECT_API UTownCatalogView : public ULocalPlayerSubsystem
     GENERATED_BODY()
 public:
     static constexpr int32 PerPage=12;
+    static constexpr int32 FindsPerPage=20;
     bool IsOpen() const { return Reader.IsValid(); }
     bool Open(ATownController* PC);
     void Close();
@@ -21,6 +22,14 @@ public:
     void Next(int32 Direction);
     void Claim(ATownController* PC);
     bool CanClaim(const ATownController* PC) const;
+
+    // Furniture first, then every section of finds.
+    static TConstArrayView<FName> Chapters();
+    static FString ChapterName(FName Id);
+    FName Chapter() const { return Chapters()[Leaf]; }
+    bool ShowsFurniture() const { return Leaf==0; }
+    TArray<FName> List() const;
+    int32 PageSize() const { return ShowsFurniture() ? PerPage : FindsPerPage; }
 
     ETownFurnitureGroup Group() const { return Section; }
     int32 Page() const { return Current; }
@@ -32,6 +41,7 @@ public:
 private:
     TWeakObjectPtr<ATownController> Reader;
     ETownFurnitureGroup Section=ETownFurnitureGroup::All;
+    int32 Leaf=0;
     int32 Current=0;
     int32 Picked=0;
     bool bConfirm=false;

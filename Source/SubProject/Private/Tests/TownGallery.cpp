@@ -77,7 +77,7 @@ void Stage(UWorld* World, int32 Step)
         if (!PC->GetHUD() || !PC->GetHUD()->UpdateAndDispatchHitBoxClickEvents(FVector2D(X,Y),IE_Pressed))
             UE_LOG(LogTemp,Error,TEXT("TownGallery missed the HUD at %.1f %.1f"),X,Y);
     };
-    auto BagButton = [&]() { Click(89*Scale,Height-51*Scale); };
+    auto BagButton = [&]() { PC->ToggleBag(); };
     auto Panel = [&](float X,float Y) { Click(Width*.5+X*Scale,Height*.5+Y*Scale); };
     auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
     if (Step>=36 && Step<60)

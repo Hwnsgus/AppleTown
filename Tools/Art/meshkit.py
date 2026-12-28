@@ -263,6 +263,7 @@ def save(filename):
                 'Facades':(3040,68,170),
                 'Decoration':(895,54,47),
                 'Furniture':(795,60,62),
+                'Exhibits':(1700,48,50),
                 'Catalog':(2730,48,60),
                 'Market':(1650,60,70),
                 'Cafe':(1500,60,120),

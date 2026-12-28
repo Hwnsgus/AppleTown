@@ -2,6 +2,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Inventory/TownItems.h"
 #include "Engine/StaticMesh.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -33,6 +34,28 @@ ATownAppleTree::ATownAppleTree()
         Part->SetRelativeLocation(Anchors[i]);
         Fruit.Add(Part);
     }
+}
+
+void ATownAppleTree::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    Dress();
+}
+
+void ATownAppleTree::BeginPlay()
+{
+    Super::BeginPlay();
+    Dress();
+}
+
+void ATownAppleTree::Dress()
+{
+    if (!TownItems::IsFruit(Kind)) return;
+    const auto* Spec=TownItems::Find(Kind);
+    Point->DisplayName=FText::Format(NSLOCTEXT("Town","FruitTree","{0}나무"),Spec->Name);
+    const FString Name=TEXT("SM_")+Spec->Art.ToString();
+    if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/Object/Collectible/%s.%s"),*Name,*Name)))
+        for (UStaticMeshComponent* Part : Fruit) Part->SetStaticMesh(Mesh);
 }
 
 bool ATownAppleTree::IsRipe() const

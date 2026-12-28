@@ -77,7 +77,7 @@ void Stage(UWorld* World,int32 Step)
         if (Check(Box && Box->GetName()==Id,TEXT("Expected ")+Id.ToString()+TEXT(", hit ")+(Box ? Box->GetName().ToString() : FString(TEXT("nothing")))))
             Check(HUD->UpdateAndDispatchHitBoxClickEvents(Point,IE_Pressed),Id.ToString());
     };
-    const auto Group=[&](EGroup Id){ Click(X+102,Y+122+52*int32(Id),FName(TEXT("CatalogGroup"),int32(Id)+1)); };
+    const auto Group=[&](EGroup Id){ Click(X+102,Y+121+46*int32(Id),FName(TEXT("CatalogGroup"),int32(Id)+1)); };
     const auto CardButton=[](const TCHAR* Name,FName Id){ return FName(Name,Furniture().Find(Id)+1); };
     const auto Card=[&](FName Id)
     {
@@ -189,10 +189,10 @@ void Stage(UWorld* World,int32 Step)
     case 29: Snap(TEXT("GardenEdit")); break;
     case 30: Click(Width/Scale-83,51,TEXT("Decorate")); Later(.7f); break;
     case 31:
-        Click(90,Height/Scale-50,TEXT("Bag"));
+        PC->ToggleBag();
         Later(); break;
     case 32: Snap(TEXT("Bag")); break;
-    case 33: Click(CX-82,CY-201,TEXT("Catalog")); Later(); break;
+    case 33: PC->ClickBag(TEXT("Catalog")); Later(); break;
     case 34:
         Check(View->IsOpen() && PC->bBagOpen,TEXT("Reading from the bag"));
         Click(X+1065,Y+46,TEXT("CatalogClose")); Later(); break;
@@ -219,7 +219,7 @@ void Stage(UWorld* World,int32 Step)
             Check(Bag->TryAdd(Id) && Bag->RemoveAt(Bag->FindSlot(Id)),TEXT("Discover ")+Id.ToString());
         }
         Check(Book->Count()==Furniture().Num() && Bag->TryAdd(MoonBed),TEXT("Complete book"));
-        Click(385,Height/Scale-50,TEXT("Catalog")); Later(); break;
+        PC->ToggleCatalog(); Later(); break;
     case 37: Group(EGroup::Hobby); Later(); break;
     case 38: Card(Keyboard); Later(); break;
     case 39: Snap(TEXT("Hobby")); break;
@@ -254,7 +254,7 @@ void Stage(UWorld* World,int32 Step)
     case 52: Snap(TEXT("Complete")); break;
     case 53: Click(X+414,Y+585,TEXT("CatalogPrev")); Later(); break;
     case 54:
-        Check(View->Page()==0 && Book->Count()==48,TEXT("First page again"));
+        Check(View->Page()==0 && Book->Count()==TownItems::Furniture().Num(),TEXT("First page again"));
         UE_LOG(LogTemp,Display,TEXT("CatalogGallery finished at %dx%d"),Width,Height);
         FPlatformMisc::RequestExit(false); break;
     // Separate journey without any starter gifts. Learn a pattern on the last page, then actually craft it.

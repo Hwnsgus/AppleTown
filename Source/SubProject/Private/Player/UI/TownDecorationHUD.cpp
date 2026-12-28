@@ -1,7 +1,6 @@
 #include "Player/UI/TownHUD.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Player/Catalog/TownCatalogView.h"
-#include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/UI/TownCanvas.h"
 #include "Player/UI/TownTray.h"
 #include "Town/Housing/TownRoomSubsystem.h"
@@ -15,7 +14,6 @@
 namespace
 {
 using namespace TownUI;
-const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(222,83,57));
 const FLinearColor Jade=FLinearColor::FromSRGBColor(FColor(44,227,172));
 
 struct FEditCanvas : FBagCanvas
@@ -136,7 +134,7 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
     }
     UI.Text(Position,Header-25,53,19,Ink,73);
     UI.Hit(TEXT("DecorationTitle"),26,26,Header,54);
-    UI.Button(TEXT("CenterView"),bRoom ? TEXT("방 전체") : TEXT("내 위치"),W-375,28,109,46,Cream);
+    UI.Button(TEXT("CenterView"),bRoom && Grid->Dimensions.GetMax()<=UTownDecorator::LargeRoom ? TEXT("방 전체") : TEXT("내 위치"),W-375,28,109,46,Cream);
     UI.Button(TEXT("Bag"),TEXT("I   가방"),W-256,28,105,46,Cream);
     UI.Button(TEXT("Decorate"),TEXT("B   완료"),W-141,28,115,46,Teal);
 
@@ -163,50 +161,51 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
     if (Tray.Paths) UI.Box(Tray.X(Tray.Furniture+Tray.Paths)-11,T+19,2,72,1,Pale);
 
     int32 Index=0;
-    auto Tile=[&](FName Button,FName Icon,const FString& Text,bool Active,int32 Count=-1)
+    auto Tile=[&](FName Button,FName Icon,const FString& Text,bool Active,int32 Count=-1,int32 Kept=0)
     {
         const float X=Tray.X(Index++),Y=T+11,BW=Tray.ButtonWidth();
         const bool Hover=UI.Hover(X,Y,BW,88);
         UI.Box(X,Y,BW,88,19,Active ? Teal : Hover ? Honey : Pale);
         UI.Box(X+3,Y+3,BW-6,82,16,Active ? Mint : Hover ? Cream : Pale);
         const float MX=X+BW*.5f,MY=Y+32;
-        if (Button==TEXT("Undiscovered")) UI.Text(TEXT("?"),MX,MY,36,Teal);
-        else if (!Icon.IsNone()) UI.Icon(Icons.FindRef(Icon),MX,MY,56);
+        if (!Icon.IsNone()) UI.Icon(Icons.FindRef(Icon),MX,MY,56);
         else if (Button==TEXT("RotateFurniture")) UI.TurnIcon({MX,MY});
         else if (Button==TEXT("StoreFurniture")) UI.PackIcon({MX,MY});
         else UI.EraseIcon({MX,MY});
-        if (Count>=0)
+        if (Count>0 || (!Count && !Kept))
         {
             UI.Box(X+BW-31,Y+36,26,22,11,Count==0 ? Coral : Ink);
             UI.Text(FString::FromInt(Count),X+BW-18,Y+47,16,Cream,23);
         }
+        if (Kept>0)
+        {
+            UI.Box(X+5,Y+36,26,22,11,Teal);
+            UI.Text(FString::FromInt(Kept),X+18,Y+47,16,Cream,23);
+        }
         UI.Text(Text,MX,Y+70,17,Ink,BW-5);
-        if (Button!=TEXT("Undiscovered")) UI.Hit(Button,X,Y,BW,88);
+        UI.Hit(Button,X,Y,BW,88);
     };
     const auto Specs=TownItems::Catalog();
-    const auto* Book=PC->GetPawn<ATownCharacterBase>()->FindComponentByClass<UTownFurnitureBookComponent>();
-    const int32 First=(Mode->TrayPage()%Tray.Pages())*Tray.PerPage;
-    int32 Kind=0;
-    for (int32 I=0;I<Specs.Num();++I)
+    const auto* Holder=PC->GetPawn<ATownCharacterBase>();
+    const auto Owned=Mode->Tray();
+    const int32 First=Mode->TrayPage()*Tray.PerPage;
+    for (int32 I=First;I<FMath::Min(Owned.Num(),First+Tray.PerPage);++I)
     {
-        const auto& Spec=Specs[I];
-        if (!Spec.IsFurniture()) continue;
-        if (Kind>=First && Kind<First+Tray.PerPage)
-        {
-            if (Book && Book->Knows(Spec.Id))
-                Tile(FName(TEXT("BuildItem"),I+1),Spec.Id,Spec.Name.ToString(),bPlacing && Mode->Item()==Spec.Id,Bag->Count(Spec.Id));
-            else Tile(TEXT("Undiscovered"),NAME_None,TEXT("미발견"),false);
-        }
-        ++Kind;
+        const auto* Spec=TownItems::Find(Owned[I]);
+        Tile(FName(TEXT("BuildItem"),int32(Spec-Specs.GetData())+1),Spec->Id,Spec->Name.ToString(),bPlacing && Mode->Item()==Spec->Id,
+            Bag->Count(Spec->Id),Layout->Stored(Holder,Spec->Id));
     }
+    if (Owned.IsEmpty())
+        UI.Text(bRoom ? TEXT("놓을 가구가 없어요. 가판대에서 사거나 작업대에서 만들어 보세요.") : TEXT("가방에 가구가 없어요. 집 창고에서 꺼내 오거나 새로 구해 보세요."),
+            (Tray.X(0)+Tray.MoreX())*.5f,T+55,20,Teal,600);
     Index=Tray.Furniture;
-    if (Tray.Pages()>1)
+    if (Mode->TrayPages()>1)
     {
         const float X=Tray.MoreX(),Y=T+11;
         const bool Hover=UI.Hover(X,Y,Tray.MoreWidth,88);
         UI.Box(X,Y,Tray.MoreWidth,88,18,Hover ? Honey : Mint);
         UI.Tri({X+14,Y+22},{X+28,Y+34},{X+14,Y+46},Teal);
-        UI.Text(FString::Printf(TEXT("%d/%d"),Mode->TrayPage()%Tray.Pages()+1,Tray.Pages()),X+Tray.MoreWidth*.5f,Y+67,16,Ink);
+        UI.Text(FString::Printf(TEXT("%d/%d"),Mode->TrayPage()+1,Mode->TrayPages()),X+Tray.MoreWidth*.5f,Y+67,16,Ink);
         UI.Hit(TEXT("MoreFurniture"),X,Y,Tray.MoreWidth,88);
     }
     if (!bRoom)
@@ -221,8 +220,23 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
 
     const float GuideY=T-57;
     UI.Box(L,GuideY,Width,46,23,Ink);
-    UI.Button(TEXT("Catalog"),TEXT("G   가구 도감"),L+6,GuideY+5,136,36,Mint);
-    if (PC->CatalogView()->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),L,GuideY-54,170,42,Honey);
+    UI.Button(TEXT("Catalog"),TEXT("G   도감"),L+6,GuideY+5,136,36,Mint);
+    if (PC->CatalogView()->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),L+Width-170,GuideY-54,170,42,Honey);
+    if (bRoom)
+    {
+        // The numbers on the tiles use the same two colours.
+        const TCHAR* Names[]={TEXT("전체"),TEXT("가방"),TEXT("창고")};
+        const FLinearColor Dots[]={Honey,Ink,Teal};
+        for (int32 I=0;I<3;++I)
+        {
+            const float X=L+I*98,Y=GuideY-44;
+            const bool bOn=Mode->TraySource()==I;
+            UI.Box(X,Y,92,36,18,UI.Hover(X,Y,92,36) ? Honey : bOn ? Mint : Cream);
+            UI.Box(X+14,Y+11,14,14,7,Dots[I]);
+            UI.Text(Names[I],X+55,Y+18,18,Ink);
+            UI.Hit(FName(TEXT("TraySource"),I+1),X,Y,92,36);
+        }
+    }
     const auto Note=PC->CatalogView()->Notice();
     if (!Note.IsEmpty()) UI.Pill(Note,CX,GuideY-34,360,19);
     UI.Text(TEXT("WASD 이동  ·  휠 줌"),L+231,GuideY+23,18,Mint,156);

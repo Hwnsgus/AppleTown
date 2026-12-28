@@ -3,6 +3,7 @@
 #include "Player/Crafting/TownCraftTable.h"
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Owning/TownOwnerDesk.h"
+#include "Player/Phone/TownPhoneView.h"
 #include "Player/Shopping/TownShopVisit.h"
 #include "Player/UI/TownNameField.h"
 #include "Player/Visiting/TownServiceVisit.h"
@@ -57,6 +58,7 @@ void ATownController::SetupInputComponent()
     }
     Input->BindAction(Map(EKeys::F), ETriggerEvent::Started, this, &ATownController::Interact);
     Input->BindAction(Map(EKeys::I), ETriggerEvent::Started, this, &ATownController::ToggleBag);
+    Input->BindAction(Map(EKeys::P), ETriggerEvent::Started, this, &ATownController::TogglePhone);
     Input->BindAction(Map(EKeys::G), ETriggerEvent::Started, this, &ATownController::ToggleCatalog);
     for (const FKey& Key : {EKeys::B,EKeys::R,EKeys::X,EKeys::Home,EKeys::Escape,EKeys::MouseScrollUp,EKeys::MouseScrollDown})
         Input->BindAction(Map(Key),ETriggerEvent::Started,this,&ATownController::DecorationKey,Key);
@@ -76,6 +78,7 @@ void ATownController::BeginPlay()
 void ATownController::EndPlay(const EEndPlayReason::Type Reason)
 {
     if (IsReadingCatalog()) CatalogView()->Close();
+    if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
     if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
         Enhanced->RemoveMappingContext(TownMapping);
@@ -85,6 +88,7 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
 void ATownController::OnUnPossess()
 {
     if (IsReadingCatalog()) CatalogView()->Close();
+    if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
     if (auto* Manager = UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld()))
         Manager->CancelFor(Cast<ATownCharacterBase>(GetPawn()));
@@ -109,6 +113,26 @@ void ATownController::ToggleCatalog()
         if (View->IsOpen()) View->Close();
         else if (!IsArriving(*this)) View->Open(this);
     }
+}
+
+UTownPhoneView* ATownController::Phone() const
+{
+    return ULocalPlayer::GetSubsystem<UTownPhoneView>(GetLocalPlayer());
+}
+
+bool ATownController::IsOnPhone() const
+{
+    auto* View=Phone();
+    return View && View->IsOpen();
+}
+
+void ATownController::TogglePhone()
+{
+    auto* View=Phone();
+    if (!View || IsArriving(*this)) return;
+    if (IsReadingCatalog()) CatalogView()->Close();
+    if (View->IsOpen()) View->Close();
+    else View->Open(this);
 }
 
 UTownDecorator* ATownController::Decorator() const
@@ -191,6 +215,14 @@ void ATownController::DecorationKey(FKey Key)
         else if (Key==EKeys::MouseScrollDown) CatalogView()->Next(1);
         return;
     }
+    if (IsOnPhone())
+    {
+        if (Key==EKeys::Escape) Phone()->Back();
+        else if (Key==EKeys::MouseScrollUp) Phone()->Next(-1);
+        else if (Key==EKeys::MouseScrollDown) Phone()->Next(1);
+        if (Key!=EKeys::B) return;
+        Phone()->Close();
+    }
     auto* Mode=Decorator();
     if (!Mode || IsArriving(*this)) return;
     if (!Mode->Active())
@@ -213,7 +245,7 @@ void ATownController::DecorationKey(FKey Key)
 
 void ATownController::Move(FVector Direction)
 {
-    if (IsReadingCatalog()) return;
+    if (IsReadingCatalog() || IsOnPhone()) return;
     if (IsDecorating())
     {
         Decorator()->Pan(Direction);
@@ -229,7 +261,7 @@ void ATownController::Move(FVector Direction)
 void ATownController::Interact()
 {
     auto* User = Cast<ATownCharacterBase>(GetPawn());
-    if (!User || bBagOpen || IsReadingCatalog() || IsDecorating() || IsArriving(*this)) return;
+    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this)) return;
     if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;
     if (auto* Shift=GetLocalPlayer()->GetSubsystem<UTownCafeShift>(); Shift->IsOpen()) Shift->Primary();
     else User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
@@ -243,6 +275,7 @@ void ATownController::ToggleBag()
         CatalogView()->Close();
         if (bBagOpen) return;
     }
+    if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
     LeaveVisit();
     bBagOpen = !bBagOpen;
@@ -278,6 +311,8 @@ void ATownController::ClickBag(FName Button)
     auto* User = Cast<ATownCharacterBase>(GetPawn());
     if (!User) return;
     if (IsReadingCatalog()) { CatalogView()->Click(Button); return; }
+    if (Button==TEXT("Phone")) { TogglePhone(); return; }
+    if (IsOnPhone()) { Phone()->Click(Button); return; }
     if (Button==TEXT("Catalog")) { ToggleCatalog(); return; }
     if (Button==TEXT("CatalogGifts"))
     {

@@ -21,10 +21,8 @@ namespace
 {
 using namespace TownUI;
 constexpr float DeskW=920,DeskH=560;
-const FLinearColor Mist=FLinearColor::FromSRGBColor(FColor(223,217,196));
 const FLinearColor Blush=FLinearColor::FromSRGBColor(FColor(255,214,196));
 
-FString Money(int32 Amount) { return UTownWalletComponent::Format(Amount).ToString(); }
 FString Spent(int32 Amount) { return Amount>0 ? TEXT("-")+Money(Amount) : Money(0); }
 
 // 0 to 100, with a notch where a resident starts to help as a friend.

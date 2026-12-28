@@ -12,6 +12,7 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Harvest/TownHarvestSubsystem.h"
+#include "Town/Museum/TownMuseumSubsystem.h"
 
 namespace
 {
@@ -83,6 +84,16 @@ bool UTownForageSubsystem::Pick(FName Item,FIntPoint& Cell)
         Grid->IsInEditableBounds(Cell,{1,1}) && Layout->IslandPath(Cell)==ETownPath::Grass;
 }
 
+FName UTownForageSubsystem::PickFossil(const TMap<FName,int32>& Lying)
+{
+    const auto* Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>();
+    TArray<FName> Missing,Rest;
+    for (const FName Item : UTownMuseumSubsystem::Wanted(TEXT("Fossil")))
+        if (!Lying.Contains(Item)) (Museum->Has(Item) ? Rest : Missing).Add(Item);
+    const auto& From=Missing.IsEmpty() ? Rest : Missing;
+    return From.IsEmpty() ? NAME_None : From[Random.RandRange(0,From.Num()-1)];
+}
+
 void UTownForageSubsystem::Fill()
 {
     auto* Grid=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid();
@@ -104,18 +115,24 @@ void UTownForageSubsystem::Fill()
     }
     if (const auto* PC=GetWorld()->GetFirstPlayerController(); PC && PC->GetPawn()) Taken.Add(PC->GetPawn()->GetActorLocation());
     auto* Harvest=GetWorld()->GetSubsystem<UTownHarvestSubsystem>();
+    const auto Lay=[&](FName Item)
+    {
+        FIntPoint Cell;
+        if (!Pick(Item,Cell)) return false;
+        FVector Place=Map.Center(Cell)+FVector(Random.FRandRange(-22.f,22.f),Random.FRandRange(-22.f,22.f),12);
+        if (Taken.ContainsByPredicate([&](const FVector& Other){ return FVector::DistSquared2D(Other,Place)<FMath::Square(130.); })) return false;
+        auto* Drop=Harvest->SpawnItem(Item,Place,Place,0.f,true);
+        if (!Drop) return false;
+        Drop->SetActorRotation(FRotator(0,Random.FRandRange(-40.f,40.f),0));
+        Taken.Add(Place);
+        ++Lying.FindOrAdd(Item);
+        return true;
+    };
     for (const FName Item : Materials)
-        for (int32 Attempt=0,Count=Lying.FindRef(Item);Count<Limit(Item) && Attempt<Limit(Item)*8;++Attempt)
-        {
-            FIntPoint Cell;
-            if (!Pick(Item,Cell)) continue;
-            FVector Place=Map.Center(Cell)+FVector(Random.FRandRange(-22.f,22.f),Random.FRandRange(-22.f,22.f),12);
-            if (Taken.ContainsByPredicate([&](const FVector& Other){ return FVector::DistSquared2D(Other,Place)<FMath::Square(130.); })) continue;
-            auto* Drop=Harvest->SpawnItem(Item,Place,Place,0.f,true);
-            if (!Drop) continue;
-            Drop->SetActorRotation(FRotator(0,Random.FRandRange(-40.f,40.f),0));
-            Taken.Add(Place);
-            ++Count;
-        }
+        for (int32 Attempt=0;Lying.FindRef(Item)<Limit(Item) && Attempt<Limit(Item)*8;++Attempt) Lay(Item);
+    int32 Fossils=0;
+    for (const FName Item : UTownMuseumSubsystem::Wanted(TEXT("Fossil"))) Fossils+=Lying.FindRef(Item);
+    for (int32 Attempt=0;Fossils<FossilLimit && Attempt<FossilLimit*12;++Attempt)
+        if (const FName Item=PickFossil(Lying); !Item.IsNone() && Lay(Item)) ++Fossils;
     Harvest->OnWorldItemsChanged.Broadcast();
 }

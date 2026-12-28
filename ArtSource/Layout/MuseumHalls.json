@@ -1,0 +1,1537 @@
+{
+  "note": "Centimetres. Rooms sit at the origin with yaw 180. X points at the back wall, Y is screen right. inward_yaw faces into the room.",
+  "rooms": {
+    "SM_RoomMuseumHub": {
+      "cells": [
+        10,
+        6
+      ],
+      "blocks": [
+        {
+          "name": "Desk",
+          "center": [
+            160,
+            0,
+            0
+          ],
+          "half": [
+            35.0,
+            110.0
+          ],
+          "height": 82
+        },
+        {
+          "name": "Stand_Apple",
+          "center": [
+            150,
+            -400,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Minnow",
+          "center": [
+            150,
+            -245,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Carp",
+          "center": [
+            150,
+            245,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Koi",
+          "center": [
+            150,
+            400,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Branch",
+          "center": [
+            -60,
+            -400,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Stone",
+          "center": [
+            -60,
+            -245,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Flower",
+          "center": [
+            -60,
+            245,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Stand_Shell",
+          "center": [
+            -60,
+            400,
+            0
+          ],
+          "half": [
+            36.0,
+            42.0
+          ],
+          "height": 78
+        },
+        {
+          "name": "Bench",
+          "center": [
+            -215,
+            -390,
+            0
+          ],
+          "half": [
+            25.0,
+            65.0
+          ],
+          "height": 44
+        },
+        {
+          "name": "Plant",
+          "center": [
+            -215,
+            440,
+            0
+          ],
+          "half": [
+            23.0,
+            23.0
+          ],
+          "height": 100
+        }
+      ],
+      "stands": [
+        {
+          "order": 1,
+          "top": [
+            150,
+            -400,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ]
+        },
+        {
+          "order": 2,
+          "top": [
+            150,
+            -245,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ]
+        },
+        {
+          "order": 3,
+          "top": [
+            150,
+            245,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ]
+        },
+        {
+          "order": 4,
+          "top": [
+            150,
+            400,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ]
+        },
+        {
+          "order": 5,
+          "top": [
+            -60,
+            -400,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ],
+          "item": "Branch"
+        },
+        {
+          "order": 6,
+          "top": [
+            -60,
+            -245,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ],
+          "item": "Stone"
+        },
+        {
+          "order": 7,
+          "top": [
+            -60,
+            245,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ],
+          "item": "Flower"
+        },
+        {
+          "order": 8,
+          "top": [
+            -60,
+            400,
+            78
+          ],
+          "clear": [
+            50,
+            62
+          ],
+          "item": "Shell"
+        }
+      ],
+      "doors": [
+        {
+          "to": "Fruit",
+          "center": [
+            45,
+            -500
+          ],
+          "inward_yaw": 90,
+          "width": 150
+        },
+        {
+          "to": "Fish",
+          "center": [
+            45,
+            500
+          ],
+          "inward_yaw": -90,
+          "width": 150
+        },
+        {
+          "to": "Fossil",
+          "center": [
+            300,
+            267
+          ],
+          "inward_yaw": 180,
+          "width": 170
+        }
+      ],
+      "keeper": {
+        "xy": [
+          243,
+          0
+        ],
+        "yaw": 180
+      },
+      "visitor": {
+        "xy": [
+          78,
+          -72
+        ],
+        "yaw": 0
+      }
+    },
+    "SM_RoomFruit": {
+      "cells": [
+        24,
+        24
+      ],
+      "blocks": [
+        {
+          "name": "Stand01",
+          "center": [
+            650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand02",
+          "center": [
+            650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand03",
+          "center": [
+            650,
+            -150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand04",
+          "center": [
+            650,
+            150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand05",
+          "center": [
+            650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand06",
+          "center": [
+            650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand07",
+          "center": [
+            -650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand08",
+          "center": [
+            -650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand09",
+          "center": [
+            -650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand10",
+          "center": [
+            -650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand11",
+          "center": [
+            -150,
+            -850,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Stand12",
+          "center": [
+            150,
+            -850,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 74
+        },
+        {
+          "name": "Bed",
+          "center": [
+            1156,
+            -805,
+            0
+          ],
+          "half": [
+            35.0,
+            155.0
+          ],
+          "height": 80
+        },
+        {
+          "name": "Bed",
+          "center": [
+            1156,
+            -300,
+            0
+          ],
+          "half": [
+            35.0,
+            155.0
+          ],
+          "height": 80
+        },
+        {
+          "name": "Bed",
+          "center": [
+            1156,
+            300,
+            0
+          ],
+          "half": [
+            35.0,
+            155.0
+          ],
+          "height": 80
+        },
+        {
+          "name": "Bed",
+          "center": [
+            1156,
+            805,
+            0
+          ],
+          "half": [
+            35.0,
+            155.0
+          ],
+          "height": 80
+        },
+        {
+          "name": "Tree",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "half": [
+            212.0,
+            212.0
+          ],
+          "height": 300
+        },
+        {
+          "name": "Plant",
+          "center": [
+            -1080,
+            -1120,
+            0
+          ],
+          "half": [
+            30.0,
+            30.0
+          ],
+          "height": 130
+        },
+        {
+          "name": "Plant",
+          "center": [
+            -1080,
+            1120,
+            0
+          ],
+          "half": [
+            30.0,
+            30.0
+          ],
+          "height": 130
+        },
+        {
+          "name": "Plant",
+          "center": [
+            -560,
+            -1120,
+            0
+          ],
+          "half": [
+            30.0,
+            30.0
+          ],
+          "height": 130
+        },
+        {
+          "name": "Plant",
+          "center": [
+            -560,
+            1120,
+            0
+          ],
+          "half": [
+            30.0,
+            30.0
+          ],
+          "height": 130
+        }
+      ],
+      "stands": [
+        {
+          "order": 1,
+          "top": [
+            650,
+            -750,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Pear"
+        },
+        {
+          "order": 2,
+          "top": [
+            650,
+            -450,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Peach"
+        },
+        {
+          "order": 3,
+          "top": [
+            650,
+            -150,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Apple"
+        },
+        {
+          "order": 4,
+          "top": [
+            650,
+            150,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Orange"
+        },
+        {
+          "order": 5,
+          "top": [
+            650,
+            450,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Cherry"
+        },
+        {
+          "order": 6,
+          "top": [
+            650,
+            750,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Persimmon"
+        },
+        {
+          "order": 7,
+          "top": [
+            -650,
+            -750,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 8,
+          "top": [
+            -650,
+            -450,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 9,
+          "top": [
+            -650,
+            450,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 10,
+          "top": [
+            -650,
+            750,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 11,
+          "top": [
+            -150,
+            -850,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 12,
+          "top": [
+            150,
+            -850,
+            74
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "to": "Hub",
+          "center": [
+            0,
+            1200
+          ],
+          "inward_yaw": -90,
+          "width": 200
+        }
+      ]
+    },
+    "SM_RoomFish": {
+      "cells": [
+        24,
+        24
+      ],
+      "blocks": [
+        {
+          "name": "Stand01",
+          "center": [
+            650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand02",
+          "center": [
+            650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand03",
+          "center": [
+            650,
+            -150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand04",
+          "center": [
+            650,
+            150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand05",
+          "center": [
+            650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand06",
+          "center": [
+            650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand07",
+          "center": [
+            -650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand08",
+          "center": [
+            -650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand09",
+          "center": [
+            -650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand10",
+          "center": [
+            -650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand11",
+          "center": [
+            -150,
+            850,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Stand12",
+          "center": [
+            150,
+            850,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 72
+        },
+        {
+          "name": "Pond",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "half": [
+            256.0,
+            256.0
+          ],
+          "height": 56
+        },
+        {
+          "name": "Bollard",
+          "center": [
+            -1080,
+            -1110,
+            0
+          ],
+          "half": [
+            32.0,
+            32.0
+          ],
+          "height": 92
+        },
+        {
+          "name": "Bollard",
+          "center": [
+            -1080,
+            1110,
+            0
+          ],
+          "half": [
+            32.0,
+            32.0
+          ],
+          "height": 92
+        },
+        {
+          "name": "Bollard",
+          "center": [
+            -560,
+            -1110,
+            0
+          ],
+          "half": [
+            32.0,
+            32.0
+          ],
+          "height": 92
+        },
+        {
+          "name": "Bollard",
+          "center": [
+            -560,
+            1110,
+            0
+          ],
+          "half": [
+            32.0,
+            32.0
+          ],
+          "height": 92
+        }
+      ],
+      "stands": [
+        {
+          "order": 1,
+          "top": [
+            650,
+            -750,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 2,
+          "top": [
+            650,
+            -450,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Koi"
+        },
+        {
+          "order": 3,
+          "top": [
+            650,
+            -150,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Minnow"
+        },
+        {
+          "order": 4,
+          "top": [
+            650,
+            150,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "Carp"
+        },
+        {
+          "order": 5,
+          "top": [
+            650,
+            450,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 6,
+          "top": [
+            650,
+            750,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 7,
+          "top": [
+            -650,
+            -750,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 8,
+          "top": [
+            -650,
+            -450,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 9,
+          "top": [
+            -650,
+            450,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 10,
+          "top": [
+            -650,
+            750,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 11,
+          "top": [
+            -150,
+            850,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 12,
+          "top": [
+            150,
+            850,
+            72
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "to": "Hub",
+          "center": [
+            0,
+            -1200
+          ],
+          "inward_yaw": 90,
+          "width": 200
+        }
+      ]
+    },
+    "SM_RoomFossil": {
+      "cells": [
+        24,
+        24
+      ],
+      "blocks": [
+        {
+          "name": "Stand01",
+          "center": [
+            650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand02",
+          "center": [
+            650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand03",
+          "center": [
+            650,
+            -150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand04",
+          "center": [
+            650,
+            150,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand05",
+          "center": [
+            650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand06",
+          "center": [
+            650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand07",
+          "center": [
+            -650,
+            -750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand08",
+          "center": [
+            -650,
+            -450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand09",
+          "center": [
+            -650,
+            450,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand10",
+          "center": [
+            -650,
+            750,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand11",
+          "center": [
+            50,
+            -1050,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "Stand12",
+          "center": [
+            50,
+            1050,
+            0
+          ],
+          "half": [
+            46.0,
+            46.0
+          ],
+          "height": 75
+        },
+        {
+          "name": "DigPlatform",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "half": [
+            240.0,
+            490.0
+          ],
+          "height": 97
+        },
+        {
+          "name": "Fern",
+          "center": [
+            -1080,
+            -1110,
+            0
+          ],
+          "half": [
+            38.0,
+            38.0
+          ],
+          "height": 110
+        },
+        {
+          "name": "Fern",
+          "center": [
+            -1080,
+            1110,
+            0
+          ],
+          "half": [
+            38.0,
+            38.0
+          ],
+          "height": 110
+        },
+        {
+          "name": "Fern",
+          "center": [
+            -520,
+            -1110,
+            0
+          ],
+          "half": [
+            38.0,
+            38.0
+          ],
+          "height": 110
+        },
+        {
+          "name": "Fern",
+          "center": [
+            -520,
+            1110,
+            0
+          ],
+          "half": [
+            38.0,
+            38.0
+          ],
+          "height": 110
+        }
+      ],
+      "stands": [
+        {
+          "order": 1,
+          "top": [
+            650,
+            -750,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilTooth"
+        },
+        {
+          "order": 2,
+          "top": [
+            650,
+            -450,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilFish"
+        },
+        {
+          "order": 3,
+          "top": [
+            650,
+            -150,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilAmmonite"
+        },
+        {
+          "order": 4,
+          "top": [
+            650,
+            150,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilTrilobite"
+        },
+        {
+          "order": 5,
+          "top": [
+            650,
+            450,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilLeaf"
+        },
+        {
+          "order": 6,
+          "top": [
+            650,
+            750,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilFootprint"
+        },
+        {
+          "order": 7,
+          "top": [
+            -650,
+            -750,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 8,
+          "top": [
+            -650,
+            -450,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilEgg"
+        },
+        {
+          "order": 9,
+          "top": [
+            -650,
+            450,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ],
+          "item": "FossilAmber"
+        },
+        {
+          "order": 10,
+          "top": [
+            -650,
+            750,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 11,
+          "top": [
+            50,
+            -1050,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        },
+        {
+          "order": 12,
+          "top": [
+            50,
+            1050,
+            75
+          ],
+          "clear": [
+            52,
+            60
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "to": "Hub",
+          "center": [
+            -1200,
+            0
+          ],
+          "inward_yaw": 0,
+          "width": 166
+        }
+      ],
+      "centerpiece": {
+        "mesh": "SM_FossilLongneck",
+        "at": [
+          0,
+          0,
+          25
+        ],
+        "yaw": 0
+      }
+    }
+  }
+}

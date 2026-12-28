@@ -35,26 +35,36 @@ void ATownExhibit::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
-void ATownExhibit::Show(bool bDonated)
+void ATownExhibit::Show(bool bOpen)
 {
     const auto* Spec=TownItems::Find(Item);
-    Model->SetVisibility(bDonated && Spec);
-    if (!bDonated || !Spec)
+    bOpen=bOpen && (Spec || !Section.IsNone());
+    Model->SetVisibility(bOpen);
+    if (!bOpen)
     {
-        Point->DisplayName=LOCTEXT("Empty","빈 전시대");
-        Point->Dialogue=LOCTEXT("EmptyHint","아직 주인을 기다리는 자리예요. 무엇이 놓이게 될까요?");
+        Point->DisplayName=Section.IsNone() ? LOCTEXT("Empty","빈 전시대") : LOCTEXT("EmptyBase","커다란 받침");
+        Point->Dialogue=!Section.IsNone() ? LOCTEXT("BaseHint","이 방의 수집품을 모두 모으면 아주 큰 것이 놓일 거예요.") :
+            Item.IsNone() ? LOCTEXT("FreeHint","다음에 발견될 수집품을 위해 비워 둔 자리예요.") :
+            LOCTEXT("EmptyHint","아직 주인을 기다리는 자리예요. 무엇이 놓이게 될까요?");
         return;
     }
-    Point->DisplayName=Spec->Name;
-    Point->Dialogue=Spec->Description;
-    const FString Name=TEXT("SM_")+Spec->Art.ToString();
-    auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/Object/Collectible/%s.%s"),*Name,*Name));
+    Point->DisplayName=Spec ? Spec->Name : Title;
+    Point->Dialogue=Spec ? Spec->Description : Story;
+    UStaticMesh* Mesh=Display;
+    if (!Mesh && Spec)
+    {
+        const FString Name=TEXT("SM_")+Spec->Art.ToString();
+        Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/Object/Collectible/%s.%s"),*Name,*Name));
+    }
     Model->SetStaticMesh(Mesh);
     if (!Mesh) return;
-    const auto Bounds=Mesh->GetBounds();
-    const float Scale=HalfSize/FMath::Max(1.f,float(Bounds.BoxExtent.GetMax()));
-    Model->SetRelativeScale3D(FVector(Scale));
-    Model->SetRelativeLocation(FVector(0,0,-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale));
+    if (!Display)
+    {
+        const auto Bounds=Mesh->GetBounds();
+        const float Scale=HalfSize/FMath::Max(1.f,float(Bounds.BoxExtent.GetMax()));
+        Model->SetRelativeScale3D(FVector(Scale));
+        Model->SetRelativeLocation(FVector(0,0,-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale));
+    }
     if (auto* Finish=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SubProject/Core/Art/M_Interior.M_Interior"))) Model->SetMaterial(0,Finish);
 }
 #undef LOCTEXT_NAMESPACE

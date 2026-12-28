@@ -12,7 +12,7 @@ tools = u.AssetToolsHelpers.get_asset_tools()
 lib = u.MaterialEditingLibrary
 editor = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 
-canopy={'SM_OrchardTree','SM_Blossom','SM_Fir','SM_Acorn','SM_Cottage','SM_Cafe','SM_Lamp','SM_Post'}
+canopy={'SM_OrchardTree','SM_PearTree','SM_PeachTree','SM_OrangeTree','SM_CherryTree','SM_PersimmonTree','SM_Blossom','SM_Fir','SM_Acorn','SM_Cottage','SM_Cafe','SM_Lamp','SM_Post'}
 canopy.update({'SM_HallFront','SM_NariHouse','SM_BomiHouse','SM_LumiHouse','SM_TotoHouse','SM_Stall','SM_CafeStand',
                'SM_MuseumFront','SM_BoutiqueFront','SM_OfficeFront'})
 
@@ -159,6 +159,13 @@ def run():
     if '-MeshesOnly' not in flags and '-ArtGroup=Catalog' in flags:
         catalog=json.loads((data/'Catalog.json').read_text(encoding='utf8'))
         tasks.extend(task(data/'Icons'/('T_'+name[3:]+'.png'),'Player/UI/Icons') for name in catalog)
+    if '-MeshesOnly' not in flags and any('-ArtGroup='+g in flags for g in ('Museum','Exhibits','Fruits')):
+        group=flags.split('-ArtGroup=')[-1].split()[0].strip('"')
+        museum=json.loads((data/(group+'.json')).read_text(encoding='utf8'))
+        tasks.extend(task(data/'Icons'/('T_'+name[3:]+'.png'),'Player/UI/Icons') for name in museum
+                     if (data/'Icons'/('T_'+name[3:]+'.png')).exists())
+    if '-ArtGroup=Phone' in flags:
+        tasks.extend(task(f,'Player/UI/Icons') for f in (data/'Icons').glob('T_Phone*.png'))
     if '-ArtOnly=' in flags:
         selected=flags.split('-ArtOnly=')[-1].split()[0].split(',')
         tasks=[t for t in tasks if t.get_editor_property('destination_name') in selected]
@@ -170,7 +177,7 @@ def run():
         o=result[0]
         if isinstance(o,u.StaticMesh):
             o.set_material(0,material(o.get_name()))
-            if o.get_name() in ('SM_Pond','SM_OrchardTree') and editor.get_simple_collision_count(o)==0:
+            if (o.get_name() in ('SM_Pond','SM_OrchardTree') or '-ArtGroup=Fruits' in flags and o.get_name().endswith('Tree')) and editor.get_simple_collision_count(o)==0:
                 assert editor.add_simple_collisions(o,u.ScriptCollisionShapeType.NDOP26)>=0
             bounds=o.get_bounds()
             u.log('Mesh %s bounds %s'%(o.get_name(),bounds.box_extent))

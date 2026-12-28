@@ -1,4 +1,4 @@
-﻿---,Personality,Resident,Topic,Phase,MinTier,Text
+---,Personality,Resident,Topic,Phase,MinTier,Text
 Lazy_Daily_01,Lazy,,Daily,Morning,0,하아암… 벌써 아침이야? 조금만 더 자고 싶은데.
 Lazy_Daily_02,Lazy,,Daily,Morning,0,아침 햇살은 이불 속에서 봐야 제맛이지.
 Lazy_Daily_03,Lazy,,Daily,Afternoon,0,"점심 먹고 나면 말이야, 눈꺼풀이 천근만근이야."
@@ -373,6 +373,8 @@ Beodeul_Daily_02,Any,Beodeul,Daily,Any,0,"박물관에서는 돌멩이 하나도
 Beodeul_Daily_03,Any,Beodeul,Daily,Any,0,"전시대는 넉넉해요. 이야기가 담긴 물건을 기다려요."
 Beodeul_Daily_04,Any,Beodeul,Daily,Any,0,"이 돋보기로 보면요, 사과 껍질에도 별이 있어요."
 Beodeul_Museum_01,Any,Beodeul,Museum,Any,0,"마을에서 찾은 것이라면 무엇이든 좋아요. 보여 주시겠어요?"
+Beodeul_Museum_03,Any,Beodeul,Museum,Any,0,"잔디에 놓인 화석도 보여 주세요. 다 모이면 큰일이 벌어져요."
+Beodeul_Museum_04,Any,Beodeul,Museum,Any,0,"왼쪽은 과일, 오른쪽은 물고기, 위쪽은 화석의 방이에요."
 Beodeul_Museum_02,Any,Beodeul,Museum,Any,0,"종류마다 하나씩이면 충분해요. 소중히 전시할게요."
 Beodeul_MuseumThanks_01,Any,Beodeul,MuseumThanks,Any,0,"오오, 이 색과 모양을 보세요! 바로 전시할게요."
 Beodeul_MuseumThanks_02,Any,Beodeul,MuseumThanks,Any,0,"훌륭한 표본이에요. 이름표도 정성껏 써 둘게요."

@@ -8,6 +8,11 @@ TConstArrayView<FTownItemSpec> TownItems::Catalog()
     static const FTownItemSpec Items[] = {
         {Rod, 1, LOCTEXT("Rod", "낚싯대"), LOCTEXT("RodHint", "장착하고 물가에서 F를 눌러 보세요."), TEXT("Rod")},
         {Apple, 10, LOCTEXT("Apple", "사과"), LOCTEXT("AppleHint", "햇볕이 닿은 쪽부터 발그레 익었어요."), TEXT("Apple"), {0,0}, 20, true},
+        {Pear, 10, LOCTEXT("Pear", "배"), LOCTEXT("PearHint", "한 입 베어 물면 시원한 물소리가 나요."), TEXT("Pear"), {0,0}, 30, true},
+        {Peach, 10, LOCTEXT("Peach", "복숭아"), LOCTEXT("PeachHint", "보송보송해서 자꾸만 쓰다듬게 돼요."), TEXT("Peach"), {0,0}, 40, true},
+        {Orange, 10, LOCTEXT("Orange", "오렌지"), LOCTEXT("OrangeHint", "껍질을 까기도 전에 향기가 먼저 인사해요."), TEXT("Orange"), {0,0}, 35, true},
+        {Cherry, 10, LOCTEXT("Cherry", "체리"), LOCTEXT("CherryHint", "꼭지 하나에 둘이서 사이좋게 달렸어요."), TEXT("Cherry"), {0,0}, 45, true},
+        {Persimmon, 10, LOCTEXT("Persimmon", "감"), LOCTEXT("PersimmonHint", "가을 햇살을 가득 담아 말랑해졌어요."), TEXT("Persimmon"), {0,0}, 35, true},
         {Minnow, 5, LOCTEXT("Minnow", "피라미"), LOCTEXT("MinnowHint", "은빛 비늘이 물결처럼 반짝여요."), TEXT("Minnow"), {0,0}, 60, true},
         {Carp, 5, LOCTEXT("Carp", "붕어"), LOCTEXT("CarpHint", "수련 잎 그늘을 좋아하는 물고기예요."), TEXT("Carp"), {0,0}, 120, true},
         {Koi, 5, LOCTEXT("Koi", "비단잉어"), LOCTEXT("KoiHint", "물 위에 꽃잎이 떠다니는 줄 알았어요."), TEXT("Koi"), {0,0}, 400, true},
@@ -64,7 +69,52 @@ TConstArrayView<FTownItemSpec> TownItems::Catalog()
         {Flower, 30, LOCTEXT("Flower","들꽃"), LOCTEXT("FlowerHint","날마다 다른 자리에 피어나요."), TEXT("Flower"), {0,0}, 16, true},
         {Shell, 30, LOCTEXT("Shell","조가비"), LOCTEXT("ShellHint","모래사장에서 주워요. 빛을 은은하게 비춰요."), TEXT("Shell"), {0,0}, 24, true},
         {Plank, 30, LOCTEXT("Plank","판자"), LOCTEXT("PlankHint","작업대에서 나뭇가지를 다듬어 만들어요."), TEXT("Plank"), {0,0}, 12},
-        {Cloth, 30, LOCTEXT("Cloth","포근한 천"), LOCTEXT("ClothHint","가판대에서 늘 살 수 있어요."), TEXT("Cloth"), {0,0}, 60}
+        {Cloth, 30, LOCTEXT("Cloth","포근한 천"), LOCTEXT("ClothHint","가판대에서 늘 살 수 있어요."), TEXT("Cloth"), {0,0}, 60},
+        {FossilAmmonite, 5, LOCTEXT("FossilAmmonite","암모나이트"), LOCTEXT("FossilAmmoniteHint","소라처럼 돌돌 말린 아주 오래된 바다 친구."), TEXT("FossilAmmonite"), {0,0}, 180, true},
+        {FossilTrilobite, 5, LOCTEXT("FossilTrilobite","삼엽충"), LOCTEXT("FossilTrilobiteHint","등껍질의 줄무늬가 세 갈래로 나뉘어 있어요."), TEXT("FossilTrilobite"), {0,0}, 160, true},
+        {FossilFish, 5, LOCTEXT("FossilFish","물고기 화석"), LOCTEXT("FossilFishHint","가시 하나하나가 돌 속에 고스란히 남았어요."), TEXT("FossilFish"), {0,0}, 220, true},
+        {FossilLeaf, 5, LOCTEXT("FossilLeaf","나뭇잎 화석"), LOCTEXT("FossilLeafHint","먼 옛날의 숲이 돌 위에 찍혀 있어요."), TEXT("FossilLeaf"), {0,0}, 120, true},
+        {FossilTooth, 5, LOCTEXT("FossilTooth","공룡 이빨"), LOCTEXT("FossilToothHint","뾰족하지만 이제는 아무도 물지 않아요."), TEXT("FossilTooth"), {0,0}, 260, true},
+        {FossilFootprint, 5, LOCTEXT("FossilFootprint","공룡 발자국"), LOCTEXT("FossilFootprintHint","누군가 이 길을 먼저 걸어갔어요."), TEXT("FossilFootprint"), {0,0}, 240, true},
+        {FossilEgg, 5, LOCTEXT("FossilEgg","공룡 알"), LOCTEXT("FossilEggHint","귀를 대 보면 두근거리는 기분이 들어요."), TEXT("FossilEgg"), {0,0}, 300, true},
+        {FossilAmber, 5, LOCTEXT("FossilAmber","호박"), LOCTEXT("FossilAmberHint","꿀빛 보석 안에 작은 시간이 멈춰 있어요."), TEXT("FossilAmber"), {0,0}, 280, true},
+        {PlushApple, 10, LOCTEXT("PlushApple","사과 인형"), LOCTEXT("PlushAppleHint","꼭 안으면 사과 향이 날 것 같아요."), TEXT("PlushApple"), {1,1}, 260, false, EGroup::Exhibit},
+        {AppleBasket, 10, LOCTEXT("AppleBasket","사과 바구니"), LOCTEXT("AppleBasketHint","갓 딴 사과를 소복하게 담았어요."), TEXT("AppleBasket"), {1,1}, 180, false, EGroup::Exhibit},
+        {AppleCart, 10, LOCTEXT("AppleCart","사과 수레"), LOCTEXT("AppleCartHint","과수원에서 끌고 온 작은 나무 수레."), TEXT("AppleCart"), {2,1}, 210, false, EGroup::Exhibit},
+        {PlushKoi, 10, LOCTEXT("PlushKoi","비단잉어 인형"), LOCTEXT("PlushKoiHint","물에 젖지 않는 폭신한 비단잉어."), TEXT("PlushKoi"), {1,1}, 320, false, EGroup::Exhibit},
+        {PlushWhale, 10, LOCTEXT("PlushWhale","고래 인형"), LOCTEXT("PlushWhaleHint","기대어 앉으면 파도 소리가 들려요."), TEXT("PlushWhale"), {2,1}, 480, false, EGroup::Exhibit},
+        {FishBowl, 10, LOCTEXT("FishBowl","동그란 어항"), LOCTEXT("FishBowlHint","작은 물고기가 하루 종일 산책해요."), TEXT("FishBowl"), {1,1}, 260, false, EGroup::Exhibit},
+        {PlushRex, 10, LOCTEXT("PlushRex","아기 공룡 인형"), LOCTEXT("PlushRexHint","짧은 팔로도 열심히 안아 줘요."), TEXT("PlushRex"), {1,1}, 340, false, EGroup::Exhibit},
+        {PlushLongneck, 10, LOCTEXT("PlushLongneck","긴목공룡 인형"), LOCTEXT("PlushLongneckHint","긴 목에 목도리를 둘러 주고 싶어요."), TEXT("PlushLongneck"), {2,1}, 520, false, EGroup::Exhibit},
+        {HornSkull, 10, LOCTEXT("HornSkull","세뿔공룡 머리뼈"), LOCTEXT("HornSkullHint","뿔 세 개가 늠름한 커다란 모형이에요."), TEXT("HornSkull"), {2,2}, 460, false, EGroup::Exhibit},
+        {BonesBrachio, 10, LOCTEXT("BonesBrachio","브라키오사우루스 골격 모형"), LOCTEXT("BonesBrachioHint","천장까지 닿을 듯한 목이에요."), TEXT("BonesBrachio"), {2,1}, 220, false, EGroup::Exhibit},
+        {BonesRex, 10, LOCTEXT("BonesRex","티라노사우루스 골격 모형"), LOCTEXT("BonesRexHint","작은 앞발과 커다란 턱을 비교해 봐요."), TEXT("BonesRex"), {2,1}, 220, false, EGroup::Exhibit},
+        {BonesMammoth, 10, LOCTEXT("BonesMammoth","매머드 골격 모형"), LOCTEXT("BonesMammothHint","상아가 초승달처럼 휘었어요."), TEXT("BonesMammoth"), {2,1}, 220, false, EGroup::Exhibit},
+        {BonesTricera, 10, LOCTEXT("BonesTricera","트리케라톱스 골격 모형"), LOCTEXT("BonesTriceraHint","뿔이 세 개나 달렸어요."), TEXT("BonesTricera"), {2,1}, 220, false, EGroup::Exhibit},
+        {BonesStego, 10, LOCTEXT("BonesStego","스테고사우루스 골격 모형"), LOCTEXT("BonesStegoHint","등에 나뭇잎처럼 골판이 돋았어요."), TEXT("BonesStego"), {2,1}, 220, false, EGroup::Exhibit},
+        {BonesRaptor, 10, LOCTEXT("BonesRaptor","벨로키랍토르 골격 모형"), LOCTEXT("BonesRaptorHint","날렵한 꼬리로 균형을 잡아요."), TEXT("BonesRaptor"), {2,1}, 220, false, EGroup::Exhibit},
+        {RiverTrout, 10, LOCTEXT("RiverTrout","무지개송어 전시대"), LOCTEXT("RiverTroutHint","옆구리에 분홍빛 띠가 흘러요."), TEXT("RiverTrout"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverCatfish, 10, LOCTEXT("RiverCatfish","메기 전시대"), LOCTEXT("RiverCatfishHint","수염으로 강바닥을 살펴요."), TEXT("RiverCatfish"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverPerch, 10, LOCTEXT("RiverPerch","농어과 퍼치 전시대"), LOCTEXT("RiverPerchHint","세로 줄무늬가 또렷해요."), TEXT("RiverPerch"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverPike, 10, LOCTEXT("RiverPike","강꼬치고기 전시대"), LOCTEXT("RiverPikeHint","주둥이가 길고 납작해요."), TEXT("RiverPike"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverGoldfish, 10, LOCTEXT("RiverGoldfish","금붕어 전시대"), LOCTEXT("RiverGoldfishHint","꼬리가 꽃잎처럼 펼쳐져요."), TEXT("RiverGoldfish"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverGuppy, 10, LOCTEXT("RiverGuppy","구피 전시대"), LOCTEXT("RiverGuppyHint","작은 몸에 화려한 꼬리를 달았어요."), TEXT("RiverGuppy"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverBluegill, 10, LOCTEXT("RiverBluegill","블루길 전시대"), LOCTEXT("RiverBluegillHint","아가미 뒤쪽에 짙은 점이 있어요."), TEXT("RiverBluegill"), {1,1}, 240, false, EGroup::Exhibit},
+        {RiverLoach, 10, LOCTEXT("RiverLoach","미꾸라지 전시대"), LOCTEXT("RiverLoachHint","길쭉한 몸으로 자갈 틈에 숨어요."), TEXT("RiverLoach"), {1,1}, 240, false, EGroup::Exhibit},
+        {DollRabbit, 10, LOCTEXT("DollRabbit","리본 토끼 인형"), LOCTEXT("DollRabbitHint","분홍 리본을 달고 기다려요."), TEXT("DollRabbit"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollMiso, 10, LOCTEXT("DollMiso","미소 인형"), LOCTEXT("DollMisoHint","고양이 귀가 쫑긋해요."), TEXT("DollMiso"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollNari, 10, LOCTEXT("DollNari","나리 인형"), LOCTEXT("DollNariHint","긴 귀까지 폭신해요."), TEXT("DollNari"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollToto, 10, LOCTEXT("DollToto","토토 인형"), LOCTEXT("DollTotoHint","안아도 차갑지 않은 로봇이에요."), TEXT("DollToto"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollBomi, 10, LOCTEXT("DollBomi","보미 인형"), LOCTEXT("DollBomiHint","꿀벌 친구의 작은 분신이에요."), TEXT("DollBomi"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollLumi, 10, LOCTEXT("DollLumi","루미 인형"), LOCTEXT("DollLumiHint","나비 날개를 곱게 폈어요."), TEXT("DollLumi"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollDuri, 10, LOCTEXT("DollDuri","두리 인형"), LOCTEXT("DollDuriHint","두리번거리는 미어캣이에요."), TEXT("DollDuri"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollBeodeul, 10, LOCTEXT("DollBeodeul","버들 인형"), LOCTEXT("DollBeodeulHint","박물관을 지키는 작은 비버예요."), TEXT("DollBeodeul"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollBogeul, 10, LOCTEXT("DollBogeul","보글 인형"), LOCTEXT("DollBogeulHint","곱슬곱슬한 털이 매력이에요."), TEXT("DollBogeul"), {1,1}, 310, false, EGroup::Exhibit},
+        {DollSyami, 10, LOCTEXT("DollSyami","샤미 인형"), LOCTEXT("DollSyamiHint","샴고양이의 얼굴을 꼭 닮았어요."), TEXT("DollSyami"), {1,1}, 310, false, EGroup::Exhibit},
+        {CuratorDesk, 10, LOCTEXT("CuratorDesk","학예사의 책상"), LOCTEXT("CuratorDeskHint","발굴 기록을 펼쳐 뒀어요."), TEXT("CuratorDesk"), {2,1}, 200, false, EGroup::Exhibit},
+        {RockCase, 10, LOCTEXT("RockCase","광물 진열장"), LOCTEXT("RockCaseHint","빛깔이 다른 결정을 모았어요."), TEXT("RockCase"), {2,1}, 200, false, EGroup::Exhibit},
+        {ReadingSeat, 10, LOCTEXT("ReadingSeat","관람용 벤치"), LOCTEXT("ReadingSeatHint","전시실 사이에 놓기 좋아요."), TEXT("ReadingSeat"), {2,1}, 200, false, EGroup::Exhibit},
+        {SpecimenRack, 10, LOCTEXT("SpecimenRack","표본 책장"), LOCTEXT("SpecimenRackHint","표본과 도감이 가득해요."), TEXT("SpecimenRack"), {2,1}, 200, false, EGroup::Exhibit}
     };
     return MakeArrayView(Items);
 }
@@ -107,6 +157,7 @@ FText TownItems::GroupName(ETownFurnitureGroup Group)
     case EGroup::Bath: return LOCTEXT("GroupBath","욕실과 생활");
     case EGroup::Hobby: return LOCTEXT("GroupHobby","음악과 취미");
     case EGroup::Garden: return LOCTEXT("GroupGarden","정원과 마을");
+    case EGroup::Exhibit: return LOCTEXT("GroupExhibit","인형과 전시");
     default: return FText::GetEmpty();
     }
 }
@@ -115,5 +166,10 @@ bool TownItems::IsPickup(FName Item)
 {
     const auto* Spec = Find(Item);
     return Spec && Item != Rod && !Spec->IsFurniture();
+}
+
+bool TownItems::IsFruit(FName Item)
+{
+    return Find(Item) && Item.ToString().StartsWith(TEXT("Fruit."));
 }
 #undef LOCTEXT_NAMESPACE

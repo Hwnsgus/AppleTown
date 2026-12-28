@@ -12,6 +12,7 @@
 #include "GameFramework/HUD.h"
 #include "Player/Decoration/TownDecorationCursor.h"
 #include "Player/Input/TownController.h"
+#include "Player/Phone/TownPhoneView.h"
 #include "Player/UI/TownTray.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
@@ -56,6 +57,8 @@ bool UTownDecorator::Begin(ATownController* PC,int32 FromSlot)
     Camera=View;
     Controller=PC;
     PC->bBagOpen=false;
+    Source=0;
+    if (PC->IsOnPhone()) PC->Phone()->Close();
     PC->bMovingStack=false;
     User->ConsumeMovementInputVector();
     User->GetCharacterMovement()->StopMovementImmediately();
@@ -101,9 +104,11 @@ void UTownDecorator::CenterView()
 {
     if (!Active()) return;
     Pivot=Player->GetActorLocation();
-    if (Decoration->IsIndoors())
+    const auto* Grid=Decoration->ActiveGrid();
+    // A large hall is furnished piece by piece around the player, like the island.
+    if (Decoration->IsIndoors() && Grid->Dimensions.GetMax()>LargeRoom) Distance=1700.f;
+    else if (Decoration->IsIndoors())
     {
-        const auto* Grid=Decoration->ActiveGrid();
         // Frame the entire floor above the tool tray, including the front corners.
         const int32 ExtraWidth=FMath::Max(0,Grid->Dimensions.X-Grid->Dimensions.Y);
         Distance=Grid->TileCm*(4.7f+1.85f*Grid->Dimensions.Y+.5f*ExtraWidth);
@@ -160,8 +165,22 @@ void UTownDecorator::Choose(FName ItemId,int32 Slot)
     PreferredSlot=Slot;
     Selected=ItemId;
     Turns=0;
-    const int32 Kind=TownItems::Furniture().Find(ItemId);
+    const int32 Kind=Tray().Find(ItemId);
     if (Kind!=INDEX_NONE) Page=Kind/TownUI::FFurnitureTray::PerPage;
+}
+
+TArray<FName> UTownDecorator::Tray() const
+{
+    if (!Player.IsValid() || !Decoration.IsValid()) return {};
+    return TownItems::Furniture().FilterByPredicate([this](FName Item)
+    {
+        return (Source!=2 && Player->Inventory->Count(Item)>0) || (Source!=1 && Decoration->Stored(Player.Get(),Item)>0);
+    });
+}
+
+int32 UTownDecorator::TrayPages() const
+{
+    return FMath::Max(1,FMath::DivideAndRoundUp(Tray().Num(),TownUI::FFurnitureTray::PerPage));
 }
 
 bool UTownDecorator::UseFurniture(FName ItemId)
@@ -170,7 +189,7 @@ bool UTownDecorator::UseFurniture(FName ItemId)
     const auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>();
     if (!Book || !Book->Knows(ItemId)) return false;
     const int32 Slot=Player->Inventory->FindSlot(ItemId);
-    if (Slot==INDEX_NONE)
+    if (!Decoration->Available(Player.Get(),ItemId))
     {
         Result(ETownEditResult::Missing,NAME_None);
         return false;
@@ -186,7 +205,13 @@ void UTownDecorator::SelectButton(FName Button)
     if (Button==TEXT("CenterView")) { CenterView(); return; }
     if (Button==TEXT("MoreFurniture"))
     {
-        Page=(Page+1)%TownUI::FFurnitureTray(0,0,false).Pages();
+        Page=(TrayPage()+1)%TrayPages();
+        return;
+    }
+    if (Button.GetComparisonIndex()==FName(TEXT("TraySource")).GetComparisonIndex())
+    {
+        Source=FMath::Clamp(Button.GetNumber()-1,0,Decoration->IsIndoors() ? 2 : 0);
+        Page=0;
         return;
     }
     const auto Items=TownItems::Catalog();
@@ -295,7 +320,7 @@ void UTownDecorator::Refresh()
     if (Tool==ETownBrush::Furnish)
     {
         Focus={Selected,Cell,Turns};
-        Rule=Player->Inventory->Count(Selected) ? Decoration->CanPlace(Focus) : E::Missing;
+        Rule=Decoration->Available(Player.Get(),Selected) ? Decoration->CanPlace(Focus) : E::Missing;
         if (Rule==E::Ok)
         {
             Mesh=Decoration->FurnitureMesh(Selected);
@@ -324,7 +349,7 @@ void UTownDecorator::Refresh()
             else
             {
                 Focus=Existing;
-                if (!Player->Inventory->CanAdd(Focus.Item)) Rule=E::NoSpace;
+                if (!Decoration->CanTake(Player.Get(),Focus.Item)) Rule=E::NoSpace;
             }
         }
     }
@@ -355,7 +380,7 @@ void UTownDecorator::Press(FVector2D Pixel,bool bRight)
         if (Status==ETownEditResult::Ok)
         {
             bShowResult=true;
-            const int32 Left=Bag->Count(Selected);
+            const int32 Left=Decoration->Available(Player.Get(),Selected);
             Show(FText::Format(LOCTEXT("Placed","{0} 배치 완료   ·   남은 수량 {1}"),TownItems::Find(Selected)->Name,Left),false);
             if (!Left) Tool=ETownBrush::Turn;
         }
@@ -390,12 +415,14 @@ void UTownDecorator::Collect()
 {
     if (!Active() || !bPointed || bPainting || Tool==ETownBrush::Pave) return;
     const auto Piece=Decoration->At(ObjectCell);
+    const int32 Held=Player->Inventory->Count(Piece.Item);
     const auto Status=Decoration->Take(Player.Get(),ObjectCell);
     Result(Status,TEXT("Pickup"));
     if (Status==ETownEditResult::Ok)
     {
         bShowResult=true;
-        Show(FText::Format(LOCTEXT("Collected","가방에 담았어요   ·   {0}  +1"),TownItems::Find(Piece.Item)->Name),false);
+        Show(FText::Format(Player->Inventory->Count(Piece.Item)>Held ? LOCTEXT("Collected","가방에 담았어요   ·   {0}  +1") :
+            LOCTEXT("Shelved","가방이 꽉 차서 창고에 넣었어요   ·   {0}"),TownItems::Find(Piece.Item)->Name),false);
     }
     Refresh();
 }

@@ -39,6 +39,10 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Housing")
     TObjectPtr<class UTownLoanComponent> Loan;
 
+    // Kept at home, and shared with the bag while furnishing a room.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Housing")
+    TObjectPtr<class UTownStorageComponent> Storage;
+
     // What the shop has ready to sell. The same kind of shelf as the cafe's.
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Business")
     TObjectPtr<class UTownCafeStockComponent> Shelf;

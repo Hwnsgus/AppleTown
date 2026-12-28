@@ -1,0 +1,182 @@
+{
+  "SM_Pear": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1430
+  },
+  "SM_Peach": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 748
+  },
+  "SM_Orange": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2668
+  },
+  "SM_Cherry": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1324
+  },
+  "SM_Persimmon": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 976
+  },
+  "SM_PearTree": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14864,
+    "fruit": "Pear",
+    "fruit_at": [
+      [
+        -99.1,
+        -61.3,
+        198.0
+      ],
+      [
+        -115.9,
+        11.8,
+        231.6
+      ],
+      [
+        -86.5,
+        77.3,
+        184.8
+      ]
+    ]
+  },
+  "SM_PeachTree": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17744,
+    "fruit": "Peach",
+    "fruit_at": [
+      [
+        -118.0,
+        -73.0,
+        187.6
+      ],
+      [
+        -138.0,
+        14.0,
+        213.9
+      ],
+      [
+        -103.0,
+        92.0,
+        177.3
+      ]
+    ]
+  },
+  "SM_OrangeTree": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17744,
+    "fruit": "Orange",
+    "fruit_at": [
+      [
+        -112.1,
+        -69.3,
+        190.8
+      ],
+      [
+        -131.1,
+        13.3,
+        219.4
+      ],
+      [
+        -97.8,
+        87.4,
+        179.6
+      ]
+    ]
+  },
+  "SM_CherryTree": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14864,
+    "fruit": "Cherry",
+    "fruit_at": [
+      [
+        -129.8,
+        -80.3,
+        185.2
+      ],
+      [
+        -151.8,
+        15.4,
+        209.8
+      ],
+      [
+        -113.3,
+        101.2,
+        175.5
+      ]
+    ]
+  },
+  "SM_PersimmonTree": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14864,
+    "fruit": "Persimmon",
+    "fruit_at": [
+      [
+        -120.4,
+        -74.5,
+        190.0
+      ],
+      [
+        -140.8,
+        14.3,
+        218.0
+      ],
+      [
+        -105.1,
+        93.8,
+        179.0
+      ]
+    ]
+  }
+}

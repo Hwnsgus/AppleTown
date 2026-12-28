@@ -17,17 +17,15 @@
 namespace
 {
 using namespace TownUI;
-constexpr float PanelW=920,PanelH=560;
-const FLinearColor Coral=FLinearColor::FromSRGBColor(FColor(222,83,57));
-const FLinearColor Mist=FLinearColor::FromSRGBColor(FColor(223,217,196));
+constexpr float ShopW=920,ShopH=560;
 
 FVector2f Panel(const FBagCanvas& UI,AHUD& Hud,UCanvas* Canvas)
 {
-    const float X=(UI.Width-PanelW)*.5f,Y=FMath::Max(112.f,(UI.Height-PanelH)*.5f);
+    const float X=(UI.Width-ShopW)*.5f,Y=FMath::Max(112.f,(UI.Height-ShopH)*.5f);
     Hud.DrawRect(FLinearColor(.018f,.039f,.047f,.42f),0,0,Canvas->SizeX,Canvas->SizeY);
-    UI.Box(X-3,Y+7,PanelW+6,PanelH+3,42,Ink);
-    UI.Box(X,Y,PanelW,PanelH,40,Cream);
-    UI.Button(TEXT("Leave"),TEXT("F   닫기"),X+PanelW-136,Y+26,108,42,Teal);
+    UI.Box(X-3,Y+7,ShopW+6,ShopH+3,42,Ink);
+    UI.Box(X,Y,ShopW,ShopH,40,Cream);
+    UI.Button(TEXT("Leave"),TEXT("F   닫기"),X+ShopW-136,Y+26,108,42,Teal);
     return {X,Y};
 }
 
@@ -101,7 +99,7 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
                         *UTownWalletComponent::Format(Spec->SalePrice()*Slot.Quantity).ToString()),X+552,Y+402,310,42,Mint);
             }
         }
-        UI.Text(TEXT("사과도, 물고기도, 직접 만든 가구도 팔 수 있어요."),X+PanelW*.5f,Y+514,19,Teal,820);
+        UI.Text(TEXT("사과도, 물고기도, 직접 만든 가구도 팔 수 있어요."),X+ShopW*.5f,Y+514,19,Teal,820);
         return;
     }
 
@@ -142,7 +140,7 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
                 L+14,T+161,178,33,bPoor ? Cream : Teal);
         }
     }
-    UI.Text(TEXT("아침 6시마다 새 물건이 들어와요.   포근한 천과 작업대는 늘 있어요."),X+PanelW*.5f,Y+532,18,Teal,840);
+    UI.Text(TEXT("아침 6시마다 새 물건이 들어와요.   포근한 천과 작업대는 늘 있어요."),X+ShopW*.5f,Y+532,18,Teal,840);
 }
 
 void ATownHUD::DrawCraft(ATownController* PC,ATownCharacterBase* User)

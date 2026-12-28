@@ -3,6 +3,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/Level.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -86,7 +87,7 @@ void UTownDecorationSubsystem::OnWorldBeginPlay(UWorld& World)
     bool bPreview=false;
     for (AActor* Actor : World.PersistentLevel->Actors)
     {
-        if (auto* Door=Cast<ATownDoor>(Actor); Door && Door->bExit) bPreview=true;
+        if (auto* Door=Cast<ATownDoor>(Actor); Door && (Door->bExit || Door->bPassage)) bPreview=true;
         if (auto* Found=Cast<ATownGrid>(Actor)) Grid=Found;
     }
     if (!Grid) return;
@@ -149,6 +150,16 @@ bool UTownDecorationSubsystem::Enter(FName Address,ATownGrid* Grid)
     Next.Grid=Grid;
     Next.Address=Address;
     Next.RoomBounds=Grid->Dimensions;
+    Next.bFrontStep=false;
+    for (AActor* Actor : Grid->GetLevel()->Actors)
+    {
+        const auto* Door=Cast<ATownDoor>(Actor);
+        if (!Door) continue;
+        if (Door->bExit) Next.bFrontStep=true;
+        if (Door->bPassage)
+            for (const float Step : {45.f,110.f})
+                TownLayout::Reserve(*Grid,Next.Doorways,Door->GetActorLocation()+Door->GetActorForwardVector()*Step,48.);
+    }
     if (const auto* Saved=Unloaded.Find(Address))
     {
         if (!Stage(Next,Saved->Furniture)) return false;
@@ -255,7 +266,8 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
             if (!Floor.Address.IsNone())
             {
                 const auto* Fixture=Fixtures.Find(Floor.Address);
-                if (TownLayout::AtDoor(Tile,Grid->Dimensions) || (!bRestore && Fixture && Fixture->Contains(Tile))) return E::Reserved;
+                if ((Floor.bFrontStep && TownLayout::AtDoor(Tile,Grid->Dimensions)) ||
+                    (!bRestore && (Floor.Doorways.Contains(Tile) || (Fixture && Fixture->Contains(Tile))))) return E::Reserved;
                 continue;
             }
             if (Water.Contains(Tile)) return E::Terrain;
@@ -375,18 +387,37 @@ void UTownDecorationSubsystem::ReplaceVisual(AActor* Destroyed)
         }
 }
 
+int32 UTownDecorationSubsystem::Stored(const ATownCharacterBase* User,FName Item) const
+{
+    const auto* Storage=IsIndoors() && IsValid(User) ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
+    return Storage ? Storage->Count(Item) : 0;
+}
+
+int32 UTownDecorationSubsystem::Available(const ATownCharacterBase* User,FName Item) const
+{
+    return IsValid(User) ? User->Inventory->Count(Item)+Stored(User,Item) : 0;
+}
+
+bool UTownDecorationSubsystem::CanTake(const ATownCharacterBase* User,FName Item) const
+{
+    if (!IsValid(User)) return false;
+    const auto* Storage=IsIndoors() ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
+    return User->Inventory->CanAdd(Item) || (Storage && Storage->CanAdd(Item));
+}
+
 ETownEditResult UTownDecorationSubsystem::Place(ATownCharacterBase* User,int32 Slot,const FTownFurnishing& Piece)
 {
     using E=ETownEditResult;
     if (bEditing || !ValidUser(User)) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
-    if (User->Inventory->GetSlot(Slot).Item!=Piece.Item) return E::Missing;
+    const bool bStored=Slot==INDEX_NONE && Stored(User,Piece.Item)>0;
+    if (Piece.Item.IsNone() || (!bStored && User->Inventory->GetSlot(Slot).Item!=Piece.Item)) return E::Missing;
     const auto Result=CanPlace(Piece);
     if (Result!=E::Ok) return Result;
     auto* Visual=Spawn(Active(),Piece);
     if (!Visual) return E::Unavailable;
     Record(Active(),Piece,Visual);
-    if (!User->Inventory->RemoveAt(Slot))
+    if (!(bStored ? User->FindComponentByClass<UTownStorageComponent>()->TryRemove(Piece.Item) : User->Inventory->RemoveAt(Slot)))
     {
         Forget(Active(),Piece.Cell,true);
         return E::Missing;
@@ -427,10 +458,11 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
     TGuardValue<bool> Lock(bEditing,true);
     const auto Piece=At(Cell);
     if (Piece.Item.IsNone()) return E::Empty;
-    if (!User->Inventory->CanAdd(Piece.Item)) return E::NoSpace;
+    if (!CanTake(User,Piece.Item)) return E::NoSpace;
     auto* Visual=Active().Visuals.FindRef(Piece.Cell).Get();
     Forget(Active(),Piece.Cell,false);
-    if (!User->Inventory->TryAdd(Piece.Item))
+    if (!User->Inventory->TryAdd(Piece.Item) &&
+        !(IsIndoors() && User->FindComponentByClass<UTownStorageComponent>()->TryAdd(Piece.Item)))
     {
         Record(Active(),Piece,Visual);
         return E::NoSpace;
@@ -551,7 +583,9 @@ FTownIslandLayout UTownDecorationSubsystem::Snapshot() const
 bool UTownDecorationSubsystem::ValidateRoom(FName Address,const FTownRoomLayout& Layout) const
 {
     // No streaming, actor pointers or world-space transforms are needed for a closed house.
-    if (!GetWorld()->GetSubsystem<UTownRoomSubsystem>()->HasAddress(Address)) return false;
+    const auto* Housing=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
+    if (!Housing->HasAddress(Address)) return false;
+    const bool bFrontStep=!Housing->IsWing(Address);
     const auto Size=Layout.Dimensions;
     if (Size.GetMin()<=0 || Size.GetMax()>10000 || Layout.Furniture.Num()>Size.X*Size.Y) return false;
     TSet<FIntPoint> Used;
@@ -563,7 +597,7 @@ bool UTownDecorationSubsystem::ValidateRoom(FName Address,const FTownRoomLayout&
         bool bBlocked=false;
         TownLayout::Visit(Piece,[&](FIntPoint Cell)
         {
-            bBlocked|=Used.Contains(Cell) || TownLayout::AtDoor(Cell,Size);
+            bBlocked|=Used.Contains(Cell) || (bFrontStep && TownLayout::AtDoor(Cell,Size));
             Used.Add(Cell);
         });
         if (bBlocked) return false;
@@ -647,6 +681,8 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
         Inside.Address=Room.Address;
         Inside.Grid=Room.Grid;
         Inside.RoomBounds=Room.RoomBounds;
+        Inside.Doorways=Room.Doorways;
+        Inside.bFrontStep=Room.bFrontStep;
         const auto* Saved=Layout.Rooms.Find(Room.Address);
         if (Saved && !Stage(Inside,Saved->Furniture))
         {

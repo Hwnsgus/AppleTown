@@ -12,7 +12,6 @@
 namespace
 {
 using namespace TownUI;
-const FLinearColor Mist=FLinearColor::FromSRGBColor(FColor(223,217,196));
 
 struct FPart
 {

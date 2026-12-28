@@ -31,6 +31,7 @@ enum class ETownFurnitureGroup : uint8
     Bath,
     Hobby,
     Garden,
+    Exhibit,
     Count
 };
 
@@ -56,6 +57,11 @@ namespace TownItems
 {
     inline const FName Rod(TEXT("Tool.FishingRod"));
     inline const FName Apple(TEXT("Fruit.Apple"));
+    inline const FName Pear(TEXT("Fruit.Pear"));
+    inline const FName Peach(TEXT("Fruit.Peach"));
+    inline const FName Orange(TEXT("Fruit.Orange"));
+    inline const FName Cherry(TEXT("Fruit.Cherry"));
+    inline const FName Persimmon(TEXT("Fruit.Persimmon"));
     inline const FName Carp(TEXT("Fish.Carp"));
     inline const FName Koi(TEXT("Fish.Koi"));
     inline const FName Minnow(TEXT("Fish.Minnow"));
@@ -113,6 +119,51 @@ namespace TownItems
     inline const FName Shell(TEXT("Material.Shell"));
     inline const FName Plank(TEXT("Material.Plank"));
     inline const FName Cloth(TEXT("Material.Cloth"));
+    inline const FName FossilAmmonite(TEXT("Fossil.Ammonite"));
+    inline const FName FossilTrilobite(TEXT("Fossil.Trilobite"));
+    inline const FName FossilFish(TEXT("Fossil.Fish"));
+    inline const FName FossilLeaf(TEXT("Fossil.Leaf"));
+    inline const FName FossilTooth(TEXT("Fossil.Tooth"));
+    inline const FName FossilFootprint(TEXT("Fossil.Footprint"));
+    inline const FName FossilEgg(TEXT("Fossil.Egg"));
+    inline const FName FossilAmber(TEXT("Fossil.Amber"));
+    inline const FName PlushApple(TEXT("Furniture.PlushApple"));
+    inline const FName AppleBasket(TEXT("Furniture.AppleBasket"));
+    inline const FName AppleCart(TEXT("Furniture.AppleCart"));
+    inline const FName PlushKoi(TEXT("Furniture.PlushKoi"));
+    inline const FName PlushWhale(TEXT("Furniture.PlushWhale"));
+    inline const FName FishBowl(TEXT("Furniture.FishBowl"));
+    inline const FName PlushRex(TEXT("Furniture.PlushRex"));
+    inline const FName PlushLongneck(TEXT("Furniture.PlushLongneck"));
+    inline const FName HornSkull(TEXT("Furniture.HornSkull"));
+    inline const FName BonesBrachio(TEXT("Furniture.BonesBrachio"));
+    inline const FName BonesRex(TEXT("Furniture.BonesRex"));
+    inline const FName BonesMammoth(TEXT("Furniture.BonesMammoth"));
+    inline const FName BonesTricera(TEXT("Furniture.BonesTricera"));
+    inline const FName BonesStego(TEXT("Furniture.BonesStego"));
+    inline const FName BonesRaptor(TEXT("Furniture.BonesRaptor"));
+    inline const FName RiverTrout(TEXT("Furniture.RiverTrout"));
+    inline const FName RiverCatfish(TEXT("Furniture.RiverCatfish"));
+    inline const FName RiverPerch(TEXT("Furniture.RiverPerch"));
+    inline const FName RiverPike(TEXT("Furniture.RiverPike"));
+    inline const FName RiverGoldfish(TEXT("Furniture.RiverGoldfish"));
+    inline const FName RiverGuppy(TEXT("Furniture.RiverGuppy"));
+    inline const FName RiverBluegill(TEXT("Furniture.RiverBluegill"));
+    inline const FName RiverLoach(TEXT("Furniture.RiverLoach"));
+    inline const FName DollRabbit(TEXT("Furniture.DollRabbit"));
+    inline const FName DollMiso(TEXT("Furniture.DollMiso"));
+    inline const FName DollNari(TEXT("Furniture.DollNari"));
+    inline const FName DollToto(TEXT("Furniture.DollToto"));
+    inline const FName DollBomi(TEXT("Furniture.DollBomi"));
+    inline const FName DollLumi(TEXT("Furniture.DollLumi"));
+    inline const FName DollDuri(TEXT("Furniture.DollDuri"));
+    inline const FName DollBeodeul(TEXT("Furniture.DollBeodeul"));
+    inline const FName DollBogeul(TEXT("Furniture.DollBogeul"));
+    inline const FName DollSyami(TEXT("Furniture.DollSyami"));
+    inline const FName CuratorDesk(TEXT("Furniture.CuratorDesk"));
+    inline const FName RockCase(TEXT("Furniture.RockCase"));
+    inline const FName ReadingSeat(TEXT("Furniture.ReadingSeat"));
+    inline const FName SpecimenRack(TEXT("Furniture.SpecimenRack"));
 
     SUBPROJECT_API TConstArrayView<FTownItemSpec> Catalog();
     SUBPROJECT_API const FTownItemSpec* Find(FName Item);
@@ -120,4 +171,6 @@ namespace TownItems
     SUBPROJECT_API TConstArrayView<FName> Furniture(ETownFurnitureGroup Group=ETownFurnitureGroup::All);
     SUBPROJECT_API FText GroupName(ETownFurnitureGroup Group);
     SUBPROJECT_API bool IsPickup(FName Item);
+    // Grows on a tree.
+    SUBPROJECT_API bool IsFruit(FName Item);
 }

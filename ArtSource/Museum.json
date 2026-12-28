@@ -1,0 +1,200 @@
+{
+  "SM_RoomMuseumHub": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 57062
+  },
+  "SM_RoomFruit": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 242404
+  },
+  "SM_RoomFish": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 248922
+  },
+  "SM_RoomFossil": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 209141
+  },
+  "SM_FossilAmmonite": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 824
+  },
+  "SM_FossilTrilobite": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1844
+  },
+  "SM_FossilFish": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 968
+  },
+  "SM_FossilLeaf": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 746
+  },
+  "SM_FossilTooth": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 670
+  },
+  "SM_FossilFootprint": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 858
+  },
+  "SM_FossilEgg": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1780
+  },
+  "SM_FossilAmber": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1328
+  },
+  "SM_PlushApple": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2504
+  },
+  "SM_AppleBasket": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 12040
+  },
+  "SM_AppleCart": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8000
+  },
+  "SM_PlushKoi": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2284
+  },
+  "SM_PlushWhale": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2590
+  },
+  "SM_FishBowl": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3660
+  },
+  "SM_PlushRex": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6116
+  },
+  "SM_PlushLongneck": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7192
+  },
+  "SM_HornSkull": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6272
+  },
+  "SM_FossilLongneck": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 27964
+  }
+}

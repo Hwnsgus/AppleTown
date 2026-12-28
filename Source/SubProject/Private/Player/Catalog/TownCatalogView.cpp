@@ -10,6 +10,7 @@
 #include "Player/Input/TownController.h"
 #include "Player/Owning/TownOwnerDesk.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Museum/TownMuseumSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Shop/TownShopSubsystem.h"
 
@@ -45,28 +46,46 @@ void UTownCatalogView::Deinitialize()
     Super::Deinitialize();
 }
 
+TConstArrayView<FName> UTownCatalogView::Chapters()
+{
+    static const FName All[]={TEXT("Furniture"),TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material")};
+    return MakeArrayView(All);
+}
+
+FString UTownCatalogView::ChapterName(FName Id)
+{
+    if (Id==TEXT("Furniture")) return TEXT("가구");
+    if (Id==TEXT("Material")) return TEXT("재료");
+    return UTownMuseumSubsystem::SectionName(Id).ToString();
+}
+
+TArray<FName> UTownCatalogView::List() const
+{
+    return ShowsFurniture() ? TArray<FName>(TownItems::Furniture(Section)) : UTownFurnitureBookComponent::Finds(Chapter());
+}
+
 int32 UTownCatalogView::Pages() const
 {
-    return FMath::Max(1,FMath::DivideAndRoundUp(TownItems::Furniture(Section).Num(),PerPage));
+    return FMath::Max(1,FMath::DivideAndRoundUp(List().Num(),PageSize()));
 }
 
 FName UTownCatalogView::Selected() const
 {
-    const auto Items=TownItems::Furniture(Section);
+    const auto Items=List();
     return Items.IsValidIndex(Picked) ? Items[Picked] : NAME_None;
 }
 
 void UTownCatalogView::Pick(int32 Index)
 {
     Picked=Index;
-    Current=Index/PerPage;
+    Current=Index/PageSize();
     bConfirm=false;
     Until=0;
 }
 
 void UTownCatalogView::Next(int32 Direction)
 {
-    if (IsOpen() && Pages()>1) Pick(((Current+Pages()+FMath::Sign(Direction))%Pages())*PerPage);
+    if (IsOpen() && Pages()>1) Pick(((Current+Pages()+FMath::Sign(Direction))%Pages())*PageSize());
 }
 
 void UTownCatalogView::Say(const FString& Text)
@@ -89,7 +108,7 @@ bool UTownCatalogView::CanClaim(const ATownController* PC) const
 
 void UTownCatalogView::Claim(ATownController* PC)
 {
-    if (!CanClaim(PC) || (!IsOpen() && !PC->bBagOpen && !PC->IsDecorating())) return;
+    if (!CanClaim(PC) || (!IsOpen() && !PC->bBagOpen && !PC->IsOnPhone() && !PC->IsDecorating())) return;
     auto* User=PC->GetPawn<ATownCharacterBase>();
     if (!User || GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User)) return;
     auto* Saves=GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>();
@@ -111,6 +130,21 @@ void UTownCatalogView::Click(FName Button)
     if (Button==TEXT("CatalogPrev")) { Next(-1); return; }
     const int32 Index=Button.GetNumber()-1;
     const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
+    if (Is(TEXT("CatalogChapter")) && Chapters().IsValidIndex(Index))
+    {
+        Leaf=Index;
+        Pick(0);
+        return;
+    }
+    if (Is(TEXT("CatalogFind")))
+    {
+        const auto Finds=UTownFurnitureBookComponent::Finds();
+        const int32 Local=!ShowsFurniture() && Finds.IsValidIndex(Index) ? List().Find(Finds[Index]) : INDEX_NONE;
+        if (Local!=INDEX_NONE && Local/PageSize()==Current) Pick(Local);
+        return;
+    }
+    // Everything below belongs to the furniture chapter.
+    if (!ShowsFurniture()) return;
     if (Is(TEXT("CatalogGroup")) && Index>=0 && Index<int32(ETownFurnitureGroup::Count))
     {
         Section=ETownFurnitureGroup(Index);
@@ -143,9 +177,10 @@ void UTownCatalogView::Click(FName Button)
     if (Is(TEXT("CatalogPlace")) && !bConfirm)
     {
         const int32 Slot=User->Inventory->FindSlot(Id);
-        if (Slot==INDEX_NONE) return;
+        if (!GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Available(User,Id)) return;
         auto* Mode=PC->Decorator();
-        if (Mode && (Mode->Active() ? Mode->UseFurniture(Id) : Mode->Begin(PC,Slot))) Close();
+        // Indoors the last copies may lie in the storage, without a slot in the bag.
+        if (Mode && (Mode->Active() ? Mode->UseFurniture(Id) : Mode->Begin(PC,Slot) && (Slot!=INDEX_NONE || Mode->UseFurniture(Id)))) Close();
         else Say(TEXT("지금은 배치할 수 없어요."));
         return;
     }

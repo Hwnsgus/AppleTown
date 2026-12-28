@@ -53,9 +53,10 @@ def check():
                 assert abs(min(v.co.z for v in mesh.vertices))<.1,o.name
             meshes+=1
     catalog=json.loads((art/'Catalog.json').read_text(encoding='utf8'))
-    assert len(catalog)==34
+    museum=[n for n in json.loads((art/'Museum.json').read_text(encoding='utf8')) if (art/'Icons'/('T_'+n[3:]+'.png')).exists()]
+    assert len(catalog)==34 and len(museum)==17
     counts=[]
-    for folder,ext,dest,count in [('Audio','wav','Core/Audio',17),('Icons','png','Player/UI/Icons',49+len(catalog))]:
+    for folder,ext,dest,count in [('Audio','wav','Core/Audio',17),('Icons','png','Player/UI/Icons',49+len(catalog)+len(museum))]:
         files=list((art/folder).glob('*.'+ext))
         assert len(files)>=count,folder
         counts.append(len(files))

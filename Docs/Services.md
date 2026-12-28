@@ -8,18 +8,22 @@
 - **가게 창업하기**: 종류를 고르고 간판 이름을 직접 쓴다. 이름은 12자까지다. 추천 이름을 눌러 채운 다음 고쳐도 된다. 간판을 보고 확정하면 광장 오른쪽 점포가 내 가게가 된다. 창업한 다음에는 **가게 새단장**으로 종류와 이름을 바꾼다. 영업 중에는 바꿀 수 없다.
 - **마을 꾸미기**: 대화를 마치고 바로 꾸미기 화면을 연다. B 키로 여는 방법도 그대로다.
 - **집 대출금 갚기**: 원하는 때에 원하는 만큼만 갚는다. 이자, 기한, 벌점, 강제 상환이 없다. 처음 금액 10,000닢은 **임시값**이다.
-- **박물관**(버들, 비버): 사과, 피라미, 붕어, 비단잉어, 나뭇가지, 돌멩이, 들꽃, 조가비를 하나씩 기증한다. 기증하면 전시대에 놓이고 가까이서 F로 설명을 본다.
+- **박물관**(버들, 비버): 과일 6종(사과, 배, 복숭아, 오렌지, 체리, 감), 피라미, 붕어, 비단잉어, 나뭇가지, 돌멩이, 들꽃, 조가비를 하나씩 기증한다. 화석 8종도 받는다. 기증하면 전시대에 놓이고 가까이서 F로 설명을 본다.
+  - 중앙 방의 왼쪽은 **과일관**, 오른쪽은 **물고기관**, 뒤쪽은 **화석관**이다. 통로에서 F를 누르면 옮겨 간다. 방마다 24×24칸이고 화면이 플레이어를 따라간다. B로 인형 같은 가구를 놓을 수 있다.
+  - 화석은 시간대가 바뀔 때 섬 잔디에 최대 두 개 나온다. 기증하지 않은 종류가 먼저 나온다. 8종을 모두 기증하면 화석관 가운데에 긴목공룡의 뼈가 선다.
 - **옷가게**(보글, 스탠다드 푸들)와 **동사무소**(샤미, 샴고양이): 안에 들어가 대화할 수 있다. 하는 일은 아직 정하지 않았다.
 
 ![이름 쓰기](Gallery/ServiceName.png)
-![박물관](Gallery/ServiceMuseum.png)
+![박물관과 전시방](Gallery/MuseumPlay.png)
 
 ## 고치기
 
 - 대사: [Dialogue.csv](../Data/NPC/Dialogue.csv)의 Resident가 `Duri`, `Beodeul`, `Bogeul`, `Syami`인 줄. 반영은 [Residents](Residents.md)의 명령과 같다. `{0}`은 가게 이름이다.
 - 맡은 일: `Content/SubProject/NPC/Service/BP_Duri` 같은 블루프린트의 `Services` 목록. 이름과 외형은 `DA_Profile_*`이다.
 - 대출금: `UTownLoanComponent::Principal`. 갚기 버튼의 금액은 `UTownServiceVisit::Sums`.
-- 전시품: `TownItems.cpp`에서 `bCollectible`을 켠다. `L_Museum`에 `ATownExhibit`을 놓고 `Item`을 적으면 전시대가 된다. 전시대가 없어도 기증은 된다.
+- 전시품: `TownItems.cpp`에서 `bCollectible`을 켠다. `L_Museum`에 `ATownExhibit`을 놓고 `Item`을 적으면 전시대가 된다. 전시대가 없어도 기증은 된다. 구역은 `UTownMuseumSubsystem::SectionOf`가 ID 앞부분으로 나눈다.
+- 전시방: 배치는 [MuseumHalls.json](../ArtSource/Layout/MuseumHalls.json), 맵은 `L_MuseumFruit`, `L_MuseumFish`, `L_MuseumFossil`. [place_museum.py](../Tools/Town/place_museum.py)는 이미 있는 것을 건드리지 않는다. `-RefreshMuseum`은 `MuseumWing` 태그가 붙은 통로, 전시대, 충돌만 JSON 위치로 되돌린다. 모델 설명은 [MuseumModels](MuseumModels.md)에 있다.
+- 통로: `ATownDoor`의 `bPassage`와 바깥문의 `Wings`. 다음 방이 열린 뒤 이전 방을 닫고, 열지 못하면 있던 방에 남는다.
 - 건물 위치: [Facilities.json](../ArtSource/Layout/Facilities.json). 실내 집기와 NPC 자리는 [Civic.json](../ArtSource/Layout/Civic.json).
 
 ## 코드 구성
