@@ -6,7 +6,7 @@
 
 ## 처음 꾸밀 때
 
-새 마을에서 **G → 이사 선물 받기**를 누르면 9종이 열리고 물건이 가방에 들어온다. 가방(**I**)이나 꾸미기(**B**)에서도 수령할 수 있다. 아직 얻지 않은 가구는 도감과 도구 모음에서 **?**로 보인다. 더 모으려면 가판대에서 사거나 작업대에서 만든다. [도감 사용법](FurnitureCatalog.md)과 [아이콘·크기·가격·조합표](FurnitureList.md)를 참고한다.
+새 마을에서 **P → 이사 선물 받기**를 누르면 9종이 열리고 물건이 가방에 들어온다. 도감(**G**)이나 꾸미기(**B**)에서도 수령할 수 있다. 아직 얻지 않은 가구는 도감에서 **?**로 보이고, 도구 모음에는 지금 놓을 수 있는 가구만 나온다. 실내에서는 [집 창고](Phone.md)의 가구도 함께 나온다. 더 모으려면 가판대에서 사거나 작업대에서 만든다. [도감 사용법](FurnitureCatalog.md)과 [아이콘·크기·가격·조합표](FurnitureList.md)를 참고한다.
 
 ![새 가구로 꾸민 내 집](Gallery/CatalogHome.png)
 
@@ -96,5 +96,5 @@
 - [가구 목록](../Source/SubProject/Private/Core/Inventory/TownItems.cpp)에 아이템 ID, 묶음 한도, 크기를 둔다. 가구 모델은 [Catalog.blend](../ArtSource/Catalog.blend), [Market.blend](../ArtSource/Market.blend), [Furniture.blend](../ArtSource/Furniture.blend), [Decoration.blend](../ArtSource/Decoration.blend)와 [Buildings.blend](../ArtSource/Buildings.blend)에 있다.
 - [UTownDecorator](../Source/SubProject/Private/Player/Decoration/TownDecorator.cpp)가 편집 카메라, 마우스 투영, 미리보기와 드래그를 관리한다. 편집 중에는 `State.Island.Decorating` 태그로 일반 상호작용을 차단한다.
 - [UTownDecorationSubsystem](../Source/SubProject/Private/Town/Decoration/TownDecorationSubsystem.cpp)이 현재 공간의 좌표, 출입구와 점유 상태를 검사하고 인벤토리 입출고를 조율한다. 길은 [ATownPathLayer](../Source/SubProject/Private/Town/Decoration/TownPathLayer.cpp)가 모양별로 묶어 그린다. 한 칸을 수정하면 그 칸과 맞닿은 흙길만 갱신한다.
-- [저장 조율자](../Source/SubProject/Private/Town/Save/TownOrchardSave.cpp)는 버전 1~9를 읽고 버전 9로 저장한다. 방별로 현관 주소와 저장 당시의 바닥 크기를 기록하고 입장할 때 현재 바닥으로 다시 검사한다. 가구 ID와 왼쪽 위 칸, 90° 회전 횟수, 바닥 종류, 선물 수령과 발견 기록을 보관한다. 메시나 런타임 액터 주소는 저장하지 않는다.
+- [저장 조율자](../Source/SubProject/Private/Town/Save/TownOrchardSave.cpp)는 버전 1~10을 읽고 버전 10으로 저장한다. 방별로 현관 주소와 저장 당시의 바닥 크기를 기록하고 입장할 때 현재 바닥으로 다시 검사한다. 가구 ID와 왼쪽 위 칸, 90° 회전 횟수, 바닥 종류, 선물 수령과 발견 기록을 보관한다. 메시나 런타임 액터 주소는 저장하지 않는다.
 - 에디터에서 `SubProject.Decoration.IslandPIE`와 `SubProject.Housing.DoorsPIE`를 실행하면 두 공간의 가구 입출고와 저장 복원을 검사한다. 별도 개발 빌드에 `-TownNoSave -ExecCmds=Town.DecorGallery`를 붙이면 가방 선택, 회전, 회수, 길 그리기와 지우기를 재현하고 `Saved/TownGallery`에 캡처를 남긴다. `-TownNoSave -ExecCmds=Town.RoomGallery`는 실내 세 종류와 섬에 가구를 배치하고 집을 재방문한다. 문서의 집과 정원은 이 검사를 위한 예시다. 새 게임은 가구와 길을 놓기 전 상태로 시작한다.

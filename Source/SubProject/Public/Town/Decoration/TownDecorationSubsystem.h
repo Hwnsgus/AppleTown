@@ -41,8 +41,14 @@ public:
     ETownEditResult CanPlace(const FTownFurnishing& Piece) const;
     ETownEditResult PreviewRotation(FIntPoint Cell,FTownFurnishing& Rotated) const;
     ETownEditResult CanPaint(FIntPoint Cell, ETownPath Type) const;
+    // Indoors the storage at home is shared with the bag. The island only takes from the bag.
+    int32 Stored(const ATownCharacterBase* User, FName Item) const;
+    int32 Available(const ATownCharacterBase* User, FName Item) const;
+    bool CanTake(const ATownCharacterBase* User, FName Item) const;
+    // Without a slot the piece comes out of the storage.
     ETownEditResult Place(ATownCharacterBase* User, int32 Slot, const FTownFurnishing& Piece);
     ETownEditResult Rotate(FIntPoint Cell);
+    // Back into the bag, or into the storage when a full bag is indoors.
     ETownEditResult Take(ATownCharacterBase* User, FIntPoint Cell);
     ETownEditResult Paint(FIntPoint Cell, ETownPath Type);
     // Zero while nothing was ever placed in a room that is closed now.

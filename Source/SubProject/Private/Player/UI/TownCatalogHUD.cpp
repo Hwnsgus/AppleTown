@@ -1,12 +1,14 @@
 #include "Player/UI/TownHUD.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/World.h"
 #include "Player/Catalog/TownCatalogView.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/UI/TownCanvas.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Museum/TownMuseumSubsystem.h"
 #include "Town/Shop/TownShopSubsystem.h"
 
 namespace TownBookUI
@@ -70,9 +72,8 @@ void GroupList(const FBagCanvas& UI,const UTownCatalogView& View,const UTownFurn
     }
 }
 
-void Counter(const FBagCanvas& UI,const UTownFurnitureBookComponent& Book,float X,float Y)
+void Counter(const FBagCanvas& UI,int32 Known,int32 Total,float X,float Y)
 {
-    const int32 Known=Book.Count(),Total=TownItems::Furniture().Num();
     UI.Text(FString::Printf(TEXT("발견   %d / %d"),Known,Total),X+65,Y+11,23,Fern,140);
     const float Width=212.f;
     UI.Box(X+146,Y+4,Width,14,7,Sand);
@@ -88,7 +89,7 @@ void Navigation(const FBagCanvas& UI,const UTownCatalogView& View,float CX,float
 {
     if (View.Pages()==1)
     {
-        UI.Text(TEXT("가구를 얻으면 그 자리에 그림이 나타나요"),CX,Y+20,19,Fern,452);
+        UI.Text(TEXT("새로 얻으면 그 자리에 그림이 나타나요"),CX,Y+20,19,Fern,452);
         return;
     }
     UI.Button(TEXT("CatalogPrev"),TEXT("이전"),CX-161,Y,86,40,Pale);
@@ -106,16 +107,28 @@ void ATownHUD::DrawCatalog(ATownController* PC,ATownCharacterBase* User)
     FBagCanvas UI(*this,Canvas,PC);
     const float X=(UI.Width-1160)*.5f,Y=(UI.Height-626)*.5f;
     DrawRect(FLinearColor(.013f,.037f,.042f,.56f),0,0,Canvas->SizeX,Canvas->SizeY);
+    // Chapters stick out of the top of the book like index tabs.
+    const auto Chapters=View->Chapters();
+    for (int32 I=0;I<Chapters.Num();++I)
+    {
+        const float L=X+44+I*124;
+        const bool bOn=View->Chapter()==Chapters[I];
+        UI.Box(L,Y-38,116,76,18,bOn ? Cream : UI.Hover(L,Y-38,116,38) ? Honey : Mint);
+        UI.Text(View->ChapterName(Chapters[I]),L+58,Y-17,22,bOn ? Ink : Fern,104);
+        UI.Hit(FName(TEXT("CatalogChapter"),I+1),L,Y-38,116,37);
+    }
     UI.Box(X-3,Y+6,1166,629,39,Ink);
     UI.Box(X,Y,1160,626,37,Cream);
     Emblem(UI,X+53,Y+46);
-    UI.Text(TEXT("가구 도감"),X+159,Y+46,35,Ink,150);
-    Counter(UI,*Book,X+267,Y+35);
-    if (View->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),X+652,Y+24,176,44,Honey);
+    UI.Text(View->ChapterName(View->Chapter())+TEXT(" 도감"),X+159,Y+46,35,Ink,150);
+    if (View->ShowsFurniture()) Counter(UI,Book->Count(),TownItems::Furniture().Num(),X+267,Y+35);
+    else Counter(UI,Book->CountFinds(View->Chapter()),View->List().Num(),X+267,Y+35);
+    if (View->ShowsFurniture() && View->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),X+652,Y+24,176,44,Honey);
     if (const auto* Wallet=User->FindComponentByClass<UTownWalletComponent>())
         UI.Coins(UTownWalletComponent::Format(Wallet->Balance()).ToString(),X+843,Y+27,154);
     UI.Button(TEXT("CatalogClose"),TEXT("G   닫기"),X+1011,Y+24,122,44,Teal);
     UI.Box(X+24,Y+85,1112,2,0,Pale);
+    if (!View->ShowsFurniture()) { DrawFinds(PC,User,X,Y); return; }
     GroupList(UI,*View,*Book,X+21,Y+101);
     const auto All=TownItems::Furniture();
     const FName Recent=Book->LatestDiscovery();
@@ -195,11 +208,13 @@ void ATownHUD::DrawCatalog(ATownController* PC,ATownCharacterBase* User)
     UI.Text(Spec->Name.ToString(),CX,Y+354,27,Ink,254);
     UI.Text(Spec->Description.ToString(),CX,Y+388,19,Fern,256);
     const auto Size=Spec->Footprint;
-    const int32 Owned=User->Inventory->Count(Item);
+    const int32 Owned=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Available(User,Item);
+    const auto* Storage=User->FindComponentByClass<UTownStorageComponent>();
+    const int32 Held=User->Inventory->Count(Item),Kept=Storage ? Storage->Count(Item) : 0;
     UI.Box(L+16,Y+411,119,35,16,Cream);
     UI.Text(FString::Printf(TEXT("%d × %d 칸"),Size.X,Size.Y),L+75,Y+428,19,Ink,109);
     UI.Box(L+145,Y+411,121,35,16,Cream);
-    UI.Text(FString::Printf(TEXT("가방  %d개"),Owned),L+205,Y+428,19,Ink,110);
+    UI.Text(Kept ? FString::Printf(TEXT("가방 %d · 창고 %d"),Held,Kept) : FString::Printf(TEXT("가방  %d개"),Held),L+205,Y+428,19,Ink,110);
     const auto* Shop=GetWorld()->GetSubsystem<UTownShopSubsystem>();
     const auto State=Shop->CheckOrder(User,Item);
     const auto Price=UTownWalletComponent::Format(Spec->Price).ToString();
@@ -218,4 +233,78 @@ void ATownHUD::DrawCatalog(ATownController* PC,ATownCharacterBase* User)
     else UI.Text(State==ETownTradeResult::NoSpace ? FString(TEXT("가방에 빈칸이 필요해요")) :
         Price+TEXT("   ·   잔액 부족"),CX,Y+536,18,Plum,248);
     UI.Text(Note.IsEmpty() ? TEXT("집 안과 섬 어디든 놓을 수 있어요") : Note,CX,Y+578,17,Fern,251);
+}
+
+
+void ATownHUD::DrawFinds(ATownController* PC,ATownCharacterBase* User,float X,float Y)
+{
+    using namespace TownBookUI;
+    FBagCanvas UI(*this,Canvas,PC);
+    const auto* View=PC->CatalogView();
+    const auto* Book=User->FindComponentByClass<UTownFurnitureBookComponent>();
+    const auto* Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>();
+    const auto List=View->List(),All=UTownFurnitureBookComponent::Finds();
+    // A short chapter gets larger cards.
+    const bool Wide=List.Num()<=8;
+    const int32 Columns=Wide ? 4 : 5;
+    const float StepX=808.f/Columns,StepY=Wide ? 230.f : 115.f;
+    const float W=StepX-10,H=StepY-10;
+    const int32 First=View->Page()*View->PageSize();
+    for (int32 Pos=0;Pos<View->PageSize() && List.IsValidIndex(First+Pos);++Pos)
+    {
+        const FName Id=List[First+Pos];
+        const float L=X+28+(Pos%Columns)*StepX,T=Y+102+(Pos/Columns)*StepY,CX=L+W*.5f;
+        const bool Found=Book->Knows(Id),Chosen=View->Selection()==First+Pos,Hover=UI.Hover(L,T,W,H);
+        UI.Box(L,T,W,H,22,Chosen ? Teal : Hover ? Honey : Found ? Pale : Sand);
+        UI.Box(L+4,T+4,W-8,H-8,18,Chosen ? Seafoam : Hover ? Cream : Found ? Paper : Pale);
+        if (Found)
+        {
+            UI.Icon(Icons.FindRef(Id),CX,T+H*.5f-(Wide ? 14 : 9),Wide ? 142 : 74);
+            UI.Text(TownItems::Find(Id)->Name.ToString(),CX,T+H-(Wide ? 28 : 17),Wide ? 23 : 17,Ink,W-16);
+            // Handed to the museum.
+            if (Museum->Has(Id))
+            {
+                UI.Box(L+W-32,T+10,20,20,10,Honey);
+                UI.Box(L+W-26,T+16,8,8,4,Cream);
+            }
+        }
+        else
+        {
+            const float Radius=Wide ? 41.f : 27.f;
+            UI.Box(CX-Radius,T+H*.5f-Radius,Radius*2,Radius*2,Radius,Chosen ? Mint : Cream);
+            UI.Text(TEXT("?"),CX,T+H*.5f,Wide ? 46 : 33,Chosen ? Fern : Faded);
+        }
+        UI.Hit(FName(TEXT("CatalogFind"),All.Find(Id)+1),L,T,W,H);
+    }
+    Navigation(UI,*View,X+430,Y+571);
+
+    const float L=X+853,CX=L+141;
+    UI.Box(L,Y+101,282,502,28,Seafoam);
+    const FName Item=View->Selected();
+    const auto* Spec=TownItems::Find(Item);
+    if (!Spec) return;
+    UI.Box(CX-103,Y+118,206,33,16,Mint);
+    UI.Text(FString::Printf(TEXT("No. %02d    %s"),View->Selection()+1,*View->ChapterName(View->Chapter())),CX,Y+134,18,Fern,188);
+    if (!Book->Knows(Item))
+    {
+        const FName Chapter=View->Chapter();
+        Parcel(UI,CX,Y+257);
+        UI.Text(TEXT("아직 만나지 못했어요"),CX,Y+356,25,Ink,246);
+        UI.Text(Chapter==TEXT("Fruit") ? TEXT("섬의 과일나무를 흔들어 보세요.") : Chapter==TEXT("Fish") ? TEXT("낚싯대를 들고 물가에 서 보세요.") :
+            Chapter==TEXT("Fossil") ? TEXT("섬 풀밭을 잘 살펴보세요.") : TEXT("섬에서 줍거나 가판대에서 구해요."),CX,Y+420,19,Fern,250);
+        return;
+    }
+    UI.Icon(Icons.FindRef(Item),CX,Y+246,174);
+    UI.Text(Spec->Name.ToString(),CX,Y+354,27,Ink,254);
+    UI.Text(Spec->Description.ToString(),CX,Y+388,19,Fern,256);
+    const auto* Storage=User->FindComponentByClass<UTownStorageComponent>();
+    UI.Box(L+16,Y+415,119,35,16,Cream);
+    UI.Text(FString::Printf(TEXT("가방  %d개"),User->Inventory->Count(Item)),L+75,Y+432,19,Ink,109);
+    UI.Box(L+145,Y+415,121,35,16,Cream);
+    UI.Text(FString::Printf(TEXT("창고  %d개"),Storage ? Storage->Count(Item) : 0),L+205,Y+432,19,Ink,110);
+    if (Spec->SalePrice()>0) UI.Text(TEXT("팔 때 한 개에 ")+Money(Spec->SalePrice()),CX,Y+484,19,Ink,244);
+    if (!Spec->bCollectible) return;
+    const bool bGiven=Museum->Has(Item);
+    UI.Box(L+17,Y+518,248,44,21,bGiven ? Honey : Cream);
+    UI.Text(bGiven ? TEXT("박물관에 전시 중이에요") : TEXT("박물관이 기다리고 있어요"),CX,Y+540,19,Ink,230);
 }

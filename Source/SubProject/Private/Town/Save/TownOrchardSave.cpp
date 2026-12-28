@@ -5,6 +5,7 @@
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -41,6 +42,23 @@ TArray<FName> FurnitureEvidence(const UTownOrchardSave& Save)
     for (const auto& Piece : Save.Layout.Furniture) Known.AddUnique(Piece.Item);
     for (const auto& Room : Save.Layout.Rooms)
         for (const auto& Piece : Room.Value.Furniture) Known.AddUnique(Piece.Item);
+    for (const auto& Stack : Save.Storage)
+        if (const auto* Spec=TownItems::Find(Stack.Item); Spec && Spec->IsFurniture()) Known.AddUnique(Stack.Item);
+    return Known;
+}
+
+// The same for finds. What lies on the ground may never have been picked up.
+TArray<FName> FindEvidence(const UTownOrchardSave& Save)
+{
+    TArray<FName> Known=Save.DiscoveredFinds;
+    const auto Note=[&](FName Id)
+    {
+        const auto* Spec=TownItems::Find(Id);
+        if (Spec && !Spec->IsFurniture() && Id!=TownItems::Rod) Known.AddUnique(Id);
+    };
+    for (const auto& Stack : Save.Bag) Note(Stack.Item);
+    for (const auto& Stack : Save.Storage) Note(Stack.Item);
+    for (const FName Id : Save.Museum) Note(Id);
     return Known;
 }
 }
@@ -88,6 +106,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
     if (auto* Ledger=Player->FindComponentByClass<UTownLedgerComponent>()) Ledger->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Shelf=Player->FindComponentByClass<UTownCafeStockComponent>()) Shelf->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.AddUObject(this,&ThisClass::Schedule);
     GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->OnChanged.AddUObject(this,&ThisClass::Schedule);
     // Time passes without any other change. Lose at most a minute of it.
@@ -136,7 +155,12 @@ UTownOrchardSave* UTownOrchardSaveSubsystem::Capture(ATownCharacterBase* Player)
     if (!IsValid(Player)) return nullptr;
     auto* Data = NewObject<UTownOrchardSave>();
     Data->Version=UTownOrchardSave::CurrentVersion;
-    if (const auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) Data->DiscoveredFurniture=Book->Snapshot();
+    if (const auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>())
+    {
+        Data->DiscoveredFurniture=Book->Snapshot();
+        Data->DiscoveredFinds=Book->FoundSnapshot();
+    }
+    if (const auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Data->Storage=Storage->Snapshot();
     Data->Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Elapsed();
     if (const auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Data->Friends=Bond->Snapshot();
     if (const auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Data->Coins=Wallet->Balance();
@@ -189,7 +213,9 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
         !UTownLoanComponent::IsValidSnapshot(Save->Loan) || !UTownMuseumSubsystem::IsValidSnapshot(Save->Museum)) return false;
 
     const auto Known=FurnitureEvidence(*Save);
-    if (!UTownFurnitureBookComponent::IsValidSnapshot(Known)) return false;
+    if (!UTownStorageComponent::IsValidSnapshot(Save->Storage) || !UTownFurnitureBookComponent::IsValidSnapshot(Known)) return false;
+    const auto Found=FindEvidence(*Save);
+    if (!UTownFurnitureBookComponent::IsValidFinds(Found)) return false;
     auto* Decoration=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     auto Layout=Save->Layout;
     auto Bag=Save->Bag;
@@ -252,7 +278,8 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
         for (const auto& Entry : Save->Layout.Rooms) Neighbors->OpenHome(Player,Entry.Key);
         for (const auto& Record : Save->Drops) Neighbors->OpenHome(Player,Record.Address);
     }
-    if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) verify(Book->Restore(Known));
+    if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) verify(Book->Restore(Known,Found));
+    if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) verify(Storage->Restore(Save->Storage));
     verify(Player->Inventory->Restore(Bag));
     for (auto* Item : Previous) Item->Destroy();
     for (TActorIterator<ATownAppleTree> Tree(GetWorld()); Tree; ++Tree)
@@ -301,6 +328,7 @@ void UTownOrchardSaveSubsystem::Deinitialize()
         if (auto* Ledger=Owner->FindComponentByClass<UTownLedgerComponent>()) Ledger->OnChanged.RemoveAll(this);
         if (auto* Shelf=Owner->FindComponentByClass<UTownCafeStockComponent>()) Shelf->OnChanged.RemoveAll(this);
         if (auto* Loan=Owner->FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.RemoveAll(this);
+        if (auto* Storage=Owner->FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.RemoveAll(this);
         Owner->GetAbilitySystemComponent()->RegisterGameplayTagEvent(TownTags::Rod).RemoveAll(this);
     }
     if (auto* Shop=GetWorld()->GetSubsystem<UTownShopSubsystem>()) Shop->OnChanged.RemoveAll(this);

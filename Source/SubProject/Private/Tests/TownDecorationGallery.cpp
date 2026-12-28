@@ -144,7 +144,7 @@ void Stage(UWorld* World,int32 Step)
         case 100:
             World->GetSubsystem<UTownOrchardSaveSubsystem>()->OfferFurniture(User);
             PC->TestPointer=FVector2D(-1,-1);
-            Click(233,H-51);
+            PC->ClickBag(TEXT("Decorate"));
             Later(.4f); break;
         case 101:
         {
@@ -168,7 +168,7 @@ void Stage(UWorld* World,int32 Step)
             Later(1.15f); break;
         case 105:
             Check(Rooms->CurrentAddress()==TEXT("Player") && Layout->IsIndoors(),TEXT("Enter home"));
-            Click(89,H-51);
+            PC->ClickBag(TEXT("Bag"));
             Later(.23f); break;
         case 106:
         {
@@ -240,7 +240,7 @@ void Stage(UWorld* World,int32 Step)
             Later(1.15f); break;
         case 116:
             Check(Rooms->CurrentAddress()==TEXT("Miso") && Layout->At({0,0}).Item.IsNone(),TEXT("Empty resident room"));
-            Click(233,H-51);
+            PC->ClickBag(TEXT("Decorate"));
             Later(.45f); break;
         case 117:
             Tool(0); Place({0,0}); Place({1,0}); Place({2,0});
@@ -264,7 +264,7 @@ void Stage(UWorld* World,int32 Step)
             Later(1.15f); break;
         case 121:
             Check(Rooms->CurrentAddress()==TEXT("Business"),TEXT("Enter hall"));
-            Click(233,H-51);
+            PC->ClickBag(TEXT("Decorate"));
             Later(.4f); break;
         case 122:
             Tool(6); Place({1,1}); Place({4,1}); Place({7,1});
@@ -303,7 +303,7 @@ void Stage(UWorld* World,int32 Step)
     case 0:
         World->GetSubsystem<UTownOrchardSaveSubsystem>()->OfferFurniture(User);
         ClearMaterials(World); PC->TestPointer=FVector2D(-1,-1); Later(.65f); break;
-    case 1: Click(89,H-51); Later(.25f); break;
+    case 1: PC->ClickBag(TEXT("Bag")); Later(.25f); break;
     case 2:
     {
         const int32 Slot=Bag->FindSlot(TownItems::Chair);

@@ -164,6 +164,8 @@ def run():
         museum=json.loads((data/(group+'.json')).read_text(encoding='utf8'))
         tasks.extend(task(data/'Icons'/('T_'+name[3:]+'.png'),'Player/UI/Icons') for name in museum
                      if (data/'Icons'/('T_'+name[3:]+'.png')).exists())
+    if '-ArtGroup=Phone' in flags:
+        tasks.extend(task(f,'Player/UI/Icons') for f in (data/'Icons').glob('T_Phone*.png'))
     if '-ArtOnly=' in flags:
         selected=flags.split('-ArtOnly=')[-1].split()[0].split(',')
         tasks=[t for t in tasks if t.get_editor_property('destination_name') in selected]

@@ -189,10 +189,10 @@ void Stage(UWorld* World,int32 Step)
     case 29: Snap(TEXT("GardenEdit")); break;
     case 30: Click(Width/Scale-83,51,TEXT("Decorate")); Later(.7f); break;
     case 31:
-        Click(90,Height/Scale-50,TEXT("Bag"));
+        PC->ToggleBag();
         Later(); break;
     case 32: Snap(TEXT("Bag")); break;
-    case 33: Click(CX-82,CY-201,TEXT("Catalog")); Later(); break;
+    case 33: PC->ClickBag(TEXT("Catalog")); Later(); break;
     case 34:
         Check(View->IsOpen() && PC->bBagOpen,TEXT("Reading from the bag"));
         Click(X+1065,Y+46,TEXT("CatalogClose")); Later(); break;
@@ -219,7 +219,7 @@ void Stage(UWorld* World,int32 Step)
             Check(Bag->TryAdd(Id) && Bag->RemoveAt(Bag->FindSlot(Id)),TEXT("Discover ")+Id.ToString());
         }
         Check(Book->Count()==Furniture().Num() && Bag->TryAdd(MoonBed),TEXT("Complete book"));
-        Click(385,Height/Scale-50,TEXT("Catalog")); Later(); break;
+        PC->ToggleCatalog(); Later(); break;
     case 37: Group(EGroup::Hobby); Later(); break;
     case 38: Card(Keyboard); Later(); break;
     case 39: Snap(TEXT("Hobby")); break;

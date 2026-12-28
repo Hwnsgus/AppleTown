@@ -10,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -29,6 +30,7 @@ ATownPlayerCharacter::ATownPlayerCharacter()
     Ledger = CreateDefaultSubobject<UTownLedgerComponent>(TEXT("Ledger"));
     Shelf = CreateDefaultSubobject<UTownCafeStockComponent>(TEXT("Shelf"));
     Loan = CreateDefaultSubobject<UTownLoanComponent>(TEXT("Loan"));
+    Storage = CreateDefaultSubobject<UTownStorageComponent>(TEXT("Storage"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);

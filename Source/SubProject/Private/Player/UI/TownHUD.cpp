@@ -1,5 +1,5 @@
 #include "Player/UI/TownHUD.h"
-#include "Player/Catalog/TownCatalogView.h"
+#include "Player/Phone/TownPhoneView.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Player/Input/TownController.h"
 #include "Business/Cafe/TownCafeMenu.h"
@@ -30,19 +30,6 @@
 
 using namespace TownUI;
 
-namespace
-{
-// Homes, the shop, public rooms and the island each have their own word.
-const TCHAR* DecorateLabel(const UWorld* World)
-{
-    const auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
-    const FName Place=Rooms->CurrentAddress();
-    if (Place.IsNone()) return TEXT("B   섬 꾸미기");
-    if (Place==UTownBusinessSubsystem::Hall) return TEXT("B   가게 꾸미기");
-    return Rooms->IsWing(Place) || Place==FName(TEXT("Museum")) || Place==FName(TEXT("Boutique")) || Place==FName(TEXT("Office")) ? TEXT("B   실내 꾸미기") : TEXT("B   집 꾸미기");
-}
-}
-
 void ATownHUD::BeginPlay()
 {
     Super::BeginPlay();
@@ -59,6 +46,7 @@ void ATownHUD::BeginPlay()
         for (const auto& Good : Trade.Goods) if (!Icons.Contains(Good.Icon)) AddIcon(Good.Icon,Good.Icon);
     for (const FName Art : {TEXT("DrinkOdd"),TEXT("CafeMug"),TEXT("CafeGlass"),TEXT("CafeCoffee"),TEXT("CafeTea"),
         TEXT("CafeApple"),TEXT("CafeMilk"),TEXT("CafeHoney"),TEXT("CafePetal")}) AddIcon(Art,Art);
+    for (int32 I=0;I<int32(ETownPhoneApp::Count);++I) AddIcon(UTownPhoneView::AppArt(ETownPhoneApp(I)),UTownPhoneView::AppArt(ETownPhoneApp(I)));
     for (auto Type : {ETownPath::Earth,ETownPath::Stone,ETownPath::Deck})
         AddIcon(TownDecoration::PathArt(Type),TownDecoration::PathArt(Type));
 }
@@ -100,15 +88,6 @@ void ATownHUD::DrawBag(ATownController* PC, UTownInventoryComponent* Bag)
     const auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     const bool bCanEdit=Layout->IsAvailable();
     const bool bBusy=GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(PC->GetPawn<ATownCharacterBase>())!=nullptr;
-    if (bCanEdit && !bBusy) UI.Button(TEXT("Decorate"),DecorateLabel(GetWorld()),X+411,Y+28,147,42,Mint);
-    if (!bBusy)
-    {
-        const auto* Catalog=PC->CatalogView();
-        UI.Button(TEXT("Catalog"),TEXT("G   가구 도감"),X+270,Y+28,131,42,Honey);
-        if (Catalog->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),X+320,Y-65,200,46,Honey);
-        const auto Note=Catalog->Notice();
-        if (!Note.IsEmpty()) UI.Pill(Note,UI.Width*.5f,Y+540,344,19);
-    }
     UI.Button(TEXT("Sort"),TEXT("정리하기"),X+569,Y+28,120,42,Pale);
     UI.Button(TEXT("Bag"),TEXT("I   닫기"),X+700,Y+28,108,42,Teal);
     for (int32 i=0; i<Bag->Capacity; ++i)
@@ -282,6 +261,11 @@ void ATownHUD::DrawHUD()
         DrawCatalog(PC,User);
         return;
     }
+    if (PC->IsOnPhone())
+    {
+        DrawPhone(PC,User);
+        return;
+    }
     if (PC->IsDecorating())
     {
         DrawDecoration(PC,User->Inventory);
@@ -317,18 +301,11 @@ void ATownHUD::DrawHUD()
         UI.Text(Rooms->RoomTitle().ToString(),138,51,21,Ink,188);
     }
     DrawOwner(PC,User);
-    UI.Button(TEXT("Bag"),TEXT("I   가방"),30,H-74,118,46,Cream);
-    const bool bEditButton=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IsAvailable();
-    if (bEditButton)
-        UI.Button(TEXT("Decorate"),DecorateLabel(GetWorld()),158,H-74,150,46,Cream);
-    const bool bCanRead=!GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User);
-    const float BookX=bEditButton ? 318.f : 160.f;
-    if (bCanRead) UI.Button(TEXT("Catalog"),TEXT("G   가구 도감"),BookX,H-74,142,46,Cream);
+    DrawPhoneKey(PC,30,H-94);
     if (PC->HasRod())
     {
-        const float RodX=BookX+(bCanRead ? 152.f : 0.f);
-        UI.Box(RodX,H-74,46,46,23,Mint);
-        UI.Icon(Icons.FindRef(TownItems::Rod),RodX+23,H-51,40);
+        UI.Box(92,H-78,46,46,23,Mint);
+        UI.Icon(Icons.FindRef(TownItems::Rod),115,H-55,40);
     }
     auto* Manager = GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     const FText Prompt = Manager->GetPrompt(User);
@@ -350,8 +327,7 @@ void ATownHUD::DrawHUD()
     }
     DrawMessage(PC);
     FHitResult Hit;
-    const float MenuRight=bCanRead ? BookX+142.f : bEditButton ? 308.f : 148.f;
-    if (UI.MX>=0 && !UI.Hover(30,H-74,MenuRight-30,46) && PC->GetHitResultUnderCursor(ECC_Camera,false,Hit) && Hit.GetActor())
+    if (UI.MX>=0 && !UI.Hover(30,H-94,50,64) && PC->GetHitResultUnderCursor(ECC_Camera,false,Hit) && Hit.GetActor())
     {
         AActor* Target = Hit.GetActor();
         while (Target->GetAttachParentActor() && !Target->FindComponentByClass<UTownInteractionPoint>())

@@ -26,6 +26,9 @@ public:
     class UTownCatalogView* CatalogView() const;
     bool IsReadingCatalog() const;
     void ToggleCatalog();
+    class UTownPhoneView* Phone() const;
+    bool IsOnPhone() const;
+    void TogglePhone();
 
     void ToggleRod();
     bool HasRod() const;

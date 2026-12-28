@@ -46,7 +46,11 @@ public:
     ETownBrush Brush() const { return Tool; }
     ETownPath Material() const { return Paving; }
     FName Item() const { return Selected; }
-    int32 TrayPage() const { return Page; }
+    // Only what can be placed right now, in catalog order. Source 0 is everything, 1 the bag, 2 the storage.
+    TArray<FName> Tray() const;
+    int32 TrayPages() const;
+    int32 TrayPage() const { return FMath::Min(Page,TrayPages()-1); }
+    int32 TraySource() const { return Source; }
     uint8 Rotation() const { return Turns; }
     bool HasTarget() const { return bPointed && !bShowResult; }
     FTownFurnishing Target() const { return Focus; }
@@ -57,6 +61,7 @@ public:
 
 private:
     int32 Page = 0;
+    int32 Source = 0;
     TWeakObjectPtr<ATownController> Controller;
     TWeakObjectPtr<ATownCharacterBase> Player;
     TWeakObjectPtr<UTownDecorationSubsystem> Decoration;

@@ -3,6 +3,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/Level.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -386,18 +387,37 @@ void UTownDecorationSubsystem::ReplaceVisual(AActor* Destroyed)
         }
 }
 
+int32 UTownDecorationSubsystem::Stored(const ATownCharacterBase* User,FName Item) const
+{
+    const auto* Storage=IsIndoors() && IsValid(User) ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
+    return Storage ? Storage->Count(Item) : 0;
+}
+
+int32 UTownDecorationSubsystem::Available(const ATownCharacterBase* User,FName Item) const
+{
+    return IsValid(User) ? User->Inventory->Count(Item)+Stored(User,Item) : 0;
+}
+
+bool UTownDecorationSubsystem::CanTake(const ATownCharacterBase* User,FName Item) const
+{
+    if (!IsValid(User)) return false;
+    const auto* Storage=IsIndoors() ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
+    return User->Inventory->CanAdd(Item) || (Storage && Storage->CanAdd(Item));
+}
+
 ETownEditResult UTownDecorationSubsystem::Place(ATownCharacterBase* User,int32 Slot,const FTownFurnishing& Piece)
 {
     using E=ETownEditResult;
     if (bEditing || !ValidUser(User)) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
-    if (User->Inventory->GetSlot(Slot).Item!=Piece.Item) return E::Missing;
+    const bool bStored=Slot==INDEX_NONE && Stored(User,Piece.Item)>0;
+    if (Piece.Item.IsNone() || (!bStored && User->Inventory->GetSlot(Slot).Item!=Piece.Item)) return E::Missing;
     const auto Result=CanPlace(Piece);
     if (Result!=E::Ok) return Result;
     auto* Visual=Spawn(Active(),Piece);
     if (!Visual) return E::Unavailable;
     Record(Active(),Piece,Visual);
-    if (!User->Inventory->RemoveAt(Slot))
+    if (!(bStored ? User->FindComponentByClass<UTownStorageComponent>()->TryRemove(Piece.Item) : User->Inventory->RemoveAt(Slot)))
     {
         Forget(Active(),Piece.Cell,true);
         return E::Missing;
@@ -438,10 +458,11 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
     TGuardValue<bool> Lock(bEditing,true);
     const auto Piece=At(Cell);
     if (Piece.Item.IsNone()) return E::Empty;
-    if (!User->Inventory->CanAdd(Piece.Item)) return E::NoSpace;
+    if (!CanTake(User,Piece.Item)) return E::NoSpace;
     auto* Visual=Active().Visuals.FindRef(Piece.Cell).Get();
     Forget(Active(),Piece.Cell,false);
-    if (!User->Inventory->TryAdd(Piece.Item))
+    if (!User->Inventory->TryAdd(Piece.Item) &&
+        !(IsIndoors() && User->FindComponentByClass<UTownStorageComponent>()->TryAdd(Piece.Item)))
     {
         Record(Active(),Piece,Visual);
         return E::NoSpace;

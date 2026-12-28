@@ -20,6 +20,11 @@ private:
     TMap<FName,TObjectPtr<class UTexture2D>> Icons;
     void DrawBag(ATownController* PC, class UTownInventoryComponent* Bag);
     void DrawCatalog(ATownController* PC, class ATownCharacterBase* User);
+    // Fruit, fish, fossils and materials share the book's frame with the furniture.
+    void DrawFinds(ATownController* PC, ATownCharacterBase* User, float X, float Y);
+    void DrawPhone(ATownController* PC, ATownCharacterBase* User);
+    void DrawStorage(ATownController* PC, ATownCharacterBase* User);
+    void DrawPhoneKey(ATownController* PC, float X, float Y);
     void DrawSleep(ATownController* PC, class ATownCharacterBase* User);
     void DrawBubbles(ATownController* PC, ATownCharacterBase* User);
     void DrawSpeech(ATownController* PC, ATownCharacterBase* User, const class UTownInteractionPoint& Point, float PromptY);

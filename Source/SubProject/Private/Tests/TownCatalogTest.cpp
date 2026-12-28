@@ -37,7 +37,7 @@ bool FTownCatalogBookTest::RunTest(const FString& Parameters)
     auto* Book=NewObject<UTownFurnitureBookComponent>();
     int32 Changes=0;
     Book->OnChanged.AddLambda([&]{ ++Changes; });
-    TestTrue(TEXT("No free discoveries"),Book->Count()==0 && !Book->Discover(Apple) && !Book->Discover(NAME_None));
+    TestTrue(TEXT("No free discoveries"),Book->Count()==0 && !Book->Discover(Rod) && !Book->Discover(NAME_None));
     TestTrue(TEXT("A repeat does not add a second page"),Book->Discover(Citrus) && !Book->Discover(Citrus) &&
         Book->Discover(Chair) && Book->Count()==2 && Book->Count(ETownFurnitureGroup::Garden)==1 && Changes==2);
     const TArray<FName> Expected{Chair,Citrus},Duplicate{Chair,Chair},Wrong{Rod},Missing{FName(TEXT("Furniture.Invalid"))};
