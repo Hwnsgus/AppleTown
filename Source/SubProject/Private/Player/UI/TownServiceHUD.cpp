@@ -102,24 +102,36 @@ void ATownHUD::DrawService(ATownController* PC,ATownCharacterBase* User)
                 UI.Button(FName(TEXT("SvcPart"),I+1),FString::Printf(TEXT("%s   %d / %d"),*UTownMuseumSubsystem::SectionName(Sections[I]).ToString(),Given,All),
                     L0+34+I*215,Y+78,205,40,Visit->Section()==Sections[I] ? Teal : Given==All ? Honey : Pale);
             }
-            // Four in a row. Later finds make the cards smaller instead of leaving the panel.
             const auto Shown=UTownMuseumSubsystem::Wanted(Visit->Section());
-            const int32 Rows=FMath::Max(2,FMath::DivideAndRoundUp(Shown.Num(),4));
+            // A long section gets small cards with the picture beside the name.
+            const bool bSmall=Shown.Num()>8;
+            const int32 Columns=Shown.Num()>16 ? 5 : 4;
+            const int32 Rows=FMath::Max(2,FMath::DivideAndRoundUp(Shown.Num(),Columns));
+            const float Each=860.f/Columns,Wide=Each-10;
             const float RowH=308.f/Rows;
             for (int32 Pos=0;Pos<Shown.Num();++Pos)
             {
                 const FName Item=Shown[Pos];
-                const float L=L0+34+(Pos%4)*215,T=Y+132+(Pos/4)*RowH,High=RowH-10;
+                const float L=L0+34+(Pos%Columns)*Each,T=Y+132+(Pos/Columns)*RowH,High=RowH-10;
                 const bool bGiven=Museum->Has(Item);
                 const int32 Count=User->Inventory->Count(Item);
-                const bool bReady=!bGiven && Count>0,bHover=bReady && UI.Hover(L,T,205,High);
-                UI.Box(L,T,205,High,26,bHover ? Honey : bReady ? Teal : bGiven ? Mint : Mist);
-                if (bReady) UI.Box(L+4,T+4,197,High-8,23,Cream);
+                const bool bReady=!bGiven && Count>0,bHover=bReady && UI.Hover(L,T,Wide,High);
+                UI.Box(L,T,Wide,High,bSmall ? 20 : 26,bHover ? Honey : bReady ? Teal : bGiven ? Mint : Mist);
+                if (bReady) UI.Box(L+4,T+4,Wide-8,High-8,bSmall ? 17 : 23,Cream);
+                if (!bGiven) UI.Hit(FName(TEXT("SvcGive"),Wanted.Find(Item)+1),L,T,Wide,High);
+                if (bSmall)
+                {
+                    const float TX=L+56+(Wide-62)*.5f;
+                    UI.Icon(Icons.FindRef(Item),L+32,T+High*.5f,50);
+                    UI.Text(TownItems::Find(Item)->Name.ToString(),TX,T+High*.35f,17,Ink,Wide-66);
+                    UI.Text(bGiven ? FString(TEXT("전시 중")) : bReady ? FString::Printf(TEXT("기증하기  %d"),Count) : FString(TEXT("아직 못 찾았어요")),
+                        TX,T+High*.7f,14,Teal,Wide-66);
+                    continue;
+                }
                 UI.Icon(Icons.FindRef(Item),L+102,T+High*.35f,High*.56f);
                 UI.Text(TownItems::Find(Item)->Name.ToString(),L+102,T+High*.7f,20,Ink,186);
                 UI.Text(bGiven ? FString(TEXT("전시 중")) : bReady ? FString::Printf(TEXT("눌러서 기증하기   보유 %d"),Count) :
                     FString(TEXT("아직 못 찾았어요")),L+102,T+High*.86f,15,Teal,186);
-                if (!bGiven) UI.Hit(FName(TEXT("SvcGive"),Wanted.Find(Item)+1),L,T,205,High);
             }
             UI.Text(FString::Printf(TEXT("전시 %d / %d      한 종류에 하나씩, 기증한 물건은 전시실에 남아요."),Museum->Count(),Wanted.Num()),L0+320,Y+460,18,Teal,540);
         }

@@ -148,7 +148,13 @@ TConstArrayView<FTownRecipe> TownRecipes::All()
         Make(TownItems::CuratorDesk,1, TEXT("PBPBPSCBS")),
         Make(TownItems::RockCase,1, TEXT("PBPBPSFBS")),
         Make(TownItems::ReadingSeat,1, TEXT("PBPBPSHBS")),
-        Make(TownItems::SpecimenRack,1, TEXT("PBPBPSSBS"))};
+        Make(TownItems::SpecimenRack,1, TEXT("PBPBPSSBS")),
+        Make(TownItems::BonesSpino,1, TEXT("SHSBPSHBP")),
+        Make(TownItems::BonesAnkylo,1, TEXT("SHSBPSSBP")),
+        Make(TownItems::BonesPara,1, TEXT("SHSBPSHBC")),
+        Make(TownItems::BonesPachy,1, TEXT("SHSBPSSBC")),
+        Make(TownItems::BonesPtera,1, TEXT("SHSBPSCBC")),
+        Make(TownItems::BonesPlesio,1, TEXT("SHSBPSFBC"))};
     return MakeArrayView(Recipes);
 }
 

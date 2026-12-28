@@ -30,6 +30,11 @@
 
 using namespace TownUI;
 
+UTexture2D* ATownHUD::BagIcon(FName Item) const
+{
+    return Icons.FindRef(TownItems::IsFossil(Item) ? FName(TEXT("Fossil")) : Item);
+}
+
 void ATownHUD::BeginPlay()
 {
     Super::BeginPlay();
@@ -41,6 +46,7 @@ void ATownHUD::BeginPlay()
         Icons.Add(Id,LoadObject<UTexture2D>(nullptr,*Asset));
     };
     for (const auto& Spec : TownItems::Catalog()) AddIcon(Spec.Id,Spec.Art);
+    AddIcon(TEXT("Fossil"),TEXT("Fossil"));
     for (const auto& Drink : TownCafe::Menu()) AddIcon(TownCafe::Art(Drink.Mix),TownCafe::Art(Drink.Mix));
     for (const auto& Trade : TownTrades::All())
         for (const auto& Good : Trade.Goods) if (!Icons.Contains(Good.Icon)) AddIcon(Good.Icon,Good.Icon);
@@ -100,7 +106,7 @@ void ATownHUD::DrawBag(ATownController* PC, UTownInventoryComponent* Bag)
         if (bHover || bSelected) UI.Box(L+4,T+4,74,74,21,bSelected ? Mint : Cream);
         UI.Hit(FName(TEXT("Slot"),i+1),L,T,82,82);
         if (Slot.IsEmpty()) continue;
-        UI.Icon(Icons.FindRef(Slot.Item),L+41,T+39,65);
+        UI.Icon(BagIcon(Slot.Item),L+41,T+39,65);
         if (Slot.Item==TownItems::Rod)
         {
             if (PC->HasRod())
@@ -126,7 +132,7 @@ void ATownHUD::DrawBag(ATownController* PC, UTownInventoryComponent* Bag)
     }
     const bool bTool=Selected.Item==TownItems::Rod;
     UI.Box(X+589,Y+113,128,128,64,Cream);
-    UI.Icon(Icons.FindRef(Selected.Item),X+653,Y+177,112);
+    UI.Icon(BagIcon(Selected.Item),X+653,Y+177,112);
     UI.Text(Spec->Name.ToString(),X+653,Y+267,29,Ink);
     UI.Text(Spec->Description.ToString(),X+653,Y+305,18,Ink,278);
     UI.Text(FString::Printf(TEXT("보유 수량  %d"),Bag->Count(Selected.Item)),X+653,Y+338,19,Teal);
@@ -238,7 +244,7 @@ void ATownHUD::DrawMessage(ATownController* PC)
     {
         const float Width=Message.ToString().Len()>13 ? 456 : 240;
         UI.Box(W*.5f-Width*.5f,34,Width,63,31,Cream);
-        auto* Icon=Icons.FindRef(Feedback->Icon()).Get();
+        auto* Icon=BagIcon(Feedback->Icon());
         if (Icon) UI.Icon(Icon,W*.5f-Width*.5f+42,65,52);
         UI.Text(Message.ToString(),W*.5f+(Icon?24:0),65,24,Ink,Width-(Icon?90:34));
     }

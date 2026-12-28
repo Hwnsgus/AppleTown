@@ -59,7 +59,7 @@ void ATownFishingLine::Reel(FName Fish)
         *Spec->Art.ToString(),*Spec->Art.ToString());
     CatchMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));
     CatchMesh->SetWorldLocation(Start);
-    CatchMesh->SetWorldScale3D(FVector(1.6));
+    CatchMesh->SetWorldScale3D(FVector(1.3));
     CatchMesh->SetVisibility(true);
 }
 
@@ -84,7 +84,7 @@ void ATownFishingLine::Tick(float Seconds)
         FVector Pos = FMath::Lerp(Start,Angler->GetActorLocation()+FVector(0,0,8),T);
         Pos.Z += 490.f*Age*(Time-Age);
         CatchMesh->SetWorldLocationAndRotation(Pos,FRotator(0,180,42*FMath::Sin(T*10)));
-        CatchMesh->SetWorldScale3D(FVector(1.6f*FMath::Clamp((1-T)*6,0.f,1.f)));
+        CatchMesh->SetWorldScale3D(FVector(1.3f*FMath::Clamp((1-T)*6,0.f,1.f)));
         return;
     }
     FVector Bob = Surface;

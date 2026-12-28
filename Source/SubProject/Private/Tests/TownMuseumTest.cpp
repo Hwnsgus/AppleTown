@@ -42,10 +42,17 @@ bool FTownMuseumRulesTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Every section has a name"),M::SectionName(Section).IsEmpty());
     }
     TestEqual(TEXT("Each find belongs to one section"),Sum,M::Wanted().Num());
-    TestTrue(TEXT("Section sizes"),M::Wanted(TEXT("Fruit")).Num()==6 && M::Wanted(TEXT("Fish")).Num()==3 &&
-        M::Wanted(TEXT("Fossil")).Num()==8 && M::Wanted(TEXT("Material")).Num()==4);
+    TestTrue(TEXT("Section sizes"),M::Wanted(TEXT("Fruit")).Num()==6 && M::Wanted(TEXT("Fish")).Num()==20 &&
+        M::Wanted(TEXT("Fossil")).Num()==16 && M::Wanted(TEXT("Material")).Num()==4);
     TestTrue(TEXT("Furniture is not a find"),M::SectionOf(TownItems::PlushKoi)==TEXT("Furniture") && !M::Wanted().Contains(TownItems::PlushKoi));
-    for (const FName Item : M::Wanted(TEXT("Fossil")))
+    // Every fish can be caught, each in its own water only.
+    TSet<FName> Pond,Sea;
+    for (uint32 Roll=0;Roll<400;++Roll) { Pond.Add(TownItems::Bite(false,Roll)); Sea.Add(TownItems::Bite(true,Roll)); }
+    TestTrue(TEXT("Fourteen in the pond, six in the sea"),Pond.Num()==14 && Sea.Num()==6 && Pond.Intersect(Sea).IsEmpty() && !Pond.Contains(NAME_None));
+    for (const FName Item : M::Wanted(TEXT("Fish"))) TestTrue(Item.ToString()+TEXT(" bites"),Pond.Contains(Item)!=Sea.Contains(Item));
+    TArray<FName> Finds=M::Wanted(TEXT("Fossil"));
+    Finds.Append(M::Wanted(TEXT("Fish")));
+    for (const FName Item : Finds)
     {
         const FString Art=TownItems::Find(Item)->Art.ToString();
         TestTrue(Art+TEXT(" can lie on the ground"),TownItems::IsPickup(Item));
@@ -69,7 +76,7 @@ struct FVisit
 struct FWing { FName Address,Section,Toy; };
 const FWing Wings[]={{TEXT("MuseumFruit"),TEXT("Fruit"),TownItems::PlushApple},{TEXT("MuseumFish"),TEXT("Fish"),TownItems::PlushWhale},
     {TEXT("MuseumFossil"),TEXT("Fossil"),TownItems::HornSkull}};
-FTownFurnishing Spot(FName Toy) { return {Toy,{3,15},1}; }
+FTownFurnishing Spot(FName Toy) { return {Toy,{5,15},1}; }
 }
 
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownMuseumRoute,FAutomationTestBase*,Test,TSharedPtr<TownMuseumTest::FVisit>,Visit);
@@ -179,7 +186,7 @@ bool FTownMuseumRoute::Update()
             }
             Test->TestTrue(It->GetName()+TEXT(" can be looked at"),bReach);
         }
-        Test->TestEqual(TEXT("Twelve stands"),Stands,12);
+        Test->TestEqual(TEXT("Enough stands"),Stands,Wing.Section==TEXT("Fruit") ? 12 : 20);
         Test->TestEqual(TEXT("Everything of the section has a place"),Shown.Num(),UTownMuseumSubsystem::Wanted(Wing.Section).Num());
         Test->TestTrue(TEXT("Room to decorate"),[&]
         {
@@ -244,7 +251,7 @@ bool FTownMuseumRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==8)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==16)) return true;
         Museum->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Museum->IsComplete(TEXT("Fossil")) && Layout->Snapshot().Rooms.Num()==3);
         // Reuse the verified floor positions with the new placeable models.
@@ -262,6 +269,8 @@ bool FTownMuseumRoute::Update()
         auto* Old=Saves->Capture(Player);
         Old->Layout.Rooms.Reset();
         Old->Layout.Rooms.Add(Hall,{FIntPoint(10,6),{{TownItems::Lamp,{3,5},0}}});
+        // A lamp where a stand was added later.
+        Old->Layout.Rooms.Add(Wings[1].Address,{FIntPoint(24,24),{{TownItems::Lamp,{4,21},0}}});
         Old->Museum={TownItems::Apple,TownItems::Koi,TownItems::Shell};
         Test->TestTrue(TEXT("Old donations and hall furniture stay"),Saves->Restore(Player,Old) && Museum->Count()==3 && Museum->Has(TownItems::Koi) &&
             Layout->At({3,5}).Item==TownItems::Lamp);
@@ -271,6 +280,8 @@ bool FTownMuseumRoute::Update()
     case 5:
     {
         if (!Arrived(Wings[1].Address)) return false;
+        const auto Moved=Layout->Pieces(true);
+        Test->TestTrue(TEXT("Furniture under a new stand steps aside"),Moved.Num()==1 && Moved[0].Item==TownItems::Lamp && Moved[0].Cell!=FIntPoint(4,21));
         for (TActorIterator<ATownExhibit> It(World);It;++It)
             if (It->Item==TownItems::Koi) Test->TestTrue(TEXT("The old donation swims here"),It->Model->IsVisible());
         if (!Test->TestTrue(TEXT("Hall"),UseDoor(Find(Hall,true)))) return true;

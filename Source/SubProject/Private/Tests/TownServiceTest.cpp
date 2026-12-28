@@ -43,7 +43,7 @@ bool FTownServiceRulesTest::RunTest(const FString& Parameters)
         !Loan->Reduce(UTownLoanComponent::Principal+1) && Loan->Reduce(100) && Loan->Owed()==UTownLoanComponent::Principal-100);
     TestTrue(TEXT("Never below zero"),!Loan->Restore(-1) && !Loan->Restore(UTownLoanComponent::Principal+1) && Loan->Restore(0) && !Loan->Reduce(1));
     const auto Wanted=UTownMuseumSubsystem::Wanted();
-    TestTrue(TEXT("Everything found in nature"),Wanted.Num()==21 && Wanted.Contains(TownItems::Shell) && !Wanted.Contains(TownItems::Plank) &&
+    TestTrue(TEXT("Everything found in nature"),Wanted.Num()==46 && Wanted.Contains(TownItems::Shell) && !Wanted.Contains(TownItems::Plank) &&
         !Wanted.Contains(TownItems::Rod) && !Wanted.Contains(TownItems::Chair));
     TestTrue(TEXT("Broken collections refused"),UTownMuseumSubsystem::IsValidSnapshot(Wanted) &&
         !UTownMuseumSubsystem::IsValidSnapshot({TownItems::Apple,TownItems::Apple}) && !UTownMuseumSubsystem::IsValidSnapshot({TownItems::Cloth}));
@@ -240,8 +240,9 @@ bool FTownServiceRoute::Update()
             int32 Stands=0,Shown=0;
             for (const FName Item : UTownMuseumSubsystem::Wanted())
             {
-                // Fossils and the fruit that came after the hall was built only stand in the wings.
-                if (UTownMuseumSubsystem::SectionOf(Item)==TEXT("Fossil") || (TownItems::IsFruit(Item) && Item!=TownItems::Apple)) continue;
+                // Fossils, and the fruit and fish that came after the hall was built only stand in the wings.
+                if (UTownMuseumSubsystem::SectionOf(Item)==TEXT("Fossil") || (TownItems::IsFruit(Item) && Item!=TownItems::Apple) ||
+                    (TownItems::Find(Item)->Bites && Item!=TownItems::Minnow && Item!=TownItems::Carp && Item!=TownItems::Koi)) continue;
                 int32 Found=0;
                 for (TActorIterator<ATownExhibit> It(World);It;++It) Found+=It->Item==Item;
                 Test->TestEqual(TEXT("One stand each"),Found,1);
@@ -252,7 +253,7 @@ bool FTownServiceRoute::Update()
             Bag->TryAdd(TownItems::Apple,2);
             const int32 Apples=Bag->Count(TownItems::Apple);
             Job(ETownService::Museum);
-            Click(TEXT("SvcGive"),3);
+            Click(TEXT("SvcGive"),UTownMuseumSubsystem::Wanted().Find(TownItems::Koi));
             Click(TEXT("SvcGive"),0);
             Click(TEXT("SvcGive"),0);
             Test->TestTrue(TEXT("One apple, once, and no fish"),Museum->Count()==1 && Museum->Has(TownItems::Apple) && Bag->Count(TownItems::Apple)==Apples-1);

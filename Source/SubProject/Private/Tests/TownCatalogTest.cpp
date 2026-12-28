@@ -69,14 +69,14 @@ bool FTownCatalogAssetsTest::RunTest(const FString& Parameters)
 {
     using namespace TownItems;
     const auto Items=Furniture();
-    TestEqual(TEXT("85 permanent slots"),Items.Num(),85);
+    TestEqual(TEXT("91 permanent slots"),Items.Num(),91);
     TSet<FName> Unique,ArtNames;
     for (int32 I=1;I<int32(ETownFurnitureGroup::Count);++I)
     {
         const auto Section=ETownFurnitureGroup(I);
         TestFalse(TEXT("Section name"),GroupName(Section).IsEmpty());
         const auto List=Furniture(Section);
-        TestEqual(TEXT("Entries per section"),List.Num(),Section==ETownFurnitureGroup::Exhibit ? 37 : 6);
+        TestEqual(TEXT("Entries per section"),List.Num(),Section==ETownFurnitureGroup::Exhibit ? 43 : 6);
         int32 Prev=INDEX_NONE;
         for (FName Id : List)
         {

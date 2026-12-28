@@ -20,6 +20,8 @@ private:
     TMap<FName,TObjectPtr<class UTexture2D>> Icons;
     void DrawBag(ATownController* PC, class UTownInventoryComponent* Bag);
     void DrawCatalog(ATownController* PC, class ATownCharacterBase* User);
+    // What a carried item looks like. Fossils share one picture; the book and the museum tell them apart.
+    class UTexture2D* BagIcon(FName Item) const;
     // Fruit, fish, fossils and materials share the book's frame with the furniture.
     void DrawFinds(ATownController* PC, ATownCharacterBase* User, float X, float Y);
     void DrawPhone(ATownController* PC, ATownCharacterBase* User);
