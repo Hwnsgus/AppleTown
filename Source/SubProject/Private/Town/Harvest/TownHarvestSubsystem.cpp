@@ -74,7 +74,7 @@ FVector UTownHarvestSubsystem::Landing(ATownCharacterBase* User, const FVector& 
     // Fan out from the collector so a trunk, a fence or the shoreline can't trap the item.
     FCollisionQueryParams Query(SCENE_QUERY_STAT(ItemDrop),false,User);
     const FVector Center = User->GetActorLocation();
-    const float Height = Item == TownItems::Apple ? 16.f : 12.f;
+    const float Height = TownItems::IsFruit(Item) ? 16.f : 12.f;
     for (float Scale : {1.f, .62f, 0.f})
     {
         for (float Angle : {0.f, 36.f, -36.f, 72.f, -72.f, 108.f, -108.f, 144.f, -144.f, 180.f})
@@ -100,27 +100,29 @@ bool UTownHarvestSubsystem::Shake(ATownCharacterBase* User, ATownAppleTree* Tree
     auto* Feedback = GetWorld()->GetSubsystem<UTownFeedback>();
     if (User->IsPlayerControlled()) Feedback->Play(TEXT("Leaves"));
     if (!Tree) return true;
+    const auto* Spec = TownItems::Find(Tree->Kind);
+    if (!Spec || !TownItems::IsPickup(Tree->Kind)) return false;
     if (!Tree->IsRipe())
     {
         if (User->IsPlayerControlled() && Tree->Remaining()<Tree->RegrowSeconds-1.5f)
-            Feedback->Notify(LOCTEXT("Growing","사과가 다시 자라고 있어요."),NAME_None,TownItems::Apple);
+            Feedback->Notify(FText::Format(LOCTEXT("Growing","{0}|hpp(이,가) 다시 자라고 있어요."),Spec->Name),NAME_None,Tree->Kind);
         return true;
     }
-    // The middle apple rolls toward the camera so it stays visible in front of the shoes.
+    // The middle fruit rolls toward the camera so it stays visible in front of the shoes.
     TArray<FVector, TInlineAllocator<3>> Reserved;
     TArray<ATownPickup*> Pending;
     for (int32 i=0; i<Tree->Fruit.Num(); ++i)
     {
         const FVector Offset = i==1 ? FVector(-88,0,0) : FVector(-7,(i-1)*95,0);
-        const FVector End = Landing(User,Offset,TownItems::Apple,Reserved);
+        const FVector End = Landing(User,Offset,Tree->Kind,Reserved);
         Reserved.Add(End);
-        auto* Apple = SpawnItem(TownItems::Apple,Tree->Fruit[i]->GetComponentLocation(),End,.07f+i*.085f);
-        if (!Apple)
+        auto* Piece = SpawnItem(Tree->Kind,Tree->Fruit[i]->GetComponentLocation(),End,.07f+i*.085f);
+        if (!Piece)
         {
             for (auto* Spawned : Pending) Spawned->Destroy();
             return false;
         }
-        Pending.Add(Apple);
+        Pending.Add(Piece);
     }
     Tree->SetRemaining(Tree->RegrowSeconds);
     return true;

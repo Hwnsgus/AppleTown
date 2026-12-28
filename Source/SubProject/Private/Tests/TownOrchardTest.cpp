@@ -119,13 +119,20 @@ bool FTownOrchardRoute::Update()
             Test->TestTrue(TEXT("Own empty bag"),N->Inventory!=Bag && !N->Inventory->OccupiedSlots());
         }
         Test->TestEqual(TEXT("Animal, insect and robot residents"),Looks.Num(),5);
-        TSet<FName> Trees;
+        TSet<FName> Trees,Kinds;
         for (auto* T : Actors<ATownAppleTree>(World))
         {
             Test->TestTrue(TEXT("Unique tree identifier"),!T->TreeId.IsNone() && !Trees.Contains(T->TreeId));
             Trees.Add(T->TreeId);
+            Kinds.Add(T->Kind);
+            const auto* Spec=TownItems::Find(T->Kind);
+            Test->TestTrue(T->TreeId.ToString()+TEXT(" wears its own fruit and crown"),Spec && TownItems::IsFruit(T->Kind) && T->Fruit.Num()==3 &&
+                T->Fruit[0]->GetStaticMesh() && T->Fruit[0]->GetStaticMesh()->GetName()==TEXT("SM_")+Spec->Art.ToString() && T->Model->GetStaticMesh() &&
+                T->Model->GetStaticMesh()->GetName()==(T->Kind==TownItems::Apple ? FString(TEXT("SM_OrchardTree")) : TEXT("SM_")+Spec->Art.ToString()+TEXT("Tree")));
             if (T->TreeId==TEXT("Square")) Route->Tree=T;
         }
+        for (const auto& Spec : TownItems::Catalog())
+            if (TownItems::IsFruit(Spec.Id)) Test->TestTrue(Spec.Id.ToString()+TEXT(" grows on the island"),Kinds.Contains(Spec.Id));
         for (auto* Water : Actors<ATownPond>(World)) Route->Pond=Water;
         if (!Route->Tree.IsValid() || !Route->Pond.IsValid()) { Test->AddError(TEXT("Orchard not populated")); return true; }
         for (const TCHAR* Name : {TEXT("Bag"),TEXT("Bite"),TEXT("Cast"),TEXT("Catch"),TEXT("Chat"),TEXT("Equip"),

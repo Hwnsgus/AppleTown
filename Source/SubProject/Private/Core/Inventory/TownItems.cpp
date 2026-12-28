@@ -8,6 +8,11 @@ TConstArrayView<FTownItemSpec> TownItems::Catalog()
     static const FTownItemSpec Items[] = {
         {Rod, 1, LOCTEXT("Rod", "낚싯대"), LOCTEXT("RodHint", "장착하고 물가에서 F를 눌러 보세요."), TEXT("Rod")},
         {Apple, 10, LOCTEXT("Apple", "사과"), LOCTEXT("AppleHint", "햇볕이 닿은 쪽부터 발그레 익었어요."), TEXT("Apple"), {0,0}, 20, true},
+        {Pear, 10, LOCTEXT("Pear", "배"), LOCTEXT("PearHint", "한 입 베어 물면 시원한 물소리가 나요."), TEXT("Pear"), {0,0}, 30, true},
+        {Peach, 10, LOCTEXT("Peach", "복숭아"), LOCTEXT("PeachHint", "보송보송해서 자꾸만 쓰다듬게 돼요."), TEXT("Peach"), {0,0}, 40, true},
+        {Orange, 10, LOCTEXT("Orange", "오렌지"), LOCTEXT("OrangeHint", "껍질을 까기도 전에 향기가 먼저 인사해요."), TEXT("Orange"), {0,0}, 35, true},
+        {Cherry, 10, LOCTEXT("Cherry", "체리"), LOCTEXT("CherryHint", "꼭지 하나에 둘이서 사이좋게 달렸어요."), TEXT("Cherry"), {0,0}, 45, true},
+        {Persimmon, 10, LOCTEXT("Persimmon", "감"), LOCTEXT("PersimmonHint", "가을 햇살을 가득 담아 말랑해졌어요."), TEXT("Persimmon"), {0,0}, 35, true},
         {Minnow, 5, LOCTEXT("Minnow", "피라미"), LOCTEXT("MinnowHint", "은빛 비늘이 물결처럼 반짝여요."), TEXT("Minnow"), {0,0}, 60, true},
         {Carp, 5, LOCTEXT("Carp", "붕어"), LOCTEXT("CarpHint", "수련 잎 그늘을 좋아하는 물고기예요."), TEXT("Carp"), {0,0}, 120, true},
         {Koi, 5, LOCTEXT("Koi", "비단잉어"), LOCTEXT("KoiHint", "물 위에 꽃잎이 떠다니는 줄 알았어요."), TEXT("Koi"), {0,0}, 400, true},
@@ -161,5 +166,10 @@ bool TownItems::IsPickup(FName Item)
 {
     const auto* Spec = Find(Item);
     return Spec && Item != Rod && !Spec->IsFurniture();
+}
+
+bool TownItems::IsFruit(FName Item)
+{
+    return Find(Item) && Item.ToString().StartsWith(TEXT("Fruit."));
 }
 #undef LOCTEXT_NAMESPACE

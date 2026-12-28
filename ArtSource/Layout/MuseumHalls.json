@@ -588,7 +588,8 @@
           "clear": [
             52,
             60
-          ]
+          ],
+          "item": "Pear"
         },
         {
           "order": 2,
@@ -600,7 +601,8 @@
           "clear": [
             52,
             60
-          ]
+          ],
+          "item": "Peach"
         },
         {
           "order": 3,
@@ -625,7 +627,8 @@
           "clear": [
             52,
             60
-          ]
+          ],
+          "item": "Orange"
         },
         {
           "order": 5,
@@ -637,7 +640,8 @@
           "clear": [
             52,
             60
-          ]
+          ],
+          "item": "Cherry"
         },
         {
           "order": 6,
@@ -649,7 +653,8 @@
           "clear": [
             52,
             60
-          ]
+          ],
+          "item": "Persimmon"
         },
         {
           "order": 7,

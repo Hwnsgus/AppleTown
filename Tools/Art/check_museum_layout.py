@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import deque
 R=Path(__file__).resolve().parents[2]/'ArtSource'
 d=json.loads((R/'Layout'/'MuseumHalls.json').read_text(encoding='utf8'))['rooms']
-known={k[3:] for f in ('Items','Market','Museum') for k in json.loads((R/(f+'.json')).read_text())}
+known={k[3:] for f in ('Items','Market','Museum','Fruits') for k in json.loads((R/(f+'.json')).read_text())}
 BODY=36; G=10
 for name,r in d.items():
     hx,hy=[c*50 for c in r['cells'][::-1]]; b=r['blocks']

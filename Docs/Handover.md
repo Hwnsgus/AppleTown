@@ -72,6 +72,8 @@ powershell -ExecutionPolicy Bypass -File Tools\Dev\gallery.ps1 Town.StartupGalle
 
 ## 마지막 확인 결과
 
+- 2026-12-29 나무 과일 5종([모델과 배치](FruitModels.md)): 에디터와 게임 빌드 성공, 자동 테스트 28개 통과, `Town.FruitGallery`로 나무와 과일관 확인. 저장 버전은 9 그대로다.
+
 - 2026-12-28 박물관 확장: `D:\git\AppleTown`에서 에디터와 게임 타깃 빌드 성공, 전체 자동 테스트 28개와 에셋 검사 통과. `Town.MuseumGallery`로 방 세 곳, 통로, 기증, 꾸미기, 도감 화면을 확인했다. 저장 버전은 9 그대로다. 성능 측정, 패키징, 손으로 해 본 느낌은 확인하지 않았다. 아래의 Windows 실행본에는 박물관 확장이 들어 있지 않다.
 - 여러 화면 파일이 같은 이름의 상수를 가지면 묶음 컴파일에서 충돌한다. 함께 쓰는 색과 `Money`는 `Player/UI/TownCanvas.h`에 둔다.
 
@@ -89,4 +91,4 @@ powershell -ExecutionPolicy Bypass -File Tools\Dev\gallery.ps1 Town.StartupGalle
 1. "이런 건 어때?" AI 제안서. 먼저 어떤 AI 서비스를 쓸지, 비용을 누가 낼지, 키를 어디에 둘지 준현에게 묻는다. 게임 안에 키를 넣지 않는다. 결과는 `FTownTrade`와 같은 모양으로 검증한 뒤에만 가게로 만든다.
 2. 옷가게와 동사무소에서 할 일. 준현이 정하면 `ETownService`에 역할을 더한다.
 3. 직원의 농땡이와 작은 사건, 업종별 가게 꾸미기.
-4. 과일관과 물고기관의 빈 전시대를 채울 새 과일과 물고기.
+4. 물고기관의 빈 전시대를 채울 새 물고기와 화석 종류 늘리기.

@@ -42,7 +42,7 @@ bool FTownMuseumRulesTest::RunTest(const FString& Parameters)
         TestFalse(TEXT("Every section has a name"),M::SectionName(Section).IsEmpty());
     }
     TestEqual(TEXT("Each find belongs to one section"),Sum,M::Wanted().Num());
-    TestTrue(TEXT("Section sizes"),M::Wanted(TEXT("Fruit")).Num()==1 && M::Wanted(TEXT("Fish")).Num()==3 &&
+    TestTrue(TEXT("Section sizes"),M::Wanted(TEXT("Fruit")).Num()==6 && M::Wanted(TEXT("Fish")).Num()==3 &&
         M::Wanted(TEXT("Fossil")).Num()==8 && M::Wanted(TEXT("Material")).Num()==4);
     TestTrue(TEXT("Furniture is not a find"),M::SectionOf(TownItems::PlushKoi)==TEXT("Furniture") && !M::Wanted().Contains(TownItems::PlushKoi));
     for (const FName Item : M::Wanted(TEXT("Fossil")))

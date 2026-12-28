@@ -57,6 +57,11 @@ namespace TownItems
 {
     inline const FName Rod(TEXT("Tool.FishingRod"));
     inline const FName Apple(TEXT("Fruit.Apple"));
+    inline const FName Pear(TEXT("Fruit.Pear"));
+    inline const FName Peach(TEXT("Fruit.Peach"));
+    inline const FName Orange(TEXT("Fruit.Orange"));
+    inline const FName Cherry(TEXT("Fruit.Cherry"));
+    inline const FName Persimmon(TEXT("Fruit.Persimmon"));
     inline const FName Carp(TEXT("Fish.Carp"));
     inline const FName Koi(TEXT("Fish.Koi"));
     inline const FName Minnow(TEXT("Fish.Minnow"));
@@ -166,4 +171,6 @@ namespace TownItems
     SUBPROJECT_API TConstArrayView<FName> Furniture(ETownFurnitureGroup Group=ETownFurnitureGroup::All);
     SUBPROJECT_API FText GroupName(ETownFurnitureGroup Group);
     SUBPROJECT_API bool IsPickup(FName Item);
+    // Grows on a tree.
+    SUBPROJECT_API bool IsFruit(FName Item);
 }
