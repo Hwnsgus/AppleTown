@@ -162,7 +162,7 @@ bool UTownDecorationSubsystem::Enter(FName Address,ATownGrid* Grid)
     }
     if (const auto* Saved=Unloaded.Find(Address))
     {
-        if (!Stage(Next,Saved->Furniture)) return false;
+        if (!Settle(Next,Saved->Furniture)) return false;
         Unloaded.Remove(Address);
     }
     Room=MoveTemp(Next);
@@ -619,6 +619,41 @@ bool UTownDecorationSubsystem::Stage(FFloor& Floor,const TArray<FTownFurnishing>
         }
         Clear(Floor);
         return false;
+    }
+    return true;
+}
+
+bool UTownDecorationSubsystem::Settle(FFloor& Floor,const TArray<FTownFurnishing>& Furniture)
+{
+    // A room can gain fixtures after it was decorated. Only the pieces under them move, to the nearest gap.
+    TArray<FTownFurnishing> Kept,Moved;
+    for (const auto& Piece : Furniture)
+        (CheckSpace(Floor,Piece.Cell,Piece.Size(),true,true)==ETownEditResult::Terrain ? Moved : Kept).Add(Piece);
+    if (!Stage(Floor,Kept)) return false;
+    const auto* Fixture=Fixtures.Find(Floor.Address);
+    for (const auto& Piece : Moved)
+    {
+        FTownFurnishing Best;
+        int32 Near=MAX_int32;
+        for (int32 Y=0;Y<Floor.RoomBounds.Y;++Y)
+            for (int32 X=0;X<Floor.RoomBounds.X;++X)
+            {
+                auto Next=Piece;
+                Next.Cell={X,Y};
+                const int32 Away=(Next.Cell-Piece.Cell).SizeSquared();
+                if (Away>=Near) continue;
+                bool bFree=true;
+                TownLayout::Visit(Next,[&](FIntPoint Cell){ bFree&=!Floor.Doorways.Contains(Cell) && !(Fixture && Fixture->Contains(Cell)); });
+                if (!bFree || CheckPiece(Floor,Next,false,true)!=ETownEditResult::Ok) continue;
+                Best=Next;
+                Near=Away;
+            }
+        if (Near==MAX_int32)
+        {
+            Clear(Floor);
+            return false;
+        }
+        if (!Stage(Floor,{Best})) return false;
     }
     return true;
 }

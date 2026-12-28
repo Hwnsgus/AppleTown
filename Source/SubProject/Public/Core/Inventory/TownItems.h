@@ -49,6 +49,10 @@ struct SUBPROJECT_API FTownItemSpec
     // Found out in nature, so the museum would like one.
     bool bCollectible = false;
     ETownFurnitureGroup Group = ETownFurnitureGroup::All;
+    // How often this fish bites compared with the others in the same water. Zero is not a fish.
+    int32 Bites = 0;
+    // Lives along the beach instead of in the pond.
+    bool bSea = false;
     bool IsFurniture() const { return Footprint.GetMin()>0; }
     int32 SalePrice() const { return Price/2; }
 };
@@ -65,6 +69,23 @@ namespace TownItems
     inline const FName Carp(TEXT("Fish.Carp"));
     inline const FName Koi(TEXT("Fish.Koi"));
     inline const FName Minnow(TEXT("Fish.Minnow"));
+    inline const FName Trout(TEXT("Fish.Trout"));
+    inline const FName Salmon(TEXT("Fish.Salmon"));
+    inline const FName Bass(TEXT("Fish.Bass"));
+    inline const FName Mandarin(TEXT("Fish.Mandarin"));
+    inline const FName Pike(TEXT("Fish.Pike"));
+    inline const FName Bluegill(TEXT("Fish.Bluegill"));
+    inline const FName Goldfish(TEXT("Fish.Goldfish"));
+    inline const FName Guppy(TEXT("Fish.Guppy"));
+    inline const FName Loach(TEXT("Fish.Loach"));
+    inline const FName Catfish(TEXT("Fish.Catfish"));
+    inline const FName Eel(TEXT("Fish.Eel"));
+    inline const FName Clown(TEXT("Fish.Clown"));
+    inline const FName Angel(TEXT("Fish.Angel"));
+    inline const FName Tang(TEXT("Fish.Tang"));
+    inline const FName Puffer(TEXT("Fish.Puffer"));
+    inline const FName Bream(TEXT("Fish.Bream"));
+    inline const FName Flounder(TEXT("Fish.Flounder"));
     inline const FName Fence(TEXT("Furniture.Picket"));
     inline const FName Chair(TEXT("Furniture.Chair"));
     inline const FName Lamp(TEXT("Furniture.Lamp"));
@@ -127,6 +148,14 @@ namespace TownItems
     inline const FName FossilFootprint(TEXT("Fossil.Footprint"));
     inline const FName FossilEgg(TEXT("Fossil.Egg"));
     inline const FName FossilAmber(TEXT("Fossil.Amber"));
+    inline const FName FossilSkullRex(TEXT("Fossil.SkullRex"));
+    inline const FName FossilSkullBaryonyx(TEXT("Fossil.SkullBaryonyx"));
+    inline const FName FossilSkullRaptor(TEXT("Fossil.SkullRaptor"));
+    inline const FName FossilSkullTricera(TEXT("Fossil.SkullTricera"));
+    inline const FName FossilSkullPachy(TEXT("Fossil.SkullPachy"));
+    inline const FName FossilSkullPara(TEXT("Fossil.SkullPara"));
+    inline const FName FossilSkullAnkylo(TEXT("Fossil.SkullAnkylo"));
+    inline const FName FossilSkullBrachio(TEXT("Fossil.SkullBrachio"));
     inline const FName PlushApple(TEXT("Furniture.PlushApple"));
     inline const FName AppleBasket(TEXT("Furniture.AppleBasket"));
     inline const FName AppleCart(TEXT("Furniture.AppleCart"));
@@ -164,6 +193,12 @@ namespace TownItems
     inline const FName RockCase(TEXT("Furniture.RockCase"));
     inline const FName ReadingSeat(TEXT("Furniture.ReadingSeat"));
     inline const FName SpecimenRack(TEXT("Furniture.SpecimenRack"));
+    inline const FName BonesSpino(TEXT("Furniture.BonesSpino"));
+    inline const FName BonesAnkylo(TEXT("Furniture.BonesAnkylo"));
+    inline const FName BonesPara(TEXT("Furniture.BonesPara"));
+    inline const FName BonesPachy(TEXT("Furniture.BonesPachy"));
+    inline const FName BonesPtera(TEXT("Furniture.BonesPtera"));
+    inline const FName BonesPlesio(TEXT("Furniture.BonesPlesio"));
 
     SUBPROJECT_API TConstArrayView<FTownItemSpec> Catalog();
     SUBPROJECT_API const FTownItemSpec* Find(FName Item);
@@ -173,4 +208,8 @@ namespace TownItems
     SUBPROJECT_API bool IsPickup(FName Item);
     // Grows on a tree.
     SUBPROJECT_API bool IsFruit(FName Item);
+    // Every fossil looks like the same lump until the museum has cleaned it.
+    SUBPROJECT_API bool IsFossil(FName Item);
+    // The fish for a random number. The same number always gives the same fish.
+    SUBPROJECT_API FName Bite(bool bSea,uint32 Roll);
 }

@@ -102,60 +102,78 @@ void Stage(UWorld* World,int32 Step)
         Later(1.5f); break;
     }
     case 1: Snap(TEXT("Lawn")); break;
-    case 2: Door(Hall,false,0); Press(); Later(2.f); break;
-    case 3:
+    case 2: World->GetSubsystem<UTownInteractionSubsystem>()->ToggleRod(User); Stand(FVector(3558,30,0),0); Later(1.4f); break;
+    case 3: Press(); Press(); Later(1.1f); break;
+    case 4: Snap(TEXT("SeaFishing")); break;
+    case 5:
+        World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User);
+        World->GetSubsystem<UTownInteractionSubsystem>()->ToggleRod(User); Later(.3f); break;
+    case 6: Door(Hall,false,0); Press(); Later(2.f); break;
+    case 7:
         if (!At(Hall)) { Later(.3f,true); return; }
         for (const FName Item : {Apple,Carp,Koi,Shell,FossilAmmonite,FossilTooth,FossilEgg}) User->Inventory->TryAdd(Item);
         Local(-150,0); Later(1.2f); break;
-    case 4: Snap(TEXT("Hall")); break;
-    case 5: for (TActorIterator<ATownServiceNPC> It(World);It;++It) if (It->Profile && It->Profile->Id==TEXT("Beodeul")) Stand(It->GetActorLocation()+It->GetActorForwardVector()*165+It->GetActorRightVector()*72,0);
+    case 8: Snap(TEXT("Hall")); break;
+    case 9: for (TActorIterator<ATownServiceNPC> It(World);It;++It) if (It->Profile && It->Profile->Id==TEXT("Beodeul")) Stand(It->GetActorLocation()+It->GetActorForwardVector()*165+It->GetActorRightVector()*72,0);
         Press(); Later(.6f); break;
-    case 6: Click(TEXT("SvcJob"),int32(ETownService::Museum)); Click(TEXT("SvcPart"),2); Click(TEXT("SvcGive"),UTownMuseumSubsystem::Wanted().Find(FossilEgg)); Later(2.8f); break;
-    case 7: Snap(TEXT("Donate")); break;
-    case 8: PC->LeaveVisit(); Museum->Restore(UTownMuseumSubsystem::Wanted()); Door(Fruits,true,0); Later(.8f); break;
-    case 9: Snap(TEXT("PassageFruit")); break;
-    case 10: Door(Fruits,true,0); Press(); Later(2.f); break;
-    case 11: if (!At(Fruits)) { Later(.3f,true); return; } Snap(TEXT("FruitArrive")); break;
-    case 12:
+    case 10: Click(TEXT("SvcJob"),int32(ETownService::Museum)); Click(TEXT("SvcPart"),2); Click(TEXT("SvcGive"),UTownMuseumSubsystem::Wanted().Find(FossilEgg)); Later(2.8f); break;
+    case 11: Snap(TEXT("Donate")); break;
+    case 12: Click(TEXT("SvcPart"),1); Later(.3f); break;
+    case 13: Snap(TEXT("DonateFish")); break;
+    case 14: PC->LeaveVisit(); Museum->Restore(UTownMuseumSubsystem::Wanted()); Door(Fruits,true,0); Later(.8f); break;
+    case 15: Snap(TEXT("PassageFruit")); break;
+    case 16: Door(Fruits,true,0); Press(); Later(2.f); break;
+    case 17: if (!At(Fruits)) { Later(.3f,true); return; } Snap(TEXT("FruitArrive")); break;
+    case 18:
         Put(PlushApple,{9,16}); Put(AppleBasket,{10,16}); Put(AppleCart,{14,16}); Put(Bench,{11,18},2); Put(Planter,{8,16}); Put(PlushApple,{13,16});
         Local(-560,130); Later(1.6f); break;
-    case 13: Snap(TEXT("FruitRoom")); break;
-    case 14: Local(850,-800); Later(1.6f); break;
-    case 15: Snap(TEXT("FruitCorner")); break;
-    case 16: Door(Hall,true,0); Press(); Later(2.f); break;
-    case 17: if (!At(Hall)) { Later(.3f,true); return; } Door(Fishes,true,0); Press(); Later(2.f); break;
-    case 18: if (!At(Fishes)) { Later(.3f,true); return; } Snap(TEXT("FishArrive")); break;
-    case 19:
+    case 19: Snap(TEXT("FruitRoom")); break;
+    case 20: Local(850,-800); Later(1.6f); break;
+    case 21: Snap(TEXT("FruitCorner")); break;
+    case 22: Door(Hall,true,0); Press(); Later(2.f); break;
+    case 23: if (!At(Hall)) { Later(.3f,true); return; } Door(Fishes,true,0); Press(); Later(2.f); break;
+    case 24: if (!At(Fishes)) { Later(.3f,true); return; } Snap(TEXT("FishArrive")); break;
+    case 25:
         Put(PlushKoi,{9,16}); Put(PlushWhale,{10,16}); Put(FishBowl,{14,16}); Put(PlushKoi,{13,16},1); Put(ShellSeat,{8,17},0);
         Local(-560,130); Later(1.6f); break;
-    case 20: Snap(TEXT("FishRoom")); break;
-    case 21: for (TActorIterator<ATownExhibit> It(World);It;++It) if (It->Item==Koi && FMath::Abs(It->GetActorLocation().Y-Rooms->CurrentGrid()->GetActorLocation().Y)<1200) Stand(It->GetActorLocation()-FVector(110,0,0),0); Press(); Later(1.6f); break;
-    case 22: Snap(TEXT("FishLook")); break;
-    case 23: World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User); Door(Hall,true,0); Later(.3f); break;
-    case 24: Press(); Later(2.f); break;
-    case 25: if (!At(Hall)) { Later(.3f,true); return; } Door(Fossils,true,0); Later(.8f); break;
-    case 26: Snap(TEXT("PassageFossil")); break;
-    case 27: Door(Fossils,true,0); Press(); Later(2.f); break;
-    case 28: if (!At(Fossils)) { Later(.3f,true); return; } Snap(TEXT("FossilArrive")); break;
-    case 29:
+    case 26: Snap(TEXT("FishRoom")); break;
+    case 27: for (TActorIterator<ATownExhibit> It(World);It;++It) if (It->Item==Koi && FMath::Abs(It->GetActorLocation().Y-Rooms->CurrentGrid()->GetActorLocation().Y)<1200) Stand(It->GetActorLocation()-FVector(110,0,0),0); Press(); Later(1.6f); break;
+    case 28: Snap(TEXT("FishLook")); break;
+    case 29: World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User); Door(Hall,true,0); Later(.3f); break;
+    case 30: Press(); Later(2.f); break;
+    case 31: if (!At(Hall)) { Later(.3f,true); return; } Door(Fossils,true,0); Later(.8f); break;
+    case 32: Snap(TEXT("PassageFossil")); break;
+    case 33: Door(Fossils,true,0); Press(); Later(2.f); break;
+    case 34: if (!At(Fossils)) { Later(.3f,true); return; } Snap(TEXT("FossilArrive")); break;
+    case 35:
         Put(PlushRex,{9,17}); Put(PlushLongneck,{13,17}); Put(HornSkull,{6,16}); Put(PlushRex,{10,17},1);
         Local(-700,60); Later(1.6f); break;
-    case 30: Snap(TEXT("FossilRoom")); break;
-    case 31: Local(800,700); Later(1.6f); break;
-    case 32: Snap(TEXT("FossilCorner")); break;
-    case 33: Local(-300,60,0); Later(1.2f); break;
-    case 34: Press(); Later(1.f); break;
-    case 35: Snap(TEXT("FossilRead")); break;
-    case 36: World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User); Local(330,-330); Later(1.6f,false); break;
-    case 37: Snap(TEXT("FossilGiant")); break;
-    case 38: Local(-700,60); User->Inventory->TryAdd(PlushLongneck); Later(1.2f); break;
-    case 39: PC->Decorator()->Begin(PC,User->Inventory->FindSlot(PlushLongneck)); Later(1.f); break;
-    case 40: Snap(TEXT("Decorate")); break;
-    case 41:
+    case 36: Snap(TEXT("FossilRoom")); break;
+    case 37: Local(800,700); Later(1.6f); break;
+    case 38: Snap(TEXT("FossilCorner")); break;
+    case 39: Local(-300,60,0); Later(1.2f); break;
+    case 40: Press(); Later(1.f); break;
+    case 41: Snap(TEXT("FossilRead")); break;
+    case 42: World->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User); Local(330,-330); Later(1.6f,false); break;
+    case 43: Snap(TEXT("FossilGiant")); break;
+    case 44: Local(-700,60); User->Inventory->TryAdd(PlushLongneck); Later(1.2f); break;
+    case 45: PC->Decorator()->Begin(PC,User->Inventory->FindSlot(PlushLongneck)); Later(1.f); break;
+    case 46: Snap(TEXT("Decorate")); break;
+    case 47:
         PC->Decorator()->Finish();
         for (const FName Item : Furniture(ETownFurnitureGroup::Exhibit)) User->Inventory->TryAdd(Item);
         PC->ToggleCatalog(); Click(TEXT("CatalogGroup"),int32(ETownFurnitureGroup::Exhibit)); Later(.8f); break;
-    case 42: Snap(TEXT("Catalog")); break;
+    case 48: Snap(TEXT("Catalog")); break;
+    case 49: PC->ClickBag(FName(TEXT("CatalogChapter"),3)); Later(.4f); break;
+    case 50: Snap(TEXT("BookFish")); break;
+    case 51: PC->ClickBag(FName(TEXT("CatalogChapter"),4)); Later(.4f); break;
+    case 52: Snap(TEXT("BookFossils")); break;
+    case 53:
+        PC->ToggleCatalog();
+        for (int32 I=User->Inventory->Capacity-1;I>0;--I) while (!User->Inventory->GetSlot(I).IsEmpty() && User->Inventory->GetSlot(I).Item!=Rod) User->Inventory->RemoveAt(I);
+        for (const FName Item : {FossilEgg,FossilSkullRex,FossilSkullPara,FossilAmber,Trout,Clown,Tang,Flounder,Eel,Puffer}) User->Inventory->TryAdd(Item,2);
+        PC->ToggleBag(); Later(.4f); break;
+    case 54: Snap(TEXT("BagFinds")); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("MuseumGallery finished"));
         FPlatformMisc::RequestExit(false);

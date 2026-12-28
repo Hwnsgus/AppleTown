@@ -60,8 +60,11 @@ void ATownExhibit::Show(bool bOpen)
     if (!Mesh) return;
     if (!Display)
     {
-        const auto Bounds=Mesh->GetBounds();
-        const float Scale=HalfSize/FMath::Max(1.f,float(Bounds.BoxExtent.GetMax()));
+        // Seen from above, an upright fish would only show its back.
+        const FRotator Lean(Item.ToString().StartsWith(TEXT("Fish.")) ? 45 : 0,0,0);
+        const float Scale=HalfSize/FMath::Max(1.f,float(Mesh->GetBounds().BoxExtent.GetMax()));
+        const auto Bounds=Mesh->GetBounds().TransformBy(FTransform(Lean));
+        Model->SetRelativeRotation(Lean);
         Model->SetRelativeScale3D(FVector(Scale));
         Model->SetRelativeLocation(FVector(0,0,-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale));
     }

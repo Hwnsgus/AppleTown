@@ -217,7 +217,7 @@ def stand(b,room,i,x,y,c,theme):
     LAY[room]['blocks'].append(dict(name='Stand%02d'%i,x=x,y=y,width=92,depth=92,height=top))
     LAY[room]['stands'].append(dict(order=i,x=x,y=y,z=top,clear=[60,52],**({'item':ITEMS[theme][i]} if i in ITEMS[theme] else {})))
 LAY=HALLS
-ITEMS=dict(Fruit={1:'Pear',2:'Peach',3:'Apple',4:'Orange',5:'Cherry',6:'Persimmon'},Fish={3:'Minnow',4:'Carp',2:'Koi'},Fossil=dict(zip((3,4,2,5,1,6,8,9),('FossilAmmonite','FossilTrilobite','FossilFish','FossilLeaf','FossilTooth','FossilFootprint','FossilEgg','FossilAmber'))))
+ITEMS=dict(Fruit={1:'Pear',2:'Peach',3:'Apple',4:'Orange',5:'Cherry',6:'Persimmon'},Fish={3:'Minnow',4:'Carp',2:'Koi',1:'Trout',5:'Salmon',6:'Bass',7:'Mandarin',8:'Pike',9:'Bluegill',10:'Goldfish',11:'Guppy',12:'Loach',13:'Catfish',14:'Eel',15:'Clown',16:'Angel',17:'Tang',18:'Puffer',19:'Bream',20:'Flounder'},Fossil=dict(zip((3,4,2,5,1,6,8,9,7,10,11,12,13,14,15,16),('FossilAmmonite','FossilTrilobite','FossilFish','FossilLeaf','FossilTooth','FossilFootprint','FossilEgg','FossilAmber','FossilSkullRex','FossilSkullBaryonyx','FossilSkullRaptor','FossilSkullTricera','FossilSkullPachy','FossilSkullPara','FossilSkullAnkylo','FossilSkullBrachio'))))
 
 ROW=[(x,650) for x in (-750,-450,-150,150,450,750)]+[(x,-650) for x in (-750,-450,450,750)]
 def hall(theme,plaster,paint,trim,floor,extra,left=None,right=None,posts=(-1010,-600,600,1010)):

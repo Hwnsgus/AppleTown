@@ -74,7 +74,7 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
             if (bHover || bSelected) UI.Box(L+4,T+4,78,78,21,bSelected ? Mint : Cream);
             UI.Hit(FName(TEXT("ShopSlot"),I+1),L,T,86,86);
             if (!Spec) continue;
-            UI.Icon(Icons.FindRef(Slot.Item),L+43,T+41,66);
+            UI.Icon(BagIcon(Slot.Item),L+43,T+41,66);
             if (Spec->StackLimit==1) continue;
             UI.Box(L+50,T+57,32,24,12,Ink);
             UI.Text(FString::FromInt(Slot.Quantity),L+66,T+69,17,Cream);
@@ -87,7 +87,7 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
         else
         {
             UI.Box(CX-66,Y+116,132,132,66,Cream);
-            UI.Icon(Icons.FindRef(Slot.Item),CX,Y+182,112);
+            UI.Icon(BagIcon(Slot.Item),CX,Y+182,112);
             UI.Text(Spec->Name.ToString(),CX,Y+274,29,Ink);
             if (Spec->SalePrice()<=0) UI.Text(TEXT("소중한 물건이라 팔 수 없어요"),CX,Y+340,20,Teal,320);
             else

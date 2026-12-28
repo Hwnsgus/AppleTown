@@ -24,7 +24,7 @@ places={
     'Fish':  dict(mesh='SM_RoomFish',address='MuseumFish',title='물고기관',back='물고기관으로 가기'),
     'Fossil':dict(mesh='SM_RoomFossil',address='MuseumFossil',title='화석관',back='화석관으로 가기'),
 }
-items={**{k:'Fruit.'+k for k in ('Apple','Pear','Peach','Orange','Cherry','Persimmon')},'Minnow':'Fish.Minnow','Carp':'Fish.Carp','Koi':'Fish.Koi'}
+items={**{k:'Fruit.'+k for k in ('Apple','Pear','Peach','Orange','Cherry','Persimmon')},**{k[3:]:'Fish.'+k[3:] for k in json.loads((root/'ArtSource/Fish.json').read_text(encoding='utf8'))}}
 
 def item(art):
     """Art names of fossils start with their section."""

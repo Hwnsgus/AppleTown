@@ -8,8 +8,11 @@
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Engine/World.h"
 #include "Object/Collectible/TownAppleTree.h"
+#include "Object/Collectible/TownCoast.h"
 #include "Object/Collectible/TownFishingLine.h"
 #include "Object/Collectible/TownPickup.h"
+#include "Town/Environment/TownGrid.h"
+#include "EngineUtils.h"
 
 #define LOCTEXT_NAMESPACE "TownHarvest"
 
@@ -19,6 +22,19 @@ void UTownHarvestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     auto* Manager = Collection.InitializeDependency<UTownInteractionSubsystem>();
     Manager->ResolveItem.BindUObject(this,&ThisClass::Resolve);
     Manager->OnFishingStage.AddUObject(this,&ThisClass::OnFishingStage);
+}
+
+void UTownHarvestSubsystem::OnWorldBeginPlay(UWorld& World)
+{
+    Super::OnWorldBeginPlay(World);
+    for (TActorIterator<ATownGrid> It(&World);It;++It)
+    {
+        // Only the island has a beach.
+        if (It->Beach<=0) continue;
+        if (auto* Coast=World.SpawnActor<ATownCoast>(It->GetActorLocation(),It->GetActorRotation()))
+            Coast->Surround(FVector2D(It->WalkableSize().Y,It->WalkableSize().X)*.5*It->TileCm);
+        break;
+    }
 }
 
 void UTownHarvestSubsystem::Deinitialize()
@@ -45,7 +61,8 @@ void UTownHarvestSubsystem::OnFishingStage(FGuid Id, ATownCharacterBase* User, U
         if (GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->HasBite(User)) Line->Tug();
         return;
     }
-    const FVector Center = Point->GetOwner()->GetActorLocation();
+    FVector Center = Point->GetComponentLocation();
+    Center.Z = Point->GetOwner()->GetActorLocation().Z;
     const FVector Near = (User->GetActorLocation()-Center).GetSafeNormal2D();
     const FVector Water = Center+Near*(Point->Radius*.43f)+FVector(0,0,8);
     if (auto* Line = GetWorld()->SpawnActor<ATownFishingLine>(Water,FRotator::ZeroRotator))
@@ -168,8 +185,7 @@ bool UTownHarvestSubsystem::Resolve(ATownCharacterBase* User, UTownInteractionPo
         return false;
     case ETownAction::Fish:
     {
-        const uint32 Roll = Id.A % 100;
-        const FName Fish = Roll < 12 ? TownItems::Koi : Roll < 50 ? TownItems::Carp : TownItems::Minnow;
+        const FName Fish = TownItems::Bite(Point->GetOwner()->IsA<ATownCoast>(),Id.A);
         const bool bFits = User->Inventory->CanAdd(Fish);
         if (!Give(User,Fish,true)) return false;
         if (bFits)

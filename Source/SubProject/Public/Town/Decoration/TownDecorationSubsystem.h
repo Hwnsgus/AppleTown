@@ -108,6 +108,8 @@ private:
     void CaptureRoom(TMap<FName,FTownRoomLayout>& Out) const;
     bool ValidateRoom(FName Address,const FTownRoomLayout& Layout) const;
     bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
+    // Stages a saved room, moving pieces that a later fixture now covers.
+    bool Settle(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
     void Clear(FFloor& Floor,bool bDestroy=true);
     ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore) const;
     ETownEditResult CheckPiece(const FFloor& Floor,const FTownFurnishing& Piece,bool bRotate,bool bRestore) const;

@@ -113,7 +113,7 @@ void ATownHUD::DrawStorage(ATownController* PC,ATownCharacterBase* User)
         if (bHover || bChosen) UI.Box(L+4,T+4,Cell-16,Cell-16,19,bChosen ? Mint : Cream);
         UI.Hit(Button,L,T,Cell-8,Cell-8);
         if (Item.IsNone()) return;
-        UI.Icon(Icons.FindRef(Item),L+38,T+36,59);
+        UI.Icon(BagIcon(Item),L+38,T+36,59);
         if (Quantity<=1) return;
         const float Wide=Quantity>99 ? 40.f : 32.f;
         UI.Box(L+72-Wide,T+50,Wide,23,11,Ink);
@@ -171,7 +171,7 @@ void ATownHUD::DrawStorage(ATownController* PC,ATownCharacterBase* User)
         UI.Text(TEXT("집 안을 꾸밀 때는 창고의 가구도 바로 꺼내 쓸 수 있어요. 팔 물건은 가방에 담아 가세요."),X+W*.5f,SY+38,19,Teal,920);
         return;
     }
-    UI.Icon(Icons.FindRef(Item),X+76,SY+38,62);
+    UI.Icon(BagIcon(Item),X+76,SY+38,62);
     UI.Text(Spec->Name.ToString(),X+212,SY+25,23,Ink,200);
     UI.Text(FString::Printf(TEXT("가방 %d  ·  창고 %d"),Bag->Count(Item),Storage->Count(Item)),X+212,SY+53,17,Teal,200);
     if (!bHome) UI.Text(TEXT("집에 가면 옮길 수 있어요"),X+700,SY+38,20,Teal);

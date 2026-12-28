@@ -37,8 +37,8 @@ void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInsta
     Flight = FMath::Sqrt(2.f * FMath::Max(0.f, float(Origin.Z - End.Z)) / 980.f) + .14f;
     Point->DisplayName = Spec->Name;
     Point->Prompt = FText::Format(NSLOCTEXT("Town", "Pick", "{0} 줍기"), Spec->Name);
-    const FString Path = FString::Printf(TEXT("/Game/SubProject/Object/Collectible/SM_%s.SM_%s"),
-        *Spec->Art.ToString(), *Spec->Art.ToString());
+    const FString Art = TownItems::IsFossil(Id) ? FString(TEXT("FossilCommon")) : Spec->Art.ToString();
+    const FString Path = FString::Printf(TEXT("/Game/SubProject/Object/Collectible/SM_%s.SM_%s"),*Art,*Art);
     Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));
     if (bInstant) SetActorLocation(End);
     Point->bEnabled = bInstant;

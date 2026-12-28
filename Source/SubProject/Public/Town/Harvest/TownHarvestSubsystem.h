@@ -18,6 +18,7 @@ class SUBPROJECT_API UTownHarvestSubsystem : public UWorldSubsystem
 public:
     FSimpleMulticastDelegate OnWorldItemsChanged;
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    virtual void OnWorldBeginPlay(UWorld& World) override;
     virtual void Deinitialize() override;
 
     UFUNCTION(BlueprintCallable, Category="Bag")

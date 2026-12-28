@@ -1,6 +1,6 @@
 # 인수인계: 사과마을
 
-2026-12-28 기준. Claude Code나 Codex의 새 채팅에서 이어받을 때 이 문서와 [AGENTS.md](../AGENTS.md)를 먼저 읽는다. 대화 기록이 없어도 이어서 작업할 수 있도록 결정, 구조, 확인 방법을 모았다.
+2026-12-29 기준. Claude Code나 Codex의 새 채팅에서 이어받을 때 이 문서와 [AGENTS.md](../AGENTS.md)를 먼저 읽는다. 대화 기록이 없어도 이어서 작업할 수 있도록 결정, 구조, 확인 방법을 모았다.
 
 ## 새 채팅에 붙여 넣을 말
 
@@ -17,7 +17,7 @@
 | 4. 창업과 직원 | 카페, 빵집, 잡화점 창업, 클릭으로 장사, 친밀도별 계약 | [Startup](Startup.md) |
 | 5. 매니저와 시설 | 미어캣 매니저(창업, 꾸미기, 대출), 가게 이름 입력, 박물관 기증, 옷가게와 동사무소 | [Services](Services.md) |
 | 6. 가구 도감 | **G**로 57종과 9개 분류 열람, 첫 획득 시 공개, 최근 발견 이동, 재주문과 배치, 새 모델 34종 | [도감](FurnitureCatalog.md), [전체 목록](FurnitureList.md) |
-| 7. 박물관 전시방 | 과일관, 물고기관, 화석관(각 24×24), 화석 8종 줍기와 기증, 인형과 전시 소품 9종 | [Services](Services.md), [모델](MuseumModels.md) |
+| 7. 박물관 전시방 | 과일관, 물고기관, 화석관(각 24×24), 물고기 20종(연못 14, 바다 6)과 화석 16종 기증, 인형과 전시 소품 | [Services](Services.md), [모델](MuseumModels.md), [물고기와 화석](FishFossilModels.md) |
 | 8. 스마트폰과 창고 | **P** 스마트폰, 과일·물고기·화석·재료까지 담는 도감, 집 창고, 실내에서 가방과 창고 함께 쓰기 | [스마트폰](Phone.md) |
 
 ## 준현이 정한 것
@@ -74,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File Tools\Dev\gallery.ps1 Town.StartupGalle
 
 ## 마지막 확인 결과
 
+- 2026-12-29 물고기 17종, 공룡 머리뼈 8종, 골격 모형 6종, 바다낚시([물고기와 화석](FishFossilModels.md)): 에디터와 게임 빌드 성공, 자동 테스트 31개 통과(`Harvest.SeaPIE` 추가), `Town.MuseumGallery`로 전시실, 기증, 도감, 가방, 바다낚시 화면 확인. 저장 버전은 10 그대로다. 큰 공룡 뼈는 이제 화석 16종을 모두 기증해야 선다. 패키징과 손으로 해 본 느낌은 확인하지 않았다.
+
 - 2026-12-29 스마트폰, 도감 확장, 창고([스마트폰](Phone.md)): 저장 버전 10. 에디터와 게임 빌드 성공, 자동 테스트 30개 통과, `Town.PhoneGallery`, `Town.CatalogGallery`, `Town.DecorGallery`, `Town.RoomGallery`로 화면 확인. 패키징과 손으로 해 본 느낌은 확인하지 않았다.
 
 - 2026-12-29 나무 과일 5종([모델과 배치](FruitModels.md)): 에디터와 게임 빌드 성공, 자동 테스트 28개 통과, `Town.FruitGallery`로 나무와 과일관 확인. 저장 버전은 9 그대로다.
@@ -95,4 +97,4 @@ powershell -ExecutionPolicy Bypass -File Tools\Dev\gallery.ps1 Town.StartupGalle
 1. "이런 건 어때?" AI 제안서. 먼저 어떤 AI 서비스를 쓸지, 비용을 누가 낼지, 키를 어디에 둘지 준현에게 묻는다. 게임 안에 키를 넣지 않는다. 결과는 `FTownTrade`와 같은 모양으로 검증한 뒤에만 가게로 만든다.
 2. 옷가게와 동사무소에서 할 일. 준현이 정하면 `ETownService`에 역할을 더한다.
 3. 직원의 농땡이와 작은 사건, 업종별 가게 꾸미기.
-4. 물고기관의 빈 전시대를 채울 새 물고기와 화석 종류 늘리기.
+4. 화석관의 빈 전시대 4개와 과일관의 빈 전시대 6개를 채울 종류 늘리기.
