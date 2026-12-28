@@ -22,5 +22,5 @@ __pycache__/
 *.pyc
 *.blend[0-9]*
 
-# Exported design document bundle
-/Docs/GameDesign.zip
+# Documents, pictures and videos stay on this computer
+/Docs/
