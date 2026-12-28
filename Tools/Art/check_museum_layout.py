@@ -1,9 +1,9 @@
 """Museum layout check: footprints inside the room, no overlaps, and every door, stand front and desk reachable on foot."""
-import json
+import json,sys
 from pathlib import Path
 from collections import deque
 R=Path(__file__).resolve().parents[2]/'ArtSource'
-d=json.loads((R/'Layout'/'MuseumHalls.json').read_text(encoding='utf8'))['rooms']
+d=json.loads((Path(sys.argv[1]) if len(sys.argv)>1 else R/'Layout'/'MuseumHalls.json').read_text(encoding='utf8'))['rooms']
 known={k[3:] for f in ('Items','Market','Museum','Fruits') for k in json.loads((R/(f+'.json')).read_text())}
 BODY=36; G=10
 for name,r in d.items():

@@ -1,0 +1,242 @@
+{
+  "SM_Minnow": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9504,
+    "label": "피라미",
+    "hint": "은빛 비늘이 물결처럼 반짝여요.",
+    "water": "강"
+  },
+  "SM_Carp": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9792,
+    "label": "붕어",
+    "hint": "수련 잎 그늘을 좋아하는 물고기예요.",
+    "water": "강"
+  },
+  "SM_Koi": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9772,
+    "label": "비단잉어",
+    "hint": "하얀 몸에 붉은 무늬가 한 마리마다 달라요.",
+    "water": "강"
+  },
+  "SM_Trout": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9716,
+    "label": "무지개송어",
+    "hint": "옆구리를 따라 분홍빛 띠가 흘러요.",
+    "water": "강"
+  },
+  "SM_Salmon": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9716,
+    "label": "연어",
+    "hint": "바다에서 자라 태어난 강으로 돌아와요.",
+    "water": "강"
+  },
+  "SM_Bass": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10004,
+    "label": "배스",
+    "hint": "옆줄을 따라 짙은 띠가 이어져요.",
+    "water": "강"
+  },
+  "SM_Mandarin": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10148,
+    "label": "쏘가리",
+    "hint": "표범 같은 무늬로 바위틈에 숨어요.",
+    "water": "강"
+  },
+  "SM_Pike": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9600,
+    "label": "강꼬치고기",
+    "hint": "납작한 주둥이로 순식간에 물어요.",
+    "water": "강"
+  },
+  "SM_Bluegill": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10196,
+    "label": "블루길",
+    "hint": "아가미 뒤에 짙은 점이 하나 있어요.",
+    "water": "강"
+  },
+  "SM_Goldfish": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10232,
+    "label": "금붕어",
+    "hint": "살랑거리는 꼬리가 꽃잎 같아요.",
+    "water": "강"
+  },
+  "SM_Guppy": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9688,
+    "label": "구피",
+    "hint": "몸보다 화려한 꼬리를 펼쳐요.",
+    "water": "강"
+  },
+  "SM_Loach": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9428,
+    "label": "미꾸라지",
+    "hint": "미끌미끌, 진흙 속이 제일 편해요.",
+    "water": "강"
+  },
+  "SM_Catfish": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10128,
+    "label": "메기",
+    "hint": "긴 수염으로 어두운 강바닥을 더듬어요.",
+    "water": "강"
+  },
+  "SM_Eel": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10608,
+    "label": "뱀장어",
+    "hint": "강에서 살다가 먼바다로 떠나요.",
+    "water": "강"
+  },
+  "SM_Clown": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10148,
+    "label": "흰동가리",
+    "hint": "말미잘 사이를 집처럼 드나들어요.",
+    "water": "바다"
+  },
+  "SM_Angel": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10128,
+    "label": "제왕엔젤피시",
+    "hint": "노란 몸에 푸른 줄무늬가 또렷해요.",
+    "water": "바다"
+  },
+  "SM_Tang": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10320,
+    "label": "블루탱",
+    "hint": "새파란 몸에 노란 꼬리가 반짝여요.",
+    "water": "바다"
+  },
+  "SM_Puffer": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10904,
+    "label": "복어",
+    "hint": "놀라면 몸을 둥글게 부풀려요.",
+    "water": "바다"
+  },
+  "SM_Bream": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10032,
+    "label": "참돔",
+    "hint": "분홍 비늘에 푸른 점이 별처럼 박혔어요.",
+    "water": "바다"
+  },
+  "SM_Flounder": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10656,
+    "label": "넙치",
+    "hint": "두 눈이 모두 왼쪽에 모여 있어요.",
+    "water": "바다"
+  }
+}

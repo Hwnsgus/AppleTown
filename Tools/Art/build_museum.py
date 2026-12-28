@@ -10,7 +10,7 @@ try: import museum_props as P
 except ImportError: P=None
 
 def ue(p): return [round(p['y'],2),round(p['x'],2)]
-def layout():
+def layout(file=None):
     """Same fields as Civic.json, plus doors and the fossil centerpiece."""
     out={'note':'Centimetres. Rooms sit at the origin with yaw 180. X points at the back wall, Y is screen right. inward_yaw faces into the room.','rooms':{}}
     for name,i in M.HALLS.items():
@@ -25,20 +25,29 @@ def layout():
             if k in i: q[k]=dict(xy=ue(i[k]),yaw=180 if k=='keeper' else 0)
         if 'centerpiece' in i: q['centerpiece']=i['centerpiece']
         out['rooms'][name]=q
-    (OUT/'Layout'/'MuseumHalls.json').write_text(json.dumps(out,indent=2,ensure_ascii=False),encoding='utf8')
+    (file or OUT/'Layout'/'MuseumHalls.json').write_text(json.dumps(out,indent=2,ensure_ascii=False),encoding='utf8')
 
 SHOW=dict(fruit_hall=[('plush_apple',-330,300,10),('apple_basket',330,300,0),('apple_cart',-900,420,0),('apple_basket',900,420,0),('apple_cart',700,-960,0),('plush_apple',-700,-960,0),('plush_apple',420,-330,0)],
-    fish_hall=[('plush_whale',-650,330,0),('fish_bowl',560,330,0),('plush_koi',650,-330,0),('fish_bowl',-430,-350,0),('plush_whale',650,-960,0),('plush_koi',-650,-960,0),('fish_bowl',-1000,450,0)],
-    fossil_hall=[('plush_rex',-330,-420,0),('horn_skull',860,350,0),('plush_longneck',430,-420,0),('horn_skull',-860,350,0),('plush_rex',700,-960,0),('plush_longneck',-700,-960,0)])
+    fish_hall=[('plush_whale',-650,330,0),('fish_bowl',560,330,0),('plush_koi',650,-330,0),('fish_bowl',-430,-350,0),('plush_whale',600,-800,0),('plush_koi',-600,-800,0),('fish_bowl',-1000,450,0)],
+    fossil_hall=[('plush_rex',-330,-420,0),('horn_skull',860,350,0),('plush_longneck',430,-420,0),('horn_skull',-860,350,0),('plush_rex',600,-800,0),('plush_longneck',-600,-800,0)])
 def look(name,file,fast,close=False):
     import keepers as K, collectibles as C, market as N
     reset(); s=getattr(M,name)(); big=name!='hub'; scene=bpy.context.scene.collection; s.object(scene)
-    def put(m,at,turn=0): o=m.object(scene); o.location=at; o.rotation_euler[2]=radians(turn)
+    def put(m,at,turn=0,lean=0): o=m.object(scene); o.location=at; o.rotation_euler[2]=radians(turn); o.rotation_euler[0]=radians(lean)
     goods=dict(Apple=C.apple,Minnow=lambda:C.fish('Minnow'),Carp=lambda:C.fish('Carp'),Koi=lambda:C.fish('Koi'),Branch=N.branch,Stone=N.stone,Flower=N.flower,Shell=N.shell)
     goods.update({f().name[3:]:f for f in P.FOSSILS})
+    if name=='fish_hall':
+        import fish as W; goods.update({k:f for k,f in zip(('Minnow','Carp','Koi'),W.FISH)}); more=W.FISH[3:]
+    elif name=='fossil_hall':
+        import bones as W; more=W.SKULLS
+    else: more=[]
+    more=iter(more)
     for e in M.HALLS[s.name]['stands']:
         k=e.get('item')
-        if k and (big or k not in ('Apple','Minnow','Carp','Koi')): put(goods[k](),(e['x'],e['y'],e['z']+13))
+        if not k and big:
+            f=next(more,None)
+            if f: put(f(),(e['x'],e['y'],e['z']+(13 if name=='fish_hall' else 15.5)),0,-45 if name=='fish_hall' else 0)
+        if k and (big or k not in ('Apple','Minnow','Carp','Koi')): put(goods[k](),(e['x'],e['y'],e['z']+13),0,-45 if name=='fish_hall' else 0)
     if big:
         for f,x,y,t in SHOW[name]: put(P.floored(getattr(P,f))(),(x,y,0),t)
     cast=[('Pip',K.player,(-72,78,0) if not big else (-120,-560,0),180)]
@@ -68,7 +77,8 @@ def main():
         reset(); x=0
         assert not (OUT/'Museum.blend').exists() or '--again' in a, 'Museum.blend exists; pass --again to rebuild it'
         for f,at in zip(M.ROOMS,((0,0,0),(-2900,-2600,0),(0,-2600,0),(2900,-2600,0))): export(f(),'Object/Building/Interiors',at)
-        layout()
+        if '--layout-to' in a: layout(Path(a[a.index('--layout-to')+1]))
+        else: layout()
         for i,(f,folder) in enumerate(P.PROPS): export(f(),folder,((i%9-4)*230,900+(i//9)*330,0))
         bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT')
         bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'Museum.blend'),compress=True)

@@ -24,7 +24,7 @@
       0,
       0
     ],
-    "triangles": 234186
+    "triangles": 248922
   },
   "SM_RoomFossil": {
     "folder": "Object/Building/Interiors",
@@ -33,7 +33,7 @@
       0,
       0
     ],
-    "triangles": 199637
+    "triangles": 209141
   },
   "SM_FossilAmmonite": {
     "folder": "Object/Collectible",

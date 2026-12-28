@@ -321,7 +321,7 @@ def fish_hall():
         if 300<q<380: return ('f7ecd0','efe0bd')[(i+j)%2]
         if abs(y)<100 and x<0: return ('d8efe6','c6e6e0')[(i+j)%2]
         return ('8ccbd4','7fc0cd','9ad5da','74b6c7')[int(wave//100)%4] if (i+j)%2 else ('93d0d8','86c6d1','a1dadd','7bbccb')[int(wave//100)%4]
-    b=hall('Fish','d9eef0','3a86a3','1f5f7d',floor,[(850,-150),(850,150)],left=HALL_DOOR)
+    b=hall('Fish','d9eef0','3a86a3','1f5f7d',floor,[(850,-150),(850,150)]+[(x,-950) for x in (-750,-450,-150,150,450,750)]+[(-850,-350),(-850,350)],left=HALL_DOOR)
     tank(b,0,R-6,98,1050,190,3); 
     for s in pair: tank(b,s*805,R-6,108,270,170,5+s)
     for x in (-300,0,300): b.box((x,R-22,193),(12,10,204),gold,bevel=3)
@@ -369,7 +369,7 @@ def fossil_hall():
         if abs(x)<100 and y<0: return ('c99b67','d5a974')[(i+j)%2]
         if abs(x)<600 and abs(y)<400: return ('b78b5e','bf9466')[(i+j)%2]
         return ('ead3a5','f0ddb5','e4c998')[(i*7+j*5)%3]
-    b=hall('Fossil','f4e2bd','a9774a','6d4a35',floor,[(-1050,50),(1050,50)],posts=(-1010,1010))
+    b=hall('Fossil','f4e2bd','a9774a','6d4a35',floor,[(-1050,50),(1050,50)]+[(x,-950) for x in (-750,-450,450,750)]+[(-1050,350),(1050,350),(-1050,-250),(1050,-250)],posts=(-1010,1010))
     # Layers of earth across the back wall, with buried shapes.
     n=60; layers=[('8a5a3c',112,9,.8),('a9714a',150,12,1.3),('c78f5c',192,13,2.1),('dcae76',232,11,3.0),('8fae74',258,8,4.2)]
     w=1900; b.box((0,R-3,193),(w+46,12,216),oak,bevel=6); prev=[92]*(n+1); y=R-12

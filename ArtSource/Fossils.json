@@ -1,0 +1,191 @@
+{
+  "SM_FossilSkullRex": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10528,
+    "label": "티라노사우루스 머리뼈",
+    "hint": "바나나만 한 이빨이 줄지어 있어요."
+  },
+  "SM_FossilSkullBaryonyx": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 11744,
+    "label": "바리오닉스 머리뼈",
+    "hint": "악어처럼 긴 주둥이로 물고기를 잡았어요."
+  },
+  "SM_FossilSkullRaptor": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10848,
+    "label": "벨로키랍토르 머리뼈",
+    "hint": "커다란 눈구멍에서 날쌘 눈빛이 느껴져요."
+  },
+  "SM_FossilSkullTricera": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10324,
+    "label": "트리케라톱스 머리뼈",
+    "hint": "뿔 세 개와 넓은 목 장식이 그대로예요."
+  },
+  "SM_FossilSkullPachy": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10016,
+    "label": "파키케팔로사우루스 머리뼈",
+    "hint": "둥근 정수리가 헬멧처럼 두꺼워요."
+  },
+  "SM_FossilSkullPara": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10080,
+    "label": "파라사우롤로푸스 머리뼈",
+    "hint": "긴 볏으로 나팔 같은 소리를 냈대요."
+  },
+  "SM_FossilSkullAnkylo": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9888,
+    "label": "안킬로사우루스 머리뼈",
+    "hint": "머리까지 오돌토돌한 갑옷을 둘렀어요."
+  },
+  "SM_FossilSkullBrachio": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 10656,
+    "label": "브라키오사우루스 머리뼈",
+    "hint": "높은 나무의 잎을 훑어 먹던 이빨이에요."
+  },
+  "SM_FossilCommon": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2016,
+    "label": "화석",
+    "hint": "돌 속에 무언가 묻혀 있어요."
+  },
+  "SM_BonesSpino": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 25828,
+    "label": "스피노사우루스 골격 모형",
+    "hint": "등에 커다란 돛을 달았어요.",
+    "tiles": [
+      2,
+      1
+    ]
+  },
+  "SM_BonesAnkylo": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 34454,
+    "label": "안킬로사우루스 골격 모형",
+    "hint": "꼬리 끝의 곤봉이 묵직해요.",
+    "tiles": [
+      2,
+      1
+    ]
+  },
+  "SM_BonesPara": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 24804,
+    "label": "파라사우롤로푸스 골격 모형",
+    "hint": "뒤로 뻗은 볏이 멋져요.",
+    "tiles": [
+      2,
+      1
+    ]
+  },
+  "SM_BonesPachy": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 23964,
+    "label": "파키케팔로사우루스 골격 모형",
+    "hint": "단단한 머리로 힘을 겨뤘대요.",
+    "tiles": [
+      2,
+      1
+    ]
+  },
+  "SM_BonesPtera": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 21960,
+    "label": "프테라노돈 골격 모형",
+    "hint": "얇은 뼈로 하늘을 날았어요.",
+    "tiles": [
+      2,
+      1
+    ]
+  },
+  "SM_BonesPlesio": {
+    "folder": "Object/Furniture",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 29474,
+    "label": "플레시오사우루스 골격 모형",
+    "hint": "네 지느러미로 바다를 헤엄쳤어요.",
+    "tiles": [
+      2,
+      1
+    ]
+  }
+}
