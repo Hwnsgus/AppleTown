@@ -1,14 +1,16 @@
 """Animated shots for the development diary video. Reads ArtSource only; writes frames to the given folder.
 blender --background --factory-startup --python shots.py -- OUT NAME[,NAME] [--test]"""
-import sys,time,math
+import sys,time,math,os
 from pathlib import Path
-R=Path('D:/Unreal Project/SubProject'); sys.path.insert(0,str(R/'Tools/Art')); sys.dont_write_bytecode=True
+R=Path('D:/git/AppleTown'); sys.path.insert(0,str(R/'Tools/Art')); sys.dont_write_bytecode=True
 import bpy,json
 from mathutils import Vector,Euler
 from math import radians,sin,cos,pi
 a=sys.argv[sys.argv.index('--')+1:]
 OUT=Path(a[0]); NAMES=a[1].split(','); TEST='--test' in a
 SRC=R/'ArtSource'
+# Copies in this folder win over ArtSource, for art that is being changed right now.
+ART=Path(os.environ.get('DIARY_ART',SRC))
 def ease(t): t=max(0,min(1,t)); return t*t*(3-2*t)
 def back(t):
     t=max(0,min(1,t)); c=1.9
@@ -31,7 +33,7 @@ def cam(lens=50,shift=-.12):
 def aim(c,pos,at): c.location=pos; c.rotation_euler=(Vector(at)-Vector(pos)).to_track_quat('-Z','Y').to_euler()
 def load(*files):
     for f in files:
-        with bpy.data.libraries.load(str(SRC/(f+'.blend')),link=False) as (s,d): d.meshes=[m for m in s.meshes if m.startswith('SM_')]
+        with bpy.data.libraries.load(str((ART if (ART/(f+'.blend')).exists() else SRC)/(f+'.blend')),link=False) as (s,d): d.meshes=[m for m in s.meshes if m.startswith('SM_')]
     # every file brings its own copy of the same paint, share one
     first=bpy.data.materials.get('OrchardPaint')
 def obj(mesh,loc=(0,0,0),yaw=0,parent=None):
@@ -81,7 +83,7 @@ def floor(color):
 def studio_scene(color,span,center):
     from studio import reset,studio
     reset(); studio(center,span,(.05,-1,.3),(1080,1360),28); setup(); floor(color)
-RES=json.loads((SRC/'Residents.json').read_text(encoding='utf8')); KEEP=json.loads((SRC/'Keepers.json').read_text(encoding='utf8'))
+RES=json.loads((ART/'Residents.json').read_text(encoding='utf8')); KEEP=json.loads((SRC/'Keepers.json').read_text(encoding='utf8'))
 CAST=['Pip','Miso','Nari','Toto','Bomi','Lumi']
 
 def village():
@@ -230,5 +232,13 @@ def video4():
     wall('f6d98a',(0,0,90),700); load('Residents')
     for i,(n,x,y) in enumerate([('Miso',-155,230),('Nari',0,250),('Toto',155,230),('Bomi',-150,-30),('Lumi',150,-30),('Pip',0,-60)]): Actor(n,(x,y,0),-x*.05,RES).pose(.3,phase=0,wave=n=='Pip')
     return cam(60,.09),(0,-1700,950),(0,60,85)
+def day17():
+    wall('8fd3cf',(0,0,200),1100); load('Museum','Fish','Fossils','Residents','Fruits')
+    obj('FossilLongneck',(130,430,0),30).scale=(1.12,)*3
+    for n,x,y,z,w,s in [('Clown',-235,-150,235,20,3.6),('Tang',238,-150,262,200,3.5),('Koi',205,-40,415,194,3.4)]:
+        o=obj(n,(x,y,z),w); o.scale=(s,)*3; o.rotation_euler.y=radians(-9 if x<0 else 9)
+    k=obj('FossilSkullRex',(-190,-230,46),28); k.scale=(3.0,)*3
+    for n,x,y in [('Peach',150,-215),('Orange',212,-190),('Persimmon',182,-265),('Cherry',245,-250)]: o=obj(n,(x,y,24),x); o.scale=(2.1,)*3
+    a=Actor('Pip',(0,-230,0),0,RES); a.pose(.3,wave=1,grow=1.35); return cam(60,.09),(0,-2000,560),(0,60,200)
 for n in NAMES:
     c,p,a_=globals()[n](); big(0); shot(c,p,a_); s=bpy.context.scene; OUT.mkdir(parents=True,exist_ok=True); s.render.filepath=str(OUT/(n+'.jpg')); bpy.ops.render.render(write_still=True); print('SHOT',n,flush=True)

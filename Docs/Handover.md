@@ -74,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File Tools\Dev\gallery.ps1 Town.StartupGalle
 
 ## 마지막 확인 결과
 
+- 2026-12-29 개발 일지 7편([영상](Video/07_Museum.mp4), [썸네일](Video/Thumbnails/07_Museum.jpg), [대표 이미지](Video/Covers/Feed07.jpg)): `Tools/Dev/reel.ps1`이 `Town.Reel`로 게임을 초당 30장씩 녹화한다. `-Clips "sea0 fossil"`처럼 일부 장면만 다시 찍을 수 있다. 장면 순서와 자막은 `Docs/Video/source/plan.js`의 `ep7`이다. 편집은 `Docs/Video/source`를 저장소 밖에 복사해 `compose.js`, `audio.py`, `encode.py` 순서로 돌린다. 녹화한 게임에는 `-TownNoSave`를 썼고 저장 버전은 그대로다.
+
 - 2026-12-29 물고기 17종, 공룡 머리뼈 8종, 골격 모형 6종, 바다낚시([물고기와 화석](FishFossilModels.md)): 에디터와 게임 빌드 성공, 자동 테스트 31개 통과(`Harvest.SeaPIE` 추가), `Town.MuseumGallery`로 전시실, 기증, 도감, 가방, 바다낚시 화면 확인. 저장 버전은 10 그대로다. 큰 공룡 뼈는 이제 화석 16종을 모두 기증해야 선다. 패키징과 손으로 해 본 느낌은 확인하지 않았다.
 
 - 2026-12-29 스마트폰, 도감 확장, 창고([스마트폰](Phone.md)): 저장 버전 10. 에디터와 게임 빌드 성공, 자동 테스트 30개 통과, `Town.PhoneGallery`, `Town.CatalogGallery`, `Town.DecorGallery`, `Town.RoomGallery`로 화면 확인. 패키징과 손으로 해 본 느낌은 확인하지 않았다.

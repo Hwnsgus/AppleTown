@@ -1,7 +1,7 @@
 """Original background tune and cues. Everything is synthesised here or by Tools/Art/make_sfx.py."""
 import numpy as np,json,wave,sys
 SR=44100;BPM=100;B=60/BPM
-W=sys.argv[-1]; PLAN=json.load(open(W+'/plan.json',encoding='utf8')); AUD='D:/Unreal Project/SubProject/ArtSource/Audio/S_%s.wav'
+W=sys.argv[-1]; PLAN=json.load(open(W+'/plan.json',encoding='utf8')); AUD='D:/git/AppleTown/ArtSource/Audio/S_%s.wav'
 hz=lambda m:440*2**((m-69)/12)
 def wav(n):
     with wave.open(AUD%n) as w: return np.frombuffer(w.readframes(w.getnframes()),np.int16)/32768
@@ -18,8 +18,9 @@ def bass(m,l):
 CH={'I':(0,4,7),'vi':(9,12,16),'IV':(5,9,12),'V':(7,11,14),'ii':(2,5,9),'iii':(4,7,11)}
 PRO=[['I','vi','IV','V'],['I','iii','IV','V'],['IV','V','iii','vi'],['I','V','vi','IV'],['I','IV','ii','V'],['vi','IV','I','V']]
 for ei,(ep,shots) in enumerate(PLAN.items()):
+    if ep=='ep7': ei=7
     rng=np.random.default_rng(40+ei); beats=sum(s['b'] for s in shots); n=int(beats*B*SR); L=np.zeros(n+SR*3); Rr=np.zeros(n+SR*3)
-    key=[60,62,65,60,67-12+0,62,60][ei]; prog=PRO[ei%6]; bars=int(np.ceil(beats/4))
+    key=[60,62,65,60,67-12+0,62,60,65][ei]; prog=PRO[ei%6]; bars=int(np.ceil(beats/4))
     def put(beat,s,v,pan=0.):
         i=int(beat*B*SR); 
         if i>=n: return

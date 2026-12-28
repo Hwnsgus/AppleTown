@@ -1,6 +1,6 @@
 // node compose.js ep[,ep] [test] : local-only server plus headless Edge workers
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
-const W=__dirname,R='D:/Unreal Project/SubProject',eps=process.argv[2].split(','),test=process.argv[3]=='test',M=1;
+const W=__dirname,R=process.env.DIARY_ROOT||'D:/git/AppleTown',eps=process.argv[2].split(','),test=process.argv[3]=='test',M=1;
 const send=(r,f)=>{fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'image/*'});r.end(b)})};
 let left=0;const jobs=[],procs={};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
