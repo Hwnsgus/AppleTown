@@ -69,7 +69,7 @@
       0,
       0
     ],
-    "triangles": 2966
+    "triangles": 2010
   },
   "SM_Miso_LegL": {
     "folder": "NPC/Character/Miso",
@@ -114,7 +114,7 @@
       0,
       77
     ],
-    "triangles": 5712
+    "triangles": 4276
   },
   "SM_Miso_Eyes": {
     "folder": "NPC/Character/Miso",
@@ -123,7 +123,7 @@
       0,
       116
     ],
-    "triangles": 3240
+    "triangles": 3072
   },
   "SM_Miso_Tail": {
     "folder": "NPC/Character/Miso",
@@ -186,7 +186,7 @@
       0,
       75
     ],
-    "triangles": 5866
+    "triangles": 4508
   },
   "SM_Nari_Eyes": {
     "folder": "NPC/Character/Nari",
@@ -195,7 +195,7 @@
       0,
       112
     ],
-    "triangles": 3448
+    "triangles": 3148
   },
   "SM_Toto_Body": {
     "folder": "NPC/Character/Toto",
@@ -249,7 +249,7 @@
       0,
       80
     ],
-    "triangles": 6952
+    "triangles": 6784
   },
   "SM_Toto_Eyes": {
     "folder": "NPC/Character/Toto",
@@ -258,7 +258,7 @@
       0,
       117
     ],
-    "triangles": 1264
+    "triangles": 1584
   },
   "SM_Bomi_Body": {
     "folder": "NPC/Character/Bomi",
@@ -312,7 +312,7 @@
       0,
       83
     ],
-    "triangles": 6318
+    "triangles": 5876
   },
   "SM_Bomi_Eyes": {
     "folder": "NPC/Character/Bomi",
@@ -321,7 +321,7 @@
       0,
       116
     ],
-    "triangles": 3240
+    "triangles": 3148
   },
   "SM_Bomi_WingL": {
     "folder": "NPC/Character/Bomi",
@@ -393,7 +393,7 @@
       0,
       85
     ],
-    "triangles": 6128
+    "triangles": 5686
   },
   "SM_Lumi_Eyes": {
     "folder": "NPC/Character/Lumi",
@@ -402,7 +402,7 @@
       0,
       118
     ],
-    "triangles": 3448
+    "triangles": 3148
   },
   "SM_Lumi_WingL": {
     "folder": "NPC/Character/Lumi",

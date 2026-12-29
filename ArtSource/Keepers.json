@@ -51,7 +51,7 @@
       0,
       78
     ],
-    "triangles": 17488
+    "triangles": 15756
   },
   "SM_Duri_Eyes": {
     "folder": "NPC/Character/Duri",
@@ -60,7 +60,7 @@
       0,
       116
     ],
-    "triangles": 3240
+    "triangles": 3072
   },
   "SM_Duri_Tail": {
     "folder": "NPC/Character/Duri",
@@ -123,7 +123,7 @@
       0,
       77
     ],
-    "triangles": 13476
+    "triangles": 11320
   },
   "SM_Beodeul_Eyes": {
     "folder": "NPC/Character/Beodeul",
@@ -132,7 +132,7 @@
       0,
       116
     ],
-    "triangles": 3240
+    "triangles": 3004
   },
   "SM_Beodeul_Tail": {
     "folder": "NPC/Character/Beodeul",
@@ -195,7 +195,7 @@
       0,
       77
     ],
-    "triangles": 34044
+    "triangles": 32220
   },
   "SM_Bogeul_Eyes": {
     "folder": "NPC/Character/Bogeul",
@@ -204,7 +204,7 @@
       0,
       115
     ],
-    "triangles": 3448
+    "triangles": 3148
   },
   "SM_Bogeul_Tail": {
     "folder": "NPC/Character/Bogeul",
@@ -222,7 +222,7 @@
       0,
       0
     ],
-    "triangles": 3990
+    "triangles": 3758
   },
   "SM_Syami_LegL": {
     "folder": "NPC/Character/Syami",
@@ -267,7 +267,7 @@
       0,
       77
     ],
-    "triangles": 11492
+    "triangles": 9852
   },
   "SM_Syami_Eyes": {
     "folder": "NPC/Character/Syami",
@@ -276,7 +276,7 @@
       0,
       116
     ],
-    "triangles": 3240
+    "triangles": 3072
   },
   "SM_Syami_Tail": {
     "folder": "NPC/Character/Syami",

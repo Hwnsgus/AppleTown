@@ -1,0 +1,3242 @@
+{
+  "SM_Swallowtail_Body": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3768
+  },
+  "SM_Swallowtail_LegL": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      -12.0,
+      1.0,
+      40.0
+    ],
+    "triangles": 880
+  },
+  "SM_Swallowtail_ArmL": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      -23.0,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_Swallowtail_LegR": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      12.0,
+      1.0,
+      40.0
+    ],
+    "triangles": 880
+  },
+  "SM_Swallowtail_ArmR": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      23.0,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_Swallowtail_Head": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      0.0,
+      0.0,
+      88.0
+    ],
+    "triangles": 29998
+  },
+  "SM_Swallowtail_Eyes": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      0.0,
+      0.0,
+      122.0
+    ],
+    "triangles": 3148
+  },
+  "SM_Swallowtail_WingL": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      -3.0,
+      22.0,
+      70.0
+    ],
+    "triangles": 2892
+  },
+  "SM_Swallowtail_WingR": {
+    "folder": "NPC/Character/Swallowtail",
+    "pivot": [
+      3.0,
+      22.0,
+      70.0
+    ],
+    "triangles": 2892
+  },
+  "SM_Bluebottle_Body": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2812
+  },
+  "SM_Bluebottle_LegL": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      -12.0,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Bluebottle_ArmL": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      -23.0,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Bluebottle_LegR": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      12.0,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Bluebottle_ArmR": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      23.0,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Bluebottle_Head": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      0.0,
+      0.0,
+      91.5199966430664
+    ],
+    "triangles": 26168
+  },
+  "SM_Bluebottle_Eyes": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      0.0,
+      0.0,
+      125.5199966430664
+    ],
+    "triangles": 3072
+  },
+  "SM_Bluebottle_WingL": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      -3.0,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2892
+  },
+  "SM_Bluebottle_WingR": {
+    "folder": "NPC/Character/Bluebottle",
+    "pivot": [
+      3.0,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2892
+  },
+  "SM_CabbageWhite_Body": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3184
+  },
+  "SM_CabbageWhite_LegL": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      -12.0,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_CabbageWhite_ArmL": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      -23.0,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_CabbageWhite_LegR": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      12.0,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_CabbageWhite_ArmR": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      23.0,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_CabbageWhite_Head": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 24408
+  },
+  "SM_CabbageWhite_Eyes": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      0.0,
+      0.0,
+      118.4800033569336
+    ],
+    "triangles": 3148
+  },
+  "SM_CabbageWhite_WingL": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      -3.0,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2448
+  },
+  "SM_CabbageWhite_WingR": {
+    "folder": "NPC/Character/CabbageWhite",
+    "pivot": [
+      3.0,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2448
+  },
+  "SM_CloudedYellow_Body": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3922
+  },
+  "SM_CloudedYellow_LegL": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      -12.0,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 794
+  },
+  "SM_CloudedYellow_ArmL": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      -23.0,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_CloudedYellow_LegR": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      12.0,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 794
+  },
+  "SM_CloudedYellow_ArmR": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      23.0,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_CloudedYellow_Head": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 26656
+  },
+  "SM_CloudedYellow_Eyes": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      0.0,
+      0.0,
+      123.76000213623047
+    ],
+    "triangles": 3100
+  },
+  "SM_CloudedYellow_WingL": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      -3.0,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2448
+  },
+  "SM_CloudedYellow_WingR": {
+    "folder": "NPC/Character/CloudedYellow",
+    "pivot": [
+      3.0,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2448
+  },
+  "SM_PaleGrassBlue_Body": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2508
+  },
+  "SM_PaleGrassBlue_LegL": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      -12.0,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_PaleGrassBlue_ArmL": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      -23.0,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_PaleGrassBlue_LegR": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      12.0,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_PaleGrassBlue_ArmR": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      23.0,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_PaleGrassBlue_Head": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      0.0,
+      0.0,
+      82.72000122070312
+    ],
+    "triangles": 26928
+  },
+  "SM_PaleGrassBlue_Eyes": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      0.0,
+      0.0,
+      114.72000122070312
+    ],
+    "triangles": 3052
+  },
+  "SM_PaleGrassBlue_WingL": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      -3.0,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2448
+  },
+  "SM_PaleGrassBlue_WingR": {
+    "folder": "NPC/Character/PaleGrassBlue",
+    "pivot": [
+      3.0,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2448
+  },
+  "SM_IndianFritillary_Body": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2520
+  },
+  "SM_IndianFritillary_LegL": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      -12.0,
+      1.0,
+      40.0
+    ],
+    "triangles": 880
+  },
+  "SM_IndianFritillary_ArmL": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      -23.0,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_IndianFritillary_LegR": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      12.0,
+      1.0,
+      40.0
+    ],
+    "triangles": 880
+  },
+  "SM_IndianFritillary_ArmR": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      23.0,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_IndianFritillary_Head": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      0.0,
+      0.0,
+      88.0
+    ],
+    "triangles": 25112
+  },
+  "SM_IndianFritillary_Eyes": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      0.0,
+      0.0,
+      124.0
+    ],
+    "triangles": 2976
+  },
+  "SM_IndianFritillary_WingL": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      -3.0,
+      22.0,
+      70.0
+    ],
+    "triangles": 2640
+  },
+  "SM_IndianFritillary_WingR": {
+    "folder": "NPC/Character/IndianFritillary",
+    "pivot": [
+      3.0,
+      22.0,
+      70.0
+    ],
+    "triangles": 2640
+  },
+  "SM_Admiral_Body": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3162
+  },
+  "SM_Admiral_LegL": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      -12.0,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Admiral_ArmL": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      -23.0,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Admiral_LegR": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      12.0,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Admiral_ArmR": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      23.0,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Admiral_Head": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      0.0,
+      0.0,
+      91.5199966430664
+    ],
+    "triangles": 26276
+  },
+  "SM_Admiral_Eyes": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      0.0,
+      0.0,
+      125.5199966430664
+    ],
+    "triangles": 3100
+  },
+  "SM_Admiral_WingL": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      -3.0,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2640
+  },
+  "SM_Admiral_WingR": {
+    "folder": "NPC/Character/Admiral",
+    "pivot": [
+      3.0,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2640
+  },
+  "SM_Monarch_Body": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2964
+  },
+  "SM_Monarch_LegL": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      -12.0,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_Monarch_ArmL": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      -23.0,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_Monarch_LegR": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      12.0,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_Monarch_ArmR": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      23.0,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_Monarch_Head": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 27086
+  },
+  "SM_Monarch_Eyes": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      0.0,
+      0.0,
+      118.4800033569336
+    ],
+    "triangles": 3148
+  },
+  "SM_Monarch_WingL": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      -3.0,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2640
+  },
+  "SM_Monarch_WingR": {
+    "folder": "NPC/Character/Monarch",
+    "pivot": [
+      3.0,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2640
+  },
+  "SM_LunaMoth_Body": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3990
+  },
+  "SM_LunaMoth_LegL": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      -12.0,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 794
+  },
+  "SM_LunaMoth_ArmL": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      -23.0,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_LunaMoth_LegR": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      12.0,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 794
+  },
+  "SM_LunaMoth_ArmR": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      23.0,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_LunaMoth_Head": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 26676
+  },
+  "SM_LunaMoth_Eyes": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      0.0,
+      0.0,
+      121.76000213623047
+    ],
+    "triangles": 3100
+  },
+  "SM_LunaMoth_WingL": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      -3.0,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2700
+  },
+  "SM_LunaMoth_WingR": {
+    "folder": "NPC/Character/LunaMoth",
+    "pivot": [
+      3.0,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2700
+  },
+  "SM_Silkmoth_Body": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 6124
+  },
+  "SM_Silkmoth_LegL": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      -13.680000305175781,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 794
+  },
+  "SM_Silkmoth_ArmL": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      -26.219999313354492,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_Silkmoth_LegR": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      13.680000305175781,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 794
+  },
+  "SM_Silkmoth_ArmR": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      26.219999313354492,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_Silkmoth_Head": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      0.0,
+      0.0,
+      82.72000122070312
+    ],
+    "triangles": 25988
+  },
+  "SM_Silkmoth_Eyes": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      0.0,
+      0.0,
+      116.72000122070312
+    ],
+    "triangles": 2976
+  },
+  "SM_Silkmoth_WingL": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      -3.4200000762939453,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2448
+  },
+  "SM_Silkmoth_WingR": {
+    "folder": "NPC/Character/Silkmoth",
+    "pivot": [
+      3.4200000762939453,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2448
+  },
+  "SM_Honeybee_Body": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4614
+  },
+  "SM_Honeybee_LegL": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Honeybee_ArmL": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_Honeybee_LegR": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_Honeybee_ArmR": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_Honeybee_Head": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      0.0,
+      0.0,
+      82.72000122070312
+    ],
+    "triangles": 25072
+  },
+  "SM_Honeybee_Eyes": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      0.0,
+      0.0,
+      116.72000122070312
+    ],
+    "triangles": 3120
+  },
+  "SM_Honeybee_WingL": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_Honeybee_WingR": {
+    "folder": "NPC/Character/Honeybee",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_AsianHoneybee_Body": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4834
+  },
+  "SM_AsianHoneybee_LegL": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 794
+  },
+  "SM_AsianHoneybee_ArmL": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_AsianHoneybee_LegR": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 794
+  },
+  "SM_AsianHoneybee_ArmR": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_AsianHoneybee_Head": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      0.0,
+      0.0,
+      86.23999786376953
+    ],
+    "triangles": 25684
+  },
+  "SM_AsianHoneybee_Eyes": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      0.0,
+      0.0,
+      120.23999786376953
+    ],
+    "triangles": 3100
+  },
+  "SM_AsianHoneybee_WingL": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_AsianHoneybee_WingR": {
+    "folder": "NPC/Character/AsianHoneybee",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_Bumblebee_Body": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3990
+  },
+  "SM_Bumblebee_LegL": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      -13.680000305175781,
+      1.0,
+      36.0
+    ],
+    "triangles": 794
+  },
+  "SM_Bumblebee_ArmL": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      -26.219999313354492,
+      0.0,
+      69.30000305175781
+    ],
+    "triangles": 1294
+  },
+  "SM_Bumblebee_LegR": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      13.680000305175781,
+      1.0,
+      36.0
+    ],
+    "triangles": 794
+  },
+  "SM_Bumblebee_ArmR": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      26.219999313354492,
+      0.0,
+      69.30000305175781
+    ],
+    "triangles": 1294
+  },
+  "SM_Bumblebee_Head": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      0.0,
+      0.0,
+      79.19999694824219
+    ],
+    "triangles": 23756
+  },
+  "SM_Bumblebee_Eyes": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      0.0,
+      0.0,
+      113.19999694824219
+    ],
+    "triangles": 3148
+  },
+  "SM_Bumblebee_WingL": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      -3.4200000762939453,
+      22.0,
+      63.0
+    ],
+    "triangles": 2096
+  },
+  "SM_Bumblebee_WingR": {
+    "folder": "NPC/Character/Bumblebee",
+    "pivot": [
+      3.4200000762939453,
+      22.0,
+      63.0
+    ],
+    "triangles": 2096
+  },
+  "SM_CarpenterBee_Body": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4170
+  },
+  "SM_CarpenterBee_LegL": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_CarpenterBee_ArmL": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_CarpenterBee_LegR": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_CarpenterBee_ArmR": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_CarpenterBee_Head": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 27394
+  },
+  "SM_CarpenterBee_Eyes": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      0.0,
+      0.0,
+      118.4800033569336
+    ],
+    "triangles": 3100
+  },
+  "SM_CarpenterBee_WingL": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_CarpenterBee_WingR": {
+    "folder": "NPC/Character/CarpenterBee",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_MasonBee_Body": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4158
+  },
+  "SM_MasonBee_LegL": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      35.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_MasonBee_ArmL": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      67.76000213623047
+    ],
+    "triangles": 1294
+  },
+  "SM_MasonBee_LegR": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      35.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_MasonBee_ArmR": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      67.76000213623047
+    ],
+    "triangles": 1294
+  },
+  "SM_MasonBee_Head": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      0.0,
+      0.0,
+      77.44000244140625
+    ],
+    "triangles": 25500
+  },
+  "SM_MasonBee_Eyes": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      0.0,
+      0.0,
+      113.44000244140625
+    ],
+    "triangles": 3024
+  },
+  "SM_MasonBee_WingL": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      61.599998474121094
+    ],
+    "triangles": 2096
+  },
+  "SM_MasonBee_WingR": {
+    "folder": "NPC/Character/MasonBee",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      61.599998474121094
+    ],
+    "triangles": 2096
+  },
+  "SM_SweatBee_Body": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2812
+  },
+  "SM_SweatBee_LegL": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_SweatBee_ArmL": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_SweatBee_LegR": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      37.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_SweatBee_ArmR": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      72.37999725341797
+    ],
+    "triangles": 1294
+  },
+  "SM_SweatBee_Head": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      0.0,
+      0.0,
+      82.72000122070312
+    ],
+    "triangles": 29482
+  },
+  "SM_SweatBee_Eyes": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      0.0,
+      0.0,
+      116.72000122070312
+    ],
+    "triangles": 3100
+  },
+  "SM_SweatBee_WingL": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_SweatBee_WingR": {
+    "folder": "NPC/Character/SweatBee",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      65.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_GiantHornet_Body": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4474
+  },
+  "SM_GiantHornet_LegL": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 794
+  },
+  "SM_GiantHornet_ArmL": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_GiantHornet_LegR": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 794
+  },
+  "SM_GiantHornet_ArmR": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_GiantHornet_Head": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      0.0,
+      0.0,
+      86.23999786376953
+    ],
+    "triangles": 24388
+  },
+  "SM_GiantHornet_Eyes": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      0.0,
+      0.0,
+      120.23999786376953
+    ],
+    "triangles": 3100
+  },
+  "SM_GiantHornet_WingL": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_GiantHornet_WingR": {
+    "folder": "NPC/Character/GiantHornet",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_PaperWasp_Body": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3922
+  },
+  "SM_PaperWasp_LegL": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      36.0
+    ],
+    "triangles": 794
+  },
+  "SM_PaperWasp_ArmL": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      69.30000305175781
+    ],
+    "triangles": 1294
+  },
+  "SM_PaperWasp_LegR": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      36.0
+    ],
+    "triangles": 794
+  },
+  "SM_PaperWasp_ArmR": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      69.30000305175781
+    ],
+    "triangles": 1294
+  },
+  "SM_PaperWasp_Head": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      0.0,
+      0.0,
+      79.19999694824219
+    ],
+    "triangles": 25040
+  },
+  "SM_PaperWasp_Eyes": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      0.0,
+      0.0,
+      113.19999694824219
+    ],
+    "triangles": 3148
+  },
+  "SM_PaperWasp_WingL": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      63.0
+    ],
+    "triangles": 2096
+  },
+  "SM_PaperWasp_WingR": {
+    "folder": "NPC/Character/PaperWasp",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      63.0
+    ],
+    "triangles": 2096
+  },
+  "SM_BlackAnt_Body": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3768
+  },
+  "SM_BlackAnt_LegL": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_BlackAnt_ArmL": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_BlackAnt_LegR": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_BlackAnt_ArmR": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_BlackAnt_Head": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 24420
+  },
+  "SM_BlackAnt_Eyes": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      120.4800033569336
+    ],
+    "triangles": 2976
+  },
+  "SM_BlackAnt_WingL": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_BlackAnt_WingR": {
+    "folder": "NPC/Character/BlackAnt",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_WeaverAnt_Body": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3162
+  },
+  "SM_WeaverAnt_LegL": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      -12.65999984741211,
+      1.0,
+      35.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_WeaverAnt_ArmL": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      -24.264999389648438,
+      0.0,
+      67.76000213623047
+    ],
+    "triangles": 1294
+  },
+  "SM_WeaverAnt_LegR": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      12.65999984741211,
+      1.0,
+      35.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_WeaverAnt_ArmR": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      24.264999389648438,
+      0.0,
+      67.76000213623047
+    ],
+    "triangles": 1294
+  },
+  "SM_WeaverAnt_Head": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      77.44000244140625
+    ],
+    "triangles": 24128
+  },
+  "SM_WeaverAnt_Eyes": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      0.0,
+      0.0,
+      111.44000244140625
+    ],
+    "triangles": 3100
+  },
+  "SM_WeaverAnt_WingL": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      -3.1649999618530273,
+      22.0,
+      61.599998474121094
+    ],
+    "triangles": 2096
+  },
+  "SM_WeaverAnt_WingR": {
+    "folder": "NPC/Character/WeaverAnt",
+    "pivot": [
+      3.1649999618530273,
+      22.0,
+      61.599998474121094
+    ],
+    "triangles": 2096
+  },
+  "SM_RiceGrasshopper_Body": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2964
+  },
+  "SM_RiceGrasshopper_LegL": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 936
+  },
+  "SM_RiceGrasshopper_ArmL": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_RiceGrasshopper_LegR": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 936
+  },
+  "SM_RiceGrasshopper_ArmR": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_RiceGrasshopper_Head": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      93.27999877929688
+    ],
+    "triangles": 25012
+  },
+  "SM_RiceGrasshopper_Eyes": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      127.27999877929688
+    ],
+    "triangles": 3148
+  },
+  "SM_RiceGrasshopper_WingL": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 1744
+  },
+  "SM_RiceGrasshopper_WingR": {
+    "folder": "NPC/Character/RiceGrasshopper",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 1744
+  },
+  "SM_Locust_Body": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3162
+  },
+  "SM_Locust_LegL": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      44.0
+    ],
+    "triangles": 936
+  },
+  "SM_Locust_ArmL": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      84.69999694824219
+    ],
+    "triangles": 1294
+  },
+  "SM_Locust_LegR": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      44.0
+    ],
+    "triangles": 936
+  },
+  "SM_Locust_ArmR": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      84.69999694824219
+    ],
+    "triangles": 1294
+  },
+  "SM_Locust_Head": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      0.0,
+      0.0,
+      96.80000305175781
+    ],
+    "triangles": 27530
+  },
+  "SM_Locust_Eyes": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      0.0,
+      0.0,
+      130.8000030517578
+    ],
+    "triangles": 3100
+  },
+  "SM_Locust_WingL": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      77.0
+    ],
+    "triangles": 1744
+  },
+  "SM_Locust_WingR": {
+    "folder": "NPC/Character/Locust",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      77.0
+    ],
+    "triangles": 1744
+  },
+  "SM_LongheadedGrasshopper_Body": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2508
+  },
+  "SM_LongheadedGrasshopper_LegL": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 936
+  },
+  "SM_LongheadedGrasshopper_ArmL": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_LongheadedGrasshopper_LegR": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 936
+  },
+  "SM_LongheadedGrasshopper_ArmR": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_LongheadedGrasshopper_Head": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 24768
+  },
+  "SM_LongheadedGrasshopper_Eyes": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      0.0,
+      0.0,
+      123.76000213623047
+    ],
+    "triangles": 3044
+  },
+  "SM_LongheadedGrasshopper_WingL": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 1744
+  },
+  "SM_LongheadedGrasshopper_WingR": {
+    "folder": "NPC/Character/LongheadedGrasshopper",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 1744
+  },
+  "SM_Bandwing_Body": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2520
+  },
+  "SM_Bandwing_LegL": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      43.20000076293945
+    ],
+    "triangles": 936
+  },
+  "SM_Bandwing_ArmL": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      83.16000366210938
+    ],
+    "triangles": 1294
+  },
+  "SM_Bandwing_LegR": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      43.20000076293945
+    ],
+    "triangles": 936
+  },
+  "SM_Bandwing_ArmR": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      83.16000366210938
+    ],
+    "triangles": 1294
+  },
+  "SM_Bandwing_Head": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      0.0,
+      0.0,
+      95.04000091552734
+    ],
+    "triangles": 26104
+  },
+  "SM_Bandwing_Eyes": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      0.0,
+      0.0,
+      131.0399932861328
+    ],
+    "triangles": 2976
+  },
+  "SM_Bandwing_WingL": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      75.5999984741211
+    ],
+    "triangles": 1744
+  },
+  "SM_Bandwing_WingR": {
+    "folder": "NPC/Character/Bandwing",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      75.5999984741211
+    ],
+    "triangles": 1744
+  },
+  "SM_Katydid_Body": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3922
+  },
+  "SM_Katydid_LegL": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      40.0
+    ],
+    "triangles": 850
+  },
+  "SM_Katydid_ArmL": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_Katydid_LegR": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      40.0
+    ],
+    "triangles": 850
+  },
+  "SM_Katydid_ArmR": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_Katydid_Head": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      0.0,
+      0.0,
+      88.0
+    ],
+    "triangles": 30166
+  },
+  "SM_Katydid_Eyes": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      0.0,
+      0.0,
+      120.0
+    ],
+    "triangles": 3044
+  },
+  "SM_Katydid_WingL": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      70.0
+    ],
+    "triangles": 1744
+  },
+  "SM_Katydid_WingR": {
+    "folder": "NPC/Character/Katydid",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      70.0
+    ],
+    "triangles": 1744
+  },
+  "SM_Conehead_Body": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2812
+  },
+  "SM_Conehead_LegL": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 936
+  },
+  "SM_Conehead_ArmL": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_Conehead_LegR": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 936
+  },
+  "SM_Conehead_ArmR": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_Conehead_Head": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      0.0,
+      0.0,
+      93.27999877929688
+    ],
+    "triangles": 25012
+  },
+  "SM_Conehead_Eyes": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      0.0,
+      0.0,
+      127.27999877929688
+    ],
+    "triangles": 3100
+  },
+  "SM_Conehead_WingL": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 1744
+  },
+  "SM_Conehead_WingR": {
+    "folder": "NPC/Character/Conehead",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 1744
+  },
+  "SM_BushCricket_Body": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 2340
+  },
+  "SM_BushCricket_LegL": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      44.0
+    ],
+    "triangles": 850
+  },
+  "SM_BushCricket_ArmL": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      84.69999694824219
+    ],
+    "triangles": 1294
+  },
+  "SM_BushCricket_LegR": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      44.0
+    ],
+    "triangles": 850
+  },
+  "SM_BushCricket_ArmR": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      84.69999694824219
+    ],
+    "triangles": 1294
+  },
+  "SM_BushCricket_Head": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      96.80000305175781
+    ],
+    "triangles": 24716
+  },
+  "SM_BushCricket_Eyes": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      130.8000030517578
+    ],
+    "triangles": 3100
+  },
+  "SM_BushCricket_WingL": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      77.0
+    ],
+    "triangles": 1744
+  },
+  "SM_BushCricket_WingR": {
+    "folder": "NPC/Character/BushCricket",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      77.0
+    ],
+    "triangles": 1744
+  },
+  "SM_BellCricket_Body": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3768
+  },
+  "SM_BellCricket_LegL": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 936
+  },
+  "SM_BellCricket_ArmL": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_BellCricket_LegR": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 936
+  },
+  "SM_BellCricket_ArmR": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_BellCricket_Head": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 25928
+  },
+  "SM_BellCricket_Eyes": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      123.76000213623047
+    ],
+    "triangles": 3016
+  },
+  "SM_BellCricket_WingL": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 1744
+  },
+  "SM_BellCricket_WingR": {
+    "folder": "NPC/Character/BellCricket",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 1744
+  },
+  "SM_FieldCricket_Body": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3184
+  },
+  "SM_FieldCricket_LegL": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      -11.279999732971191,
+      1.0,
+      43.20000076293945
+    ],
+    "triangles": 850
+  },
+  "SM_FieldCricket_ArmL": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      -21.6200008392334,
+      0.0,
+      83.16000366210938
+    ],
+    "triangles": 1294
+  },
+  "SM_FieldCricket_LegR": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      11.279999732971191,
+      1.0,
+      43.20000076293945
+    ],
+    "triangles": 850
+  },
+  "SM_FieldCricket_ArmR": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      21.6200008392334,
+      0.0,
+      83.16000366210938
+    ],
+    "triangles": 1294
+  },
+  "SM_FieldCricket_Head": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      95.04000091552734
+    ],
+    "triangles": 25388
+  },
+  "SM_FieldCricket_Eyes": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      131.0399932861328
+    ],
+    "triangles": 3004
+  },
+  "SM_FieldCricket_WingL": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      -2.819999933242798,
+      22.0,
+      75.5999984741211
+    ],
+    "triangles": 1744
+  },
+  "SM_FieldCricket_WingR": {
+    "folder": "NPC/Character/FieldCricket",
+    "pivot": [
+      2.819999933242798,
+      22.0,
+      75.5999984741211
+    ],
+    "triangles": 1744
+  },
+  "SM_MoleCricket_Body": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4474
+  },
+  "SM_MoleCricket_LegL": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      -13.680000305175781,
+      1.0,
+      40.0
+    ],
+    "triangles": 850
+  },
+  "SM_MoleCricket_ArmL": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      -26.219999313354492,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_MoleCricket_LegR": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      13.680000305175781,
+      1.0,
+      40.0
+    ],
+    "triangles": 850
+  },
+  "SM_MoleCricket_ArmR": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      26.219999313354492,
+      0.0,
+      77.0
+    ],
+    "triangles": 1294
+  },
+  "SM_MoleCricket_Head": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      88.0
+    ],
+    "triangles": 24800
+  },
+  "SM_MoleCricket_Eyes": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      0.0,
+      0.0,
+      122.0
+    ],
+    "triangles": 3004
+  },
+  "SM_MoleCricket_WingL": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      -3.4200000762939453,
+      22.0,
+      70.0
+    ],
+    "triangles": 1744
+  },
+  "SM_MoleCricket_WingR": {
+    "folder": "NPC/Character/MoleCricket",
+    "pivot": [
+      3.4200000762939453,
+      22.0,
+      70.0
+    ],
+    "triangles": 1744
+  },
+  "SM_ScarletSkimmer_Body": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3576
+  },
+  "SM_ScarletSkimmer_LegL": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 880
+  },
+  "SM_ScarletSkimmer_ArmL": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_ScarletSkimmer_LegR": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 880
+  },
+  "SM_ScarletSkimmer_ArmR": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_ScarletSkimmer_Head": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 28658
+  },
+  "SM_ScarletSkimmer_Eyes": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      123.76000213623047
+    ],
+    "triangles": 3148
+  },
+  "SM_ScarletSkimmer_WingL": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2096
+  },
+  "SM_ScarletSkimmer_WingR": {
+    "folder": "NPC/Character/ScarletSkimmer",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2096
+  },
+  "SM_AutumnDarter_Body": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4252
+  },
+  "SM_AutumnDarter_LegL": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_AutumnDarter_ArmL": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_AutumnDarter_LegR": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_AutumnDarter_ArmR": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_AutumnDarter_Head": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      0.0,
+      0.0,
+      93.27999877929688
+    ],
+    "triangles": 25628
+  },
+  "SM_AutumnDarter_Eyes": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      0.0,
+      0.0,
+      127.27999877929688
+    ],
+    "triangles": 3100
+  },
+  "SM_AutumnDarter_WingL": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_AutumnDarter_WingR": {
+    "folder": "NPC/Character/AutumnDarter",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_BlueSkimmer_Body": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3880
+  },
+  "SM_BlueSkimmer_LegL": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_BlueSkimmer_ArmL": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_BlueSkimmer_LegR": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_BlueSkimmer_ArmR": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_BlueSkimmer_Head": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      86.23999786376953
+    ],
+    "triangles": 25104
+  },
+  "SM_BlueSkimmer_Eyes": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      120.23999786376953
+    ],
+    "triangles": 3120
+  },
+  "SM_BlueSkimmer_WingL": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_BlueSkimmer_WingR": {
+    "folder": "NPC/Character/BlueSkimmer",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_PiedSkimmer_Body": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3588
+  },
+  "SM_PiedSkimmer_LegL": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_PiedSkimmer_ArmL": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_PiedSkimmer_LegR": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 880
+  },
+  "SM_PiedSkimmer_ArmR": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_PiedSkimmer_Head": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      91.5199966430664
+    ],
+    "triangles": 27968
+  },
+  "SM_PiedSkimmer_Eyes": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      127.5199966430664
+    ],
+    "triangles": 3004
+  },
+  "SM_PiedSkimmer_WingL": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_PiedSkimmer_WingR": {
+    "folder": "NPC/Character/PiedSkimmer",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_ButterflySkimmer_Body": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 3408
+  },
+  "SM_ButterflySkimmer_LegL": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_ButterflySkimmer_ArmL": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_ButterflySkimmer_LegR": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_ButterflySkimmer_ArmR": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_ButterflySkimmer_Head": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 31186
+  },
+  "SM_ButterflySkimmer_Eyes": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      0.0,
+      0.0,
+      116.4800033569336
+    ],
+    "triangles": 3148
+  },
+  "SM_ButterflySkimmer_WingL": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_ButterflySkimmer_WingR": {
+    "folder": "NPC/Character/ButterflySkimmer",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_Goldenring_Body": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4230
+  },
+  "SM_Goldenring_LegL": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 880
+  },
+  "SM_Goldenring_ArmL": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_Goldenring_LegR": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      40.79999923706055
+    ],
+    "triangles": 880
+  },
+  "SM_Goldenring_ArmR": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      78.54000091552734
+    ],
+    "triangles": 1294
+  },
+  "SM_Goldenring_Head": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      0.0,
+      0.0,
+      89.76000213623047
+    ],
+    "triangles": 25188
+  },
+  "SM_Goldenring_Eyes": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      0.0,
+      0.0,
+      123.76000213623047
+    ],
+    "triangles": 3100
+  },
+  "SM_Goldenring_WingL": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2096
+  },
+  "SM_Goldenring_WingR": {
+    "folder": "NPC/Character/Goldenring",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      71.4000015258789
+    ],
+    "triangles": 2096
+  },
+  "SM_Emperor_Body": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4990
+  },
+  "SM_Emperor_LegL": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      -11.520000457763672,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_Emperor_ArmL": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      -22.079999923706055,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_Emperor_LegR": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      11.520000457763672,
+      1.0,
+      42.400001525878906
+    ],
+    "triangles": 794
+  },
+  "SM_Emperor_ArmR": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      22.079999923706055,
+      0.0,
+      81.62000274658203
+    ],
+    "triangles": 1294
+  },
+  "SM_Emperor_Head": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      0.0,
+      0.0,
+      93.27999877929688
+    ],
+    "triangles": 25736
+  },
+  "SM_Emperor_Eyes": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      0.0,
+      0.0,
+      127.27999877929688
+    ],
+    "triangles": 3072
+  },
+  "SM_Emperor_WingL": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      -2.880000114440918,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_Emperor_WingR": {
+    "folder": "NPC/Character/Emperor",
+    "pivot": [
+      2.880000114440918,
+      22.0,
+      74.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_Jewelwing_Body": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4836
+  },
+  "SM_Jewelwing_LegL": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      -10.5600004196167,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_Jewelwing_ArmL": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      -20.239999771118164,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_Jewelwing_LegR": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      10.5600004196167,
+      1.0,
+      39.20000076293945
+    ],
+    "triangles": 880
+  },
+  "SM_Jewelwing_ArmR": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      20.239999771118164,
+      0.0,
+      75.45999908447266
+    ],
+    "triangles": 1294
+  },
+  "SM_Jewelwing_Head": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      0.0,
+      0.0,
+      86.23999786376953
+    ],
+    "triangles": 26228
+  },
+  "SM_Jewelwing_Eyes": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      0.0,
+      0.0,
+      120.23999786376953
+    ],
+    "triangles": 3148
+  },
+  "SM_Jewelwing_WingL": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      -2.640000104904175,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_Jewelwing_WingR": {
+    "folder": "NPC/Character/Jewelwing",
+    "pivot": [
+      2.640000104904175,
+      22.0,
+      68.5999984741211
+    ],
+    "triangles": 2096
+  },
+  "SM_Bluetail_Body": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 5542
+  },
+  "SM_Bluetail_LegL": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      -10.5600004196167,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 794
+  },
+  "SM_Bluetail_ArmL": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      -20.239999771118164,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Bluetail_LegR": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      10.5600004196167,
+      1.0,
+      41.599998474121094
+    ],
+    "triangles": 794
+  },
+  "SM_Bluetail_ArmR": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      20.239999771118164,
+      0.0,
+      80.08000183105469
+    ],
+    "triangles": 1294
+  },
+  "SM_Bluetail_Head": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      0.0,
+      0.0,
+      91.5199966430664
+    ],
+    "triangles": 25400
+  },
+  "SM_Bluetail_Eyes": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      0.0,
+      0.0,
+      123.5199966430664
+    ],
+    "triangles": 3100
+  },
+  "SM_Bluetail_WingL": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      -2.640000104904175,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_Bluetail_WingR": {
+    "folder": "NPC/Character/Bluetail",
+    "pivot": [
+      2.640000104904175,
+      22.0,
+      72.80000305175781
+    ],
+    "triangles": 2096
+  },
+  "SM_RedDamsel_Body": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "triangles": 4032
+  },
+  "SM_RedDamsel_LegL": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      -10.5600004196167,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_RedDamsel_ArmL": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      -20.239999771118164,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_RedDamsel_LegR": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      10.5600004196167,
+      1.0,
+      38.400001525878906
+    ],
+    "triangles": 880
+  },
+  "SM_RedDamsel_ArmR": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      20.239999771118164,
+      0.0,
+      73.91999816894531
+    ],
+    "triangles": 1294
+  },
+  "SM_RedDamsel_Head": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      0.0,
+      0.0,
+      84.4800033569336
+    ],
+    "triangles": 27224
+  },
+  "SM_RedDamsel_Eyes": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      0.0,
+      0.0,
+      118.4800033569336
+    ],
+    "triangles": 3100
+  },
+  "SM_RedDamsel_WingL": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      -2.640000104904175,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  },
+  "SM_RedDamsel_WingR": {
+    "folder": "NPC/Character/RedDamsel",
+    "pivot": [
+      2.640000104904175,
+      22.0,
+      67.19999694824219
+    ],
+    "triangles": 2096
+  }
+}
