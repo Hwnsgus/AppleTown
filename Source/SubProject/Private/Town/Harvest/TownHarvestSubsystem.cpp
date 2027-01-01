@@ -11,6 +11,7 @@
 #include "Object/Collectible/TownCoast.h"
 #include "Object/Collectible/TownFishingLine.h"
 #include "Object/Collectible/TownPickup.h"
+#include "Town/Decoration/TownGuestEditSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "EngineUtils.h"
 
@@ -24,7 +25,9 @@ void UTownHarvestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Manager->OnFishingStage.AddUObject(this,&ThisClass::OnFishingStage);
     Collection.InitializeDependency<UTownGuestSubsystem>()->PutBack.BindWeakLambda(this,[this](ATownCharacterBase* User,FName Item)
     {
-        if (!SpawnItem(Item,User->GetActorLocation(),Landing(User,User->GetActorForwardVector()*94,Item)))
+        // Furniture does not lie about.
+        if (!TownItems::IsPickup(Item)) GetWorld()->GetSubsystem<UTownGuestEditSubsystem>()->GiveBack(Item);
+        else if (!SpawnItem(Item,User->GetActorLocation(),Landing(User,User->GetActorForwardVector()*94,Item)))
             UE_LOG(LogTemp,Error,TEXT("%s could not be put back"),*Item.ToString());
     });
 }
@@ -198,14 +201,17 @@ bool UTownHarvestSubsystem::Resolve(ATownCharacterBase* User, UTownInteractionPo
     }
 }
 
+ATownPickup* UTownHarvestSubsystem::LayDown(ATownCharacterBase& User,FName Item)
+{
+    return SpawnItem(Item,User.GetActorLocation(),Landing(&User,User.GetActorForwardVector()*102,Item));
+}
+
 bool UTownHarvestSubsystem::PutDown(ATownCharacterBase* User,int32 Slot)
 {
     if (!IsValid(User) || User->GetWorld()!=GetWorld() || User->IsVisitor()) return false;
     const FTownStack Stack = User->Inventory->GetSlot(Slot);
     if (!TownItems::IsPickup(Stack.Item)) return false;
-    const FVector Origin = User->GetActorLocation();
-    const FVector End = Landing(User,User->GetActorForwardVector()*102,Stack.Item);
-    auto* Drop = SpawnItem(Stack.Item,Origin,End);
+    auto* Drop = LayDown(*User,Stack.Item);
     if (!Drop) return false;
     if (User->Inventory->RemoveAt(Slot)) return true;
     Drop->Destroy();

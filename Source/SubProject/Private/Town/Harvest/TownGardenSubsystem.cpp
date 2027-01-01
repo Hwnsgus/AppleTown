@@ -2,9 +2,11 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Decoration/TownEditPassComponent.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Harvest/TownField.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 
 void UTownGardenSubsystem::OnWorldBeginPlay(UWorld& World)
 {
@@ -27,6 +29,9 @@ void UTownGardenSubsystem::Deinitialize()
 void UTownGardenSubsystem::Cycle()
 {
     Choice=(Choice+1)%3;
+    // The host plants for a guest, and has to know what.
+    const auto* PC=GetWorld()->GetNetMode()==NM_Client ? GetWorld()->GetFirstPlayerController() : nullptr;
+    if (auto* Pass=PC && PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UTownEditPassComponent>() : nullptr) Pass->ServerChoose(Choice);
 }
 
 FString UTownGardenSubsystem::Prompt() const
@@ -102,28 +107,31 @@ void UTownGardenSubsystem::Refresh(int32 Day,ETownPhase Phase)
 
 FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
 {
-    if (User->IsVisitor())
+    if (!UTownEditPassComponent::Allows(User))
     {
-        User->Tell(FText::FromString(TEXT("친구 섬의 땅에는 심거나 뽑을 수 없어요")),TEXT("Full"));
+        User->Tell(FText::FromString(TEXT("편집 권한이 없어 심거나 뽑을 수 없어요")),TEXT("Full"));
         return {};
     }
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     auto* Grid=Layout->IslandGrid();
-    if (!Grid || !Layout->IsAvailable() || Layout->IsIndoors()) return {};
+    if (!Grid || !TownField::IsOutside(*User)) return {};
+    const auto* Pass=User->IsRemoteGuest() ? User->FindComponentByClass<UTownEditPassComponent>() : nullptr;
+    const int32 Wanted=Pass ? Pass->Seed()%3 : Choice;
     // Project from the current cell center so a diagonal step always leaves that cell.
     FIntPoint Feet,Cell;
     if (!Grid->WorldToCell(User->GetActorLocation(),Feet) ||
         !Grid->WorldToCell(Grid->CellCenter(Feet)+User->GetActorForwardVector()*Grid->TileCm,Cell) || Cell==Feet) return {};
-    const bool bRemove=Choice==2;
+    const bool bRemove=Wanted==2;
     if (bRemove ? !Contains(Cell) : !Layout->FreeSoil(Cell,false,User))
     {
         User->Tell(FText::FromString(bRemove ? TEXT("앞에 직접 심은 식물이 없어요") : TEXT("한 칸 앞에 빈 풀밭이 필요해요")),TEXT("Full"));
         return {};
     }
-    const FName Kind=Choice==0 ? TEXT("Linden") : TEXT("Rose");
+    const FName Kind=Wanted==0 ? TEXT("Linden") : TEXT("Rose");
     return {.65f,[this,Layout,Cell,Kind,bRemove,User](bool bFinish)
     {
-        if (!bFinish || !Layout->IsAvailable() || Layout->IsIndoors()) return false;
+        // The host can take the permission back in the middle of it.
+        if (!bFinish || !TownField::IsOutside(*User) || !UTownEditPassComponent::Allows(User)) return false;
         if (bRemove)
         {
             if (!Plants.Remove(Cell)) return false;

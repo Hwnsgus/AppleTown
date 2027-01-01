@@ -48,6 +48,7 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
     using namespace TownPhoneUI;
     const auto* View=PC->GetLocalPlayer()->GetSubsystem<UTownPhoneView>();
     if (View->Page()==ETownPhonePage::Storage) { DrawStorage(PC,User); return; }
+    if (View->Page()==ETownPhonePage::Visitors) { DrawVisitors(PC); return; }
     FBagCanvas UI(*this,Canvas,PC);
     DrawRect(FLinearColor(.018f,.039f,.067f,.38f),0,0,Canvas->SizeX,Canvas->SizeY);
     const auto Apps=View->Apps();
@@ -60,21 +61,33 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
     UI.Box(X+26,Y+29,12,12,6,Coral);
     UI.Text(TEXT("사과마을"),X+93,Y+35,21,Cream,96);
     UI.Text(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Label().ToString(),X+W-110,Y+35,17,Hush,170);
+    // The tools below stay where they are when the list grows.
+    const float Pitch=FMath::Min(59.f,306.f/Apps.Num()),Tall=Pitch-6;
     for (int32 I=0;I<Apps.Num();++I)
     {
         const auto App=Apps[I];
-        const float L=X+20,T=Y+67+I*59;
-        const bool bHover=UI.Hover(L,T,W-40,53);
-        UI.Box(L,T,W-40,53,14,bHover ? Mint : RowColor);
-        UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+26,42);
-        UI.Text(View->AppName(App),X+W*.5f,T+26,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
+        const float L=X+20,T=Y+67+I*Pitch;
+        const bool bHover=UI.Hover(L,T,W-40,Tall);
+        UI.Box(L,T,W-40,Tall,14,bHover ? Mint : RowColor);
+        if (App==ETownPhoneApp::Visitors)
+        {
+            // Two friends side by side.
+            for (int32 J=0;J<2;++J)
+            {
+                const FLinearColor Tint=J ? Honey : Coral;
+                UI.Box(L+17+13*J,T+Tall*.5f-15+3*J,13,13,6,Tint);
+                UI.Box(L+13+13*J,T+Tall*.5f+3*J,20,14,7,Tint);
+            }
+        }
+        else UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+Tall*.5f,FMath::Min(42.f,Tall-5));
+        UI.Text(View->AppName(App),X+W*.5f,T+Tall*.5f,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
         if (App==ETownPhoneApp::Gifts)
         {
-            UI.Box(L+W-87,T+12,29,29,14,Coral);
-            UI.Text(FString::FromInt(GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()),L+W-72,T+26,17,Cream);
+            UI.Box(L+W-87,T+Tall*.5f-14,29,29,14,Coral);
+            UI.Text(FString::FromInt(GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()),L+W-72,T+Tall*.5f,17,Cream);
         }
-        else UI.Text(TEXT("›"),L+W-72,T+25,25,bHover ? Ink : Mint);
-        UI.Hit(FName(TEXT("PhoneApp"),int32(App)+1),L,T,W-40,53);
+        else UI.Text(TEXT("›"),L+W-72,T+Tall*.5f-1,25,bHover ? Ink : Mint);
+        UI.Hit(FName(TEXT("PhoneApp"),int32(App)+1),L,T,W-40,Tall);
     }
     const auto Tools=TownFieldTools::List();
     const int32 Held=TownFieldTools::Equipped(*User->GetAbilitySystemComponent());

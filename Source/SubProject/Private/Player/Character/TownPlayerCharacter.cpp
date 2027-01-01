@@ -20,6 +20,7 @@
 #include "Core/Wallet/TownWalletComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
+#include "Town/Decoration/TownEditPassComponent.h"
 #include "Town/Housing/TownLoanComponent.h"
 #include "Town/Housing/TownPassComponent.h"
 
@@ -43,6 +44,7 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     Storage = CreateDefaultSubobject<UTownStorageComponent>(TEXT("Storage"));
     HostLine = CreateDefaultSubobject<UTownHostLineComponent>(TEXT("HostLine"));
     Pass = CreateDefaultSubobject<UTownPassComponent>(TEXT("Pass"));
+    EditPass = CreateDefaultSubobject<UTownEditPassComponent>(TEXT("EditPass"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);

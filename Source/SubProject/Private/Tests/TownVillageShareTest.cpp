@@ -81,6 +81,8 @@ void Compare(FAutomationTestBase& Test,const FWindow& Host,const FWindow& Guest,
     Test.TestTrue(At(TEXT("A tree without fruit")),Bare>0);
     const auto Mine=Ground(Host),Theirs=Ground(Guest);
     Test.TestTrue(At(FString::Printf(TEXT("%d things on the ground, %d seen"),Mine.Num(),Theirs.Num())),Mine.Num()>20 && Mine==Theirs);
+    for (const auto& Thing : Mine) if (!Theirs.Contains(Thing)) Test.AddInfo(TEXT("Only the host has ")+Thing);
+    for (const auto& Thing : Theirs) if (!Mine.Contains(Thing)) Test.AddInfo(TEXT("Only the guest has ")+Thing);
     const auto Grown=Field(Host),Seen=Field(Guest);
     Test.TestTrue(At(FString::Printf(TEXT("%d plants, sites and finds, %d seen"),Grown.Num(),Seen.Num())),Grown.Num()>40 && Grown==Seen);
     for (TActorIterator<ATownPlayerCharacter> It(Host.World());It;++It)
@@ -190,6 +192,13 @@ bool FTownVillageShareTest::RunTest(const FString& Parameters)
         AddInfo(FString::Printf(TEXT("The resident walked %.0f, the guest saw %.0f, never more than %.0f apart"),Mine,Theirs,S.Furthest));
         TestTrue(TEXT("Walks in both windows"),Mine>70. && Theirs>70. && FMath::Abs(Mine-Theirs)<60. && S.Furthest<70.);
         TestTrue(TEXT("Seen in motion"),Copy->GetVelocity().Size2D()>20. || S.Walker->GetVelocity().Size2D()<20.);
+        P.Since=FPlatformTime::Seconds();
+        return true;
+    });
+    Step(TEXT("The news has arrived"),[this,Party,Scene,&P,&S]
+    {
+        // Fruit takes a moment to fall and to be told about. Whatever still differs after that is a fault.
+        if (Ground(P[0])!=Ground(P[1]) && FPlatformTime::Seconds()-P.Since<10.) return false;
         Compare(*this,P[0],P[1],TEXT("First guest"));
         // The names are made up by the host.
         TestEqual(TEXT("The host's name"),P[0].Player()->GetPlayerState()->GetPlayerName(),FString(TEXT("방장")));

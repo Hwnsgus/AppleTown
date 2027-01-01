@@ -28,6 +28,7 @@
 #include "Player/Input/TownController.h"
 #include "Settings/LevelEditorPlaySettings.h"
 #include "TimerManager.h"
+#include "UObject/UObjectIterator.h"
 #include "Tests/AutomationEditorCommon.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"

@@ -5,6 +5,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "TownSessionSubsystem.generated.h"
 
+class APlayerController;
 class UNetDriver;
 
 // The only place that opens, joins and leaves connections. Another way to find friends replaces just this.
@@ -29,6 +30,15 @@ public:
     // Goes back to our own island. The reason is shown there.
     void Leave(const FText& Reason=FText::GetEmpty());
 
+    // The host sends one guest home, once nothing is being handed over to them any more.
+    // That guest stays out until this game has been started again.
+    bool SendHome(APlayerController& Guest);
+    bool IsSendingHome(const APlayerController* Guest) const;
+    // A random number for each player's own save. It says nothing about the person, the account or the computer.
+    FString LoginOptions() const;
+    bool MayEnter(const FString& Options) const;
+    void Remember(const APlayerController& Guest,const FString& Options);
+
     bool IsOpen() const;
     // The port in use. Another one than asked for when that was taken.
     int32 Port() const;
@@ -43,6 +53,18 @@ private:
     FTimerHandle Leaving;
     double LeaveBy = 0;
     void Part();
+    FGuid Me;
+    struct FGoing
+    {
+        TWeakObjectPtr<APlayerController> Guest;
+        double Since = 0;
+        bool bTold = false;
+    };
+    TArray<FGoing> Going;
+    FTimerHandle Escort;
+    void SeeOff();
+    TMap<TWeakObjectPtr<const APlayerController>,FString> Callers;
+    TSet<FString> Unwelcome;
     FText Pending;
     bool IsKnocking(const UNetDriver* Driver) const;
     void OnNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error);

@@ -3,6 +3,7 @@
 #include "Player/Input/TownController.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Player/UI/TownHUD.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
 #include "GameFramework/GameStateBase.h"
@@ -28,6 +29,18 @@ void ATownGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     // Not up to the address somebody types. Spectators would be a way around the limit.
     GameSession->MaxPlayers=UTownSessionSubsystem::MaxPeople;
     GameSession->MaxSpectators=0;
+}
+
+void ATownGameMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
+{
+    Super::PreLogin(Options,Address,UniqueId,ErrorMessage);
+    if (ErrorMessage.IsEmpty() && !GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->MayEnter(Options)) ErrorMessage=TEXT("Not welcome");
+}
+
+FString ATownGameMode::InitNewPlayer(APlayerController* NewPlayer,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal)
+{
+    GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Remember(*NewPlayer,Options);
+    return Super::InitNewPlayer(NewPlayer,UniqueId,Options,Portal);
 }
 
 void ATownGameMode::PostLogin(APlayerController* NewPlayer)

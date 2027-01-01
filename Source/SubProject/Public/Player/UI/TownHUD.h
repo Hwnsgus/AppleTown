@@ -26,6 +26,7 @@ private:
     void DrawFinds(ATownController* PC, ATownCharacterBase* User, float X, float Y);
     void DrawPhone(ATownController* PC, ATownCharacterBase* User);
     void DrawStorage(ATownController* PC, ATownCharacterBase* User);
+    void DrawVisitors(ATownController* PC);
     void DrawPhoneKey(ATownController* PC, float X, float Y);
     void DrawSleep(ATownController* PC, class ATownCharacterBase* User);
     void DrawBubbles(ATownController* PC, ATownCharacterBase* User);

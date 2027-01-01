@@ -31,6 +31,8 @@ public:
 
     // While the host closes the island, guests finish what they have and start nothing new.
     void SetClosing(bool bNow);
+    // The same for one guest who is being sent home.
+    void SetLeaving(const ATownCharacterBase& Guest);
     // Deliveries not confirmed yet, by one guest or by all of them.
     int32 Underway(const ATownCharacterBase* Guest=nullptr) const;
 
@@ -72,10 +74,12 @@ private:
         int32 Heard=0;
         TArray<FTownStack> Known;
         bool bCopying=false;
+        bool bLeaving=false;
     };
     TArray<TSharedRef<FGuest>> Guests;
     bool bClosing=false;
     TSharedPtr<FGuest> Find(const UTownHostLineComponent& Line) const;
+    void Finish(ATownCharacterBase& Guest) const;
     void Gained(FName Item,TWeakPtr<FGuest> Whose);
     UFUNCTION()
     void ShowBags();

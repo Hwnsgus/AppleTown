@@ -15,10 +15,14 @@
 #include "Object/Building/TownCafe.h"
 #include "Object/Building/TownCounter.h"
 #include "Object/Collectible/TownAppleTree.h"
+#include "Player/Phone/TownPhoneView.h"
 #include "Player/Shopping/TownShopVisit.h"
 #include "Player/Working/TownCafeShift.h"
 #include "Player/UI/TownHUD.h"
 #include "ShaderCompiler.h"
+#include "Town/Decoration/TownEditPassComponent.h"
+#include "Town/Decoration/TownGuestEditSubsystem.h"
+#include "Town/Session/TownVisitorSubsystem.h"
 #include "UnrealClient.h"
 
 namespace TownVisitGallery
@@ -249,7 +253,7 @@ void Arrive(const TCHAR* Role)
 {
     Await(TEXT("open"));
     // One after the other, so that the friend is the first guest.
-    if (FCString::Strcmp(Role,TEXT("camera"))==0) Await(TEXT("friend"));
+    if (FCString::Strcmp(Role,TEXT("friend"))!=0) Await(TEXT("friend"));
     Act(TEXT("join"),[](double Passed)
     {
         if (Passed<2. || Cast<ATownHUD>(Me.PC()->GetHUD())->IsLoadingVillage()) return false;
@@ -479,14 +483,134 @@ void CameraShops()
     Tell(TEXT("done"));
 }
 
-FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend, camera, or host and camera with shops. Capture a visit in -game -TownNoSave."),
+// The third set: the host's own screen with the list of visitors, while two friends are here.
+void CameraVisitors()
+{
+    const auto Press=[](const TCHAR* Button,TFunction<int32()> Number){ Act(Button,[Button,Number](double){ Me.PC()->ClickBag(FName(Button,Number()+1)); return true; }); };
+    const auto Id=[](int32 Index){ return [Index]{ return Me.Get<UTownVisitorSubsystem>()->List()[Index].Id; }; };
+    Act(TEXT("open"),[](double Passed)
+    {
+        if (Passed<2. || Cast<ATownHUD>(Me.PC()->GetHUD())->IsLoadingVillage()) return false;
+        int32 Port=17791;
+        FParse::Value(FCommandLine::Get(),TEXT("VisitPort="),Port);
+        Me.Get<UTownClockSubsystem>()->Restore(1300.,FDateTime(2026,10,5));
+        return Me.Session()->Open(Port);
+    });
+    Tell(TEXT("open"));
+    Act(TEXT("phone"),[](double){ Me.PC()->TogglePhone(); return true; });
+    Press(TEXT("PhoneApp"),[]{ return int32(ETownPhoneApp::Visitors); });
+    Wait(.3);
+    Snap(TEXT("VisitorsNobody"));
+    Act(TEXT("close"),[](double){ Me.PC()->TogglePhone(); return true; });
+    Await(TEXT("friend"));
+    Await(TEXT("guest"));
+    Act(TEXT("together"),[](double)
+    {
+        const FVector Middle(-430,-60,0);
+        Put(Me.Player(),Middle,0);
+        Put(Guest(0),Middle+FVector(60,-170,0),60);
+        Put(Guest(1),Middle+FVector(60,170,0),-60);
+        return true;
+    });
+    Wait(1.);
+    Act(TEXT("phone"),[](double){ Me.PC()->TogglePhone(); return true; });
+    Wait(.3);
+    Snap(TEXT("PhoneVisitors"));
+    Press(TEXT("PhoneApp"),[]{ return int32(ETownPhoneApp::Visitors); });
+    Wait(.3);
+    Snap(TEXT("Visitors"));
+    Press(TEXT("PhoneAllow"),Id(0));
+    Wait(.3);
+    Snap(TEXT("VisitorsAllowed"));
+    Press(TEXT("PhoneKick"),Id(1));
+    Wait(.3);
+    Snap(TEXT("VisitorsKick"));
+    Press(TEXT("PhoneKickYes"),Id(1));
+    Act(TEXT("gone"),[](double){ return Me.Get<UTownVisitorSubsystem>()->List().Num()==1; });
+    Wait(.2);
+    Snap(TEXT("VisitorsOne"));
+    Tell(TEXT("done"));
+}
+
+// The fourth: a guest who may decorate.
+void HostEditing()
+{
+    Act(TEXT("open"),[](double Passed)
+    {
+        if (Passed<2. || Cast<ATownHUD>(Me.PC()->GetHUD())->IsLoadingVillage()) return false;
+        int32 Port=17791;
+        FParse::Value(FCommandLine::Get(),TEXT("VisitPort="),Port);
+        Me.Get<UTownClockSubsystem>()->Restore(1300.,FDateTime(2026,10,5));
+        return Me.Session()->Open(Port);
+    });
+    Tell(TEXT("open"));
+    Tell(TEXT("friend"));
+    Await(TEXT("camera"));
+    Act(TEXT("allowed"),[](double)
+    {
+        Put(Me.Player(),FVector(-430,-230,0),60);
+        Put(Guest(0),FVector(-430,-60,0),0);
+        return Me.Get<UTownVisitorSubsystem>()->AllowEditing(Me.Get<UTownVisitorSubsystem>()->List()[0].Id,true);
+    });
+    Await(TEXT("done"));
+}
+
+void CameraEditing()
+{
+    Arrive(TEXT("camera"));
+    Act(TEXT("allowed"),[](double){ return UTownEditPassComponent::Allows(Me.Player()); });
+    Wait(.4);
+    Snap(TEXT("EditAllowed"));
+    Act(TEXT("decorates"),[](double)
+    {
+        for (const FName Item : {TownItems::Bench,TownItems::Lamp,TownItems::Chair}) Me.Player()->Inventory->TryAdd(Item,2);
+        Me.PC()->ClickBag(TEXT("Decorate"));
+        return Me.PC()->IsDecorating() && Me.PC()->Decorator()->UseFurniture(TownItems::Bench);
+    });
+    Wait(1.);
+    Act(TEXT("puts up a bench"),[](double)
+    {
+        // The nearest free lawn to the middle of the picture.
+        const auto* Layout=Me.Get<UTownDecorationSubsystem>();
+        const auto* Grid=Layout->IslandGrid();
+        FTownFurnishing Best;
+        double Near=1e9;
+        for (int32 I=0;I<Grid->Editable.X*Grid->Editable.Y;++I)
+        {
+            const FTownFurnishing Piece{TownItems::Bench,Grid->EditableStart()+FIntPoint(I%Grid->Editable.X,I/Grid->Editable.X),0};
+            const double Far=FVector::Dist2D(Grid->CellCenter(Piece.Cell),Me.Player()->GetActorLocation()+FVector(160,0,0));
+            if (Far<Near && Layout->CanPlace(Piece)==ETownEditResult::Ok) { Near=Far; Best=Piece; }
+        }
+        return Me.Get<UTownGuestEditSubsystem>()->Place(*Me.Player(),Best)==ETownEditResult::Asked;
+    });
+    Act(TEXT("paid"),[](double){ return !Me.Get<UTownDealSubsystem>()->Asking(); });
+    Wait(.35);
+    Snap(TEXT("EditPlaced"));
+    Tell(TEXT("done"));
+}
+
+FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend, camera, or host and camera with shops or editing, or friend, guest and camera with visitors. Capture a visit in -game -TownNoSave."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
     {
         if (GIsEditor || !World || World->WorldType!=EWorldType::Game || Args.IsEmpty() || !FParse::Param(FCommandLine::Get(),TEXT("TownNoSave")) ||
             !FParse::Value(FCommandLine::Get(),TEXT("VisitStage="),Folder)) return;
         Me.Game=World->GetGameInstance();
         Since=FPlatformTime::Seconds();
-        const bool bShops=Args.Num()>1 && Args[1]==TEXT("shops");
+        const FString Set=Args.Num()>1 ? Args[1] : FString();
+        const bool bShops=Set==TEXT("shops");
+        const bool bHost=Args[0]==TEXT("host");
+        if (Set==TEXT("visitors"))
+        {
+            // Here the host takes the pictures.
+            if (Args[0]==TEXT("camera")) CameraVisitors();
+            else
+            {
+                Arrive(*Args[0]);
+                Await(TEXT("done"));
+            }
+        }
+        else if (Set==TEXT("editing")) bHost ? HostEditing() : CameraEditing();
+        else
         if (Args[0]==TEXT("host")) bShops ? HostShops() : Host(); else if (bShops) CameraShops(); else if (Args[0]==TEXT("friend")) Friend(); else Camera();
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick),.03f);
     }));

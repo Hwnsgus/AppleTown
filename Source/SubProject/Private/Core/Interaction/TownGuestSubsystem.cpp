@@ -83,20 +83,30 @@ int32 UTownGuestSubsystem::Underway(const ATownCharacterBase* Guest) const
 bool UTownGuestSubsystem::IsHeld(const ATownCharacterBase* Guest) const
 {
     const auto Known=Find(Guest);
-    return bClosing || (Known && Known->Parcels.Num()>=MaxParcels);
+    return bClosing || (Known && (Known->bLeaving || Known->Parcels.Num()>=MaxParcels));
 }
 
 void UTownGuestSubsystem::SetClosing(bool bNow)
 {
     bClosing=bNow;
     if (!bNow) return;
-    auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     for (const auto& Guest : Guests)
-        if (auto* User=Guest->Line.IsValid() ? Guest->Line->User() : nullptr; User && User->IsRemoteGuest())
-        {
-            Actions->CancelFor(User);
-            Actions->StopTool(User);
-        }
+        if (auto* User=Guest->Line.IsValid() ? Guest->Line->User() : nullptr; User && User->IsRemoteGuest()) Finish(*User);
+}
+
+void UTownGuestSubsystem::SetLeaving(const ATownCharacterBase& Guest)
+{
+    const auto Known=Find(&Guest);
+    if (!Known) return;
+    Known->bLeaving=true;
+    Finish(*Known->Line->User());
+}
+
+void UTownGuestSubsystem::Finish(ATownCharacterBase& Guest) const
+{
+    auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    Actions->CancelFor(&Guest);
+    Actions->StopTool(&Guest);
 }
 
 void UTownGuestSubsystem::Join(UTownHostLineComponent& Line)

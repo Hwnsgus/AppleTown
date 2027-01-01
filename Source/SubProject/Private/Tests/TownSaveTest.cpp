@@ -73,6 +73,7 @@ UTownOrchardSave* Filled()
     Person.StarterReceived={TownItems::Chair};
     Person.DiscoveredFurniture={TownItems::Chair,TownItems::Table};
     Person.DiscoveredFinds={TownItems::Koi};
+    Person.Visitor=FGuid(1,2,3,4);
     return Save;
 }
 
@@ -115,7 +116,10 @@ bool FTownSaveFormatTest::RunTest(const FString& Parameters)
         TestEqual(Name+TEXT(" is laid out as it was"),Mentions(Bytes,"TownIslandRecord"),Number>=13);
         TestTrue(Name+TEXT(" keeps its number"),Back->Version==Number && Back->Island.Version==Number && Back->Personal.Version==Number);
         TestEqual(Name+TEXT(" island"),Differences(Back->Island,Full->Island),0);
-        TestEqual(Name+TEXT(" person"),Differences(Back->Personal,Full->Personal),0);
+        // Files from before visits have no number to be told apart by. One is made up later.
+        auto Person=Full->Personal;
+        if (Number<13) Person.Visitor.Invalidate();
+        TestEqual(Name+TEXT(" person"),Differences(Back->Personal,Person),0);
         TestEqual(Name+TEXT(" writing changes nothing"),Differences(Save->Island,Full->Island)+Differences(Save->Personal,Full->Personal),0);
     }
     // An old file leaves out what equals the default of its day.

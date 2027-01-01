@@ -63,6 +63,17 @@ public:
     // Returns every piece touching these cells of a room to the bag, or none of them. The room may be closed.
     ETownEditResult TakeFrom(ATownCharacterBase* User, FName Address, const TSet<FIntPoint>& Cells);
 
+    // On the host's computer, for a guest who may decorate, in the place where that guest is. See UTownGuestEditSubsystem.
+    // A new piece stays untouchable until Settle says whether the guest has handed it over.
+    ETownEditResult PlaceFor(ATownCharacterBase& Guest,const FTownFurnishing& Piece,FName& Address);
+    void Settle(FName Address,FIntPoint Cell,bool bKeep);
+    // Their own pieces of this visit go back to their bag, everybody else's to the host's storage.
+    ETownEditResult TakeFor(ATownCharacterBase& Guest,ATownCharacterBase& Host,FIntPoint Cell,FName& Item,bool& bOwn);
+    ETownEditResult RotateFor(const ATownCharacterBase& Guest,FIntPoint Cell);
+    ETownEditResult PaintFor(const ATownCharacterBase& Guest,FIntPoint Cell,ETownPath Type);
+    // A piece a guest could not take after all: into the storage, the bag, or any free spot on the island.
+    bool GiveBack(ATownCharacterBase& Host,FName Item);
+
     FTransform Pose(const FTownFurnishing& Piece) const;
     UStaticMesh* FurnitureMesh(FName Item) const;
     UStaticMesh* PathMesh(FIntPoint Cell, ETownPath Type, FTransform& Transform) const;
@@ -101,9 +112,18 @@ private:
     TMap<FName,FFloor> Rooms;
     TMap<FName,FTownRoomLayout> Unloaded;
     TMap<FName,TSet<FIntPoint>> Fixtures;
+    // Pieces that guests have brought during this visit, by room and anchor. Not saved: what stays belongs to the host.
+    struct FGift
+    {
+        TWeakObjectPtr<const ATownCharacterBase> Giver;
+        bool bPending = false;
+    };
+    TMap<TPair<FName,FIntPoint>,FGift> Gifts;
+    bool IsPending(const FFloor& Floor,FIntPoint Anchor) const;
     // Where the player on this computer is.
     const FFloor& Active() const;
     FFloor& Active() { return const_cast<FFloor&>(AsConst(*this).Active()); }
+    FFloor* FloorOf(const ATownCharacterBase& User);
     const FFloor* FloorAt(FName Address) const { return Address.IsNone() ? &Island : Rooms.Find(Address); }
     bool InRoom(const FFloor& Floor,FIntPoint Tile,bool bRestore) const;
 
@@ -132,6 +152,9 @@ private:
     bool ValidUser(const ATownCharacterBase* User) const;
     void Record(FFloor& Floor,const FTownFurnishing& Piece,ATownFurniture* Visual);
     void Forget(FFloor& Floor,FIntPoint Anchor,bool bDestroy);
+    ETownEditResult CheckTurn(const FFloor& Floor,FIntPoint Cell,FTownFurnishing& Rotated) const;
+    ETownEditResult Turn(FFloor& Floor,FIntPoint Cell);
+    ETownEditResult Pave(FIntPoint Cell,ETownPath Type);
     void DrawPath(FIntPoint Cell);
     ATownFurniture* Spawn(const FFloor& Floor,const FTownFurnishing& Piece) const;
     UFUNCTION()

@@ -196,7 +196,7 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
             Bag->Count(Spec->Id),Layout->Stored(Holder,Spec->Id));
     }
     if (Owned.IsEmpty())
-        UI.Text(bRoom ? TEXT("놓을 가구가 없어요. 가판대에서 사거나 작업대에서 만들어 보세요.") : TEXT("가방에 가구가 없어요. 집 창고에서 꺼내 오거나 새로 구해 보세요."),
+        UI.Text(!Mode->HasShelf() && bRoom ? TEXT("가방에 가구가 없어요. 친구 섬에는 내 가방의 가구만 놓을 수 있어요.") : bRoom ? TEXT("놓을 가구가 없어요. 가판대에서 사거나 작업대에서 만들어 보세요.") : TEXT("가방에 가구가 없어요. 집 창고에서 꺼내 오거나 새로 구해 보세요."),
             (Tray.X(0)+Tray.MoreX())*.5f,T+55,20,Teal,600);
     Index=Tray.Furniture;
     if (Mode->TrayPages()>1)
@@ -222,7 +222,7 @@ void ATownHUD::DrawDecoration(ATownController* PC,UTownInventoryComponent* Bag)
     UI.Box(L,GuideY,Width,46,23,Ink);
     UI.Button(TEXT("Catalog"),TEXT("G   도감"),L+6,GuideY+5,136,36,Mint);
     if (PC->CatalogView()->CanClaim(PC)) UI.Button(TEXT("CatalogGifts"),TEXT("이사 선물 받기"),L+Width-170,GuideY-54,170,42,Honey);
-    if (bRoom)
+    if (Mode->HasShelf())
     {
         // The numbers on the tiles use the same two colours.
         const TCHAR* Names[]={TEXT("전체"),TEXT("가방"),TEXT("창고")};

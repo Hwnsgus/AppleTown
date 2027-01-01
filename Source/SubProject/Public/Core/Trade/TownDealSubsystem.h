@@ -6,7 +6,7 @@
 class ATownCharacterBase;
 class UTownHostLineComponent;
 
-// One thing a guest buys on the host's island.
+// One thing a guest buys on the host's island, or hands over to it.
 USTRUCT()
 struct FTownDeal
 {
@@ -20,6 +20,9 @@ struct FTownDeal
     int32 Line = 0;
     UPROPERTY()
     FName Item;
+    // Where it goes, for a desk that needs to know.
+    UPROPERTY()
+    FIntVector Spot = FIntVector::ZeroValue;
     // The host fills in the rest.
     UPROPERTY()
     int32 Quantity = 0;
@@ -48,6 +51,9 @@ struct FTownDesk
     // On the guest's computer: pay and receive in one go, or neither.
     TFunction<bool(ATownCharacterBase&,const FTownDeal&)> Take;
     TFunction<void(ATownCharacterBase&,uint8)> Declined;
+    // The guest pays with a thing, not with coins. If they vanish before they answer, the host keeps it:
+    // better in both places after a broken connection than in neither.
+    bool bKeep = false;
 };
 
 // Purchases between a guest and the host. The goods are counted on the host's computer and the coins on the guest's.
@@ -63,14 +69,14 @@ public:
     // On the guest's computer, one at a time.
     bool Ask(const ATownCharacterBase& Guest,FTownDeal Deal);
     const FTownDeal* Asking() const { return Wanted.Number ? &Wanted : nullptr; }
-    // Paid, and the host may not know yet.
-    bool IsTelling() const { return !Untold.IsEmpty(); }
+    // Paid, and the host may not know yet. Or a thing is being handed over.
+    bool IsTelling() const;
 
     // On the host's computer. The seller of something made to order sends the bill, or gives up.
     void Bill(const ATownCharacterBase& Guest,const FTownDeal& Deal);
     void Decline(const ATownCharacterBase& Guest,int32 Number,uint8 Reason);
-    // Bills nobody has answered yet.
-    int32 Underway() const { return Held.Num(); }
+    // Bills nobody has answered yet, by one guest or by all of them.
+    int32 Underway(const ATownCharacterBase* Guest=nullptr) const;
 
     // From the connection.
     void Join(UTownHostLineComponent& Line);

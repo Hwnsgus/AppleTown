@@ -135,6 +135,9 @@ struct SUBPROJECT_API FTownPersonalRecord
     TArray<FName> DiscoveredFurniture;
     UPROPERTY(SaveGame)
     TArray<FName> DiscoveredFinds;
+    // Made up once. Hosts tell visitors apart by it. Older files get one when they are next written.
+    UPROPERTY(SaveGame)
+    FGuid Visitor;
 };
 
 // One file holds both records, so an item can never be written in one place and missing from the other.
@@ -257,6 +260,7 @@ public:
     bool RestorePersonal(ATownCharacterBase* Player,const UTownOrchardSave* Save);
     bool OfferFurniture(ATownCharacterBase* Player);
     int32 PendingGifts() const;
+    FGuid VisitorId();
     UFUNCTION()
     void Schedule();
 #if WITH_DEV_AUTOMATION_TESTS
@@ -267,6 +271,7 @@ private:
     static FString SlotFor(const UWorld& World);
     TWeakObjectPtr<ATownCharacterBase> Owner;
     TSet<FName> StarterReceived;
+    FGuid Visitor;
     bool bOffering = false;
     FTownSaveSlot File;
     // The file as it was when a visit began. Its island goes back to disk unchanged.

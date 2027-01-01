@@ -28,10 +28,23 @@ void UTownDealSubsystem::Leave(UTownHostLineComponent& Line)
     for (const auto& Entry : Held) if (Entry.Line==&Line) Back.Add(Entry.Deal);
     Held.RemoveAll([&](const FHeld& Entry){ return Entry.Line==&Line; });
     for (const auto& Deal : Back)
-        if (const auto* Desk=Desks.Find(Deal.Desk)) Desk->Settle(Line.User(),Deal,false);
+        if (const auto* Desk=Desks.Find(Deal.Desk)) Desk->Settle(Line.User(),Deal,Desk->bKeep);
+}
+
+int32 UTownDealSubsystem::Underway(const ATownCharacterBase* Guest) const
+{
+    int32 Count=0;
+    for (const auto& Entry : Held) Count+=!Guest || (Entry.Line.IsValid() && Entry.Line->User()==Guest);
+    return Count;
 }
 
 // ---- The guest's side
+
+bool UTownDealSubsystem::IsTelling() const
+{
+    const auto* Desk=Wanted.Number ? Desks.Find(Wanted.Desk) : nullptr;
+    return !Untold.IsEmpty() || (Desk && Desk->bKeep);
+}
 
 bool UTownDealSubsystem::Ask(const ATownCharacterBase& Guest,FTownDeal Deal)
 {

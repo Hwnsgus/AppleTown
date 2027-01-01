@@ -10,6 +10,7 @@ class SUBPROJECT_API ATownController : public APlayerController
 public:
     virtual void SetupInputComponent() override;
     virtual void BeginPlay() override;
+    virtual void ClientWasKicked_Implementation(const FText& Reason) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void OnUnPossess() override;
     virtual void PlayerTick(float DeltaSeconds) override;

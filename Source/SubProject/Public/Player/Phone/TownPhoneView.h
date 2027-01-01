@@ -6,8 +6,8 @@
 class ATownCharacterBase;
 class ATownController;
 
-enum class ETownPhonePage : uint8 { Closed, Home, Storage };
-enum class ETownPhoneApp : uint8 { Book, Bag, Storage, Decorate, Gifts, Count };
+enum class ETownPhonePage : uint8 { Closed, Home, Storage, Visitors };
+enum class ETownPhoneApp : uint8 { Book, Bag, Storage, Decorate, Gifts, Visitors, Count };
 enum class ETownShelfFilter : uint8 { All, Furniture, Finds, Count };
 
 // The phone: one place that opens every tool for looking after belongings. It owns no belongings itself.
@@ -40,6 +40,8 @@ public:
     int32 BagSlot() const { return Slot; }
     FName Kept() const { return Kind; }
     FString Notice() const;
+    // The visitors app: the one who would be sent home, until the host has confirmed it.
+    int32 Doubt() const { return Asked; }
 
 private:
     TWeakObjectPtr<ATownController> Holder;
@@ -48,11 +50,13 @@ private:
     int32 Sheet=0;
     int32 Slot=INDEX_NONE;
     FName Kind;
+    int32 Asked=INDEX_NONE;
     FString Message;
     double Until=0;
 
     ATownCharacterBase* User() const;
     void Launch(ETownPhoneApp App);
     void Move(bool bAll);
+    void Manage(FName Button);
     void Say(const FString& Text);
 };

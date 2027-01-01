@@ -1,4 +1,5 @@
 #include "Town/Session/TownSessionSubsystem.h"
+#include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Trade/TownDealSubsystem.h"
 #include "Engine/Engine.h"
@@ -7,13 +8,22 @@
 #include "Engine/NetDriver.h"
 #include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "IPAddress.h"
+#include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Save/TownOrchardSave.h"
 
 #define LOCTEXT_NAMESPACE "TownSession"
+
+namespace
+{
+const TCHAR* const CallerOption=TEXT("Visitor");
+}
 
 void UTownSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -66,6 +76,68 @@ void UTownSessionSubsystem::Finish()
     Guests->SetClosing(false);
 }
 
+bool UTownSessionSubsystem::SendHome(APlayerController& Guest)
+{
+    auto* World=GetWorld();
+    const auto* User=Guest.GetPawn<ATownCharacterBase>();
+    if (!IsOpen() || !User || !User->IsRemoteGuest() || IsSendingHome(&Guest)) return false;
+    if (const auto* Id=Callers.Find(&Guest)) Unwelcome.Add(*Id);
+    World->GetSubsystem<UTownGuestSubsystem>()->SetLeaving(*User);
+    Going.Add({&Guest,World->GetTimeSeconds()});
+    World->GetTimerManager().SetTimer(Escort,this,&ThisClass::SeeOff,.05f,true);
+    return true;
+}
+
+bool UTownSessionSubsystem::IsSendingHome(const APlayerController* Guest) const
+{
+    return Going.ContainsByPredicate([&](const FGoing& Entry){ return Guest && Entry.Guest.Get()==Guest; });
+}
+
+void UTownSessionSubsystem::SeeOff()
+{
+    auto* World=GetWorld();
+    for (int32 I=Going.Num()-1;I>=0;--I)
+    {
+        auto& Entry=Going[I];
+        auto* Guest=Entry.Guest.Get();
+        const auto* User=Guest ? Guest->GetPawn<ATownCharacterBase>() : nullptr;
+        const double Passed=World->GetTimeSeconds()-Entry.Since;
+        if (!User || !IsOpen()) { Going.RemoveAt(I); continue; }
+        const bool bBusy=World->GetSubsystem<UTownGuestSubsystem>()->Underway(User) || World->GetSubsystem<UTownDealSubsystem>()->Underway(User);
+        if (!Entry.bTold && (!bBusy || Passed>2.))
+        {
+            // Their own game goes home, and keeps everything in order on the way.
+            Guest->ClientWasKicked(LOCTEXT("SentHome","친구가 오늘은 그만 놀자고 했어요."));
+            Entry.bTold=true;
+            Entry.Since=World->GetTimeSeconds();
+        }
+        // A game that does not listen.
+        else if (Entry.bTold && Passed>3.)
+        {
+            World->GetAuthGameMode()->GameSession->KickPlayer(Guest,FText::GetEmpty());
+            Going.RemoveAt(I);
+        }
+    }
+    if (Going.IsEmpty()) World->GetTimerManager().ClearTimer(Escort);
+}
+
+FString UTownSessionSubsystem::LoginOptions() const
+{
+    return FString::Printf(TEXT("%s=%s"),CallerOption,*Me.ToString(EGuidFormats::Digits));
+}
+
+bool UTownSessionSubsystem::MayEnter(const FString& Options) const
+{
+    const FString Id=UGameplayStatics::ParseOption(Options,CallerOption);
+    return !Id.IsEmpty() && !Unwelcome.Contains(Id);
+}
+
+void UTownSessionSubsystem::Remember(const APlayerController& Guest,const FString& Options)
+{
+    for (auto It=Callers.CreateIterator();It;++It) if (!It->Key.IsValid()) It.RemoveCurrent();
+    Callers.Add(&Guest,UGameplayStatics::ParseOption(Options,CallerOption));
+}
+
 bool UTownSessionSubsystem::IsOpen() const
 {
     return GetWorld() && GetWorld()->GetNetMode()==NM_ListenServer;
@@ -90,6 +162,7 @@ bool UTownSessionSubsystem::Join(const FString& Address)
     const FURL Url(nullptr,*Clean,TRAVEL_Absolute);
     if (!Url.Valid || Url.Host.IsEmpty()) return false;
     Pending=FText::GetEmpty();
+    if (!Me.IsValid()) Me=World->GetSubsystem<UTownOrchardSaveSubsystem>()->VisitorId();
     PC->ClientTravel(Clean,TRAVEL_Absolute);
     return true;
 }
@@ -135,6 +208,7 @@ void UTownSessionSubsystem::OnNetworkFailure(UWorld* World,UNetDriver* Driver,EN
     if (!Pending.IsEmpty() || IsOpen()) return;
     UE_LOG(LogTemp,Display,TEXT("Connection ended: %s %s"),ENetworkFailure::ToString(Type),*Error);
     if (Error.Contains(TEXT("Server full"))) Pending=LOCTEXT("Full","친구의 섬이 꽉 찼어요.");
+    else if (Error.Contains(TEXT("Not welcome"))) Pending=LOCTEXT("NotNow","지금은 이 섬에 놀러 갈 수 없어요.");
     else if (Type==ENetworkFailure::OutdatedClient || Type==ENetworkFailure::OutdatedServer)
         Pending=LOCTEXT("Version","친구와 게임 버전이 달라요.");
     else if (World && World->GetNetMode()==NM_Client) Pending=LOCTEXT("Lost","친구의 섬과 연결이 끊겨 돌아왔어요.");

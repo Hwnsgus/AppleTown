@@ -7,6 +7,7 @@
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/HUD.h"
@@ -15,6 +16,7 @@
 #include "Player/Phone/TownPhoneView.h"
 #include "Player/UI/TownTray.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Decoration/TownGuestEditSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Housing/TownRoomCamera.h"
 
@@ -27,9 +29,9 @@ bool UTownDecorator::Begin(ATownController* PC,int32 FromSlot)
     auto* World=PC->GetWorld();
     auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
     if (!User || !Layout->IsAvailable()) return false;
-    if (User->IsVisitor())
+    if (!UTownEditPassComponent::Allows(User))
     {
-        World->GetSubsystem<UTownFeedback>()->Notify(LOCTEXT("Visiting","친구 섬은 아직 꾸밀 수 없어요."),TEXT("Full"));
+        World->GetSubsystem<UTownFeedback>()->Notify(TownDecoration::Explain(ETownEditResult::NotAllowed),TEXT("Full"));
         return false;
     }
     auto* Actions=World->GetSubsystem<UTownInteractionSubsystem>();
@@ -61,6 +63,11 @@ bool UTownDecorator::Begin(ATownController* PC,int32 FromSlot)
     Decoration=Layout;
     Camera=View;
     Controller=PC;
+    if (auto* Edits=Abroad())
+    {
+        PlacedHandle=Edits->OnPlaced.AddUObject(this,&ThisClass::OnPlaced);
+        EditedHandle=Edits->OnEdited.AddUObject(this,&ThisClass::OnEdited);
+    }
     PC->bBagOpen=false;
     Source=0;
     if (PC->IsOnPhone()) PC->Phone()->Close();
@@ -82,6 +89,11 @@ bool UTownDecorator::Begin(ATownController* PC,int32 FromSlot)
 void UTownDecorator::Finish()
 {
     StopStroke();
+    if (auto* Edits=Abroad())
+    {
+        Edits->OnPlaced.Remove(PlacedHandle);
+        Edits->OnEdited.Remove(EditedHandle);
+    }
     if (auto* User=Player.Get())
     {
         User->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Decorating);
@@ -103,6 +115,16 @@ void UTownDecorator::Deinitialize()
 {
     Finish();
     Super::Deinitialize();
+}
+
+UTownGuestEditSubsystem* UTownDecorator::Abroad() const
+{
+    return Player.IsValid() && Player->IsVisitor() ? Player->GetWorld()->GetSubsystem<UTownGuestEditSubsystem>() : nullptr;
+}
+
+bool UTownDecorator::HasShelf() const
+{
+    return Decoration.IsValid() && Decoration->IsIndoors() && !Abroad();
 }
 
 void UTownDecorator::CenterView()
@@ -146,7 +168,7 @@ void UTownDecorator::Update(float DeltaTime)
 {
     if (!Active()) return;
     if (!Player.IsValid() || Controller->GetPawn()!=Player.Get() || !Decoration.IsValid() ||
-        !Decoration->IsAvailable() || !Camera.IsValid() || !Preview.IsValid())
+        !Decoration->IsAvailable() || !UTownEditPassComponent::Allows(Player.Get()) || !Camera.IsValid() || !Preview.IsValid())
     {
         Finish();
         return;
@@ -215,7 +237,7 @@ void UTownDecorator::SelectButton(FName Button)
     }
     if (Button.GetComparisonIndex()==FName(TEXT("TraySource")).GetComparisonIndex())
     {
-        Source=FMath::Clamp(Button.GetNumber()-1,0,Decoration->IsIndoors() ? 2 : 0);
+        Source=FMath::Clamp(Button.GetNumber()-1,0,HasShelf() ? 2 : 0);
         Page=0;
         return;
     }
@@ -380,16 +402,40 @@ void UTownDecorator::Press(FVector2D Pixel,bool bRight)
     {
         auto* Bag=Player->Inventory.Get();
         if (Bag->GetSlot(PreferredSlot).Item!=Selected) PreferredSlot=Bag->FindSlot(Selected);
-        const auto Status=Decoration->Place(Player.Get(),PreferredSlot,Focus);
-        Result(Status,TEXT("Land"));
-        if (Status==ETownEditResult::Ok)
-        {
-            bShowResult=true;
-            const int32 Left=Decoration->Available(Player.Get(),Selected);
-            Show(FText::Format(LOCTEXT("Placed","{0} 배치 완료   ·   남은 수량 {1}"),TownItems::Find(Selected)->Name,Left),false);
-            if (!Left) Tool=ETownBrush::Turn;
-        }
+        auto* Edits=Abroad();
+        const auto Status=Edits ? Edits->Place(*Player,Focus) : Decoration->Place(Player.Get(),PreferredSlot,Focus);
+        if (Status==ETownEditResult::Asked) bShowResult=true;
+        else Report(Status,Selected);
     }
+    Refresh();
+}
+
+void UTownDecorator::Report(ETownEditResult Status,FName ItemId)
+{
+    Result(Status,TEXT("Land"));
+    bShowResult=Status==ETownEditResult::Ok;
+    if (!bShowResult) return;
+    const int32 Left=Decoration->Available(Player.Get(),ItemId);
+    Show(FText::Format(LOCTEXT("Placed","{0} 배치 완료   ·   남은 수량 {1}"),TownItems::Find(ItemId)->Name,Left),false);
+    if (!Left && ItemId==Selected && Tool==ETownBrush::Furnish) Tool=ETownBrush::Turn;
+}
+
+void UTownDecorator::OnPlaced(ETownEditResult Status,FName ItemId)
+{
+    if (!Active()) return;
+    Report(Status,ItemId);
+    Refresh();
+}
+
+void UTownDecorator::OnEdited(ETownEdit What,ETownEditResult Status,FName ItemId,bool bOwn)
+{
+    if (!Active()) return;
+    Result(Status,What==ETownEdit::Take ? TEXT("Pickup") : TEXT("Sort"));
+    bShowResult=Status==ETownEditResult::Ok;
+    if (bShowResult && What==ETownEdit::Rotate) Show(LOCTEXT("Rotated","가구를 90° 돌렸어요."),false);
+    if (const auto* Spec=TownItems::Find(ItemId); bShowResult && What==ETownEdit::Take && Spec)
+        Show(FText::Format(bOwn ? LOCTEXT("Collected","가방에 담았어요   ·   {0}  +1") :
+            LOCTEXT("Returned","친구 창고로 돌려보냈어요   ·   {0}"),Spec->Name),false);
     Refresh();
 }
 
@@ -404,6 +450,11 @@ void UTownDecorator::Turn()
     else if (bPointed && !bPainting && Tool!=ETownBrush::Pave)
     {
         const auto Piece=Decoration->At(ObjectCell);
+        if (auto* Edits=Abroad())
+        {
+            if (const auto Early=Edits->Rotate(*Player,ObjectCell); Early!=ETownEditResult::Asked) Result(Early,TEXT("Sort"));
+            return;
+        }
         const auto Status=Decoration->Rotate(ObjectCell);
         Result(Status,TEXT("Sort"));
         if (Status==ETownEditResult::Ok)
@@ -420,6 +471,12 @@ void UTownDecorator::Collect()
 {
     if (!Active() || !bPointed || bPainting || Tool==ETownBrush::Pave) return;
     const auto Piece=Decoration->At(ObjectCell);
+    if (auto* Edits=Abroad())
+    {
+        if (const auto Early=Piece.Item.IsNone() ? ETownEditResult::Empty : Edits->Take(*Player,ObjectCell); Early!=ETownEditResult::Asked)
+            Result(Early,TEXT("Pickup"));
+        return;
+    }
     const int32 Held=Player->Inventory->Count(Piece.Item);
     const auto Status=Decoration->Take(Player.Get(),ObjectCell);
     Result(Status,TEXT("Pickup"));
@@ -476,7 +533,13 @@ void UTownDecorator::ApplyPath(FIntPoint Tile)
 {
     const auto Type=bRightStroke ? ETownPath::Grass : Paving;
     if (Decoration->PathAt(Tile)==Type) return;
-    const auto Status=Decoration->Paint(Tile,Type);
+    auto Status=Decoration->CanPaint(Tile,Type);
+    if (auto* Edits=Abroad())
+    {
+        // Heard at once. Only a refusal comes back.
+        if (Status==ETownEditResult::Ok && Edits->Paint(*Player,Tile,Type)!=ETownEditResult::Asked) Status=ETownEditResult::NotAllowed;
+    }
+    else Status=Decoration->Paint(Tile,Type);
     if (Status!=ETownEditResult::Ok || GetWorld()->GetTimeSeconds()-LastSound>.085)
         Result(Status,Type==ETownPath::Grass ? TEXT("Leaves") : TEXT("Step"));
 }

@@ -16,9 +16,11 @@
 #include "AbilitySystemComponent.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Town/Decoration/TownGuestEditSubsystem.h"
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Town/Rest/TownRestSubsystem.h"
+#include "Town/Session/TownSessionSubsystem.h"
 #include "Town/Session/TownVisitSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Player/Catalog/TownCatalogView.h"
@@ -30,6 +32,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "InputAction.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 
@@ -43,12 +46,12 @@ bool IsArriving(const ATownController& PC)
         PC.GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving();
 }
 
-// Guests leave nothing behind on a friend's island. Say so instead of ignoring the key.
+// Guests leave things behind only where the host lets them. Say so instead of ignoring the key.
 bool IsSightseeing(const ATownCharacterBase& User)
 {
-    if (!User.IsVisitor()) return false;
+    if (UTownEditPassComponent::Allows(&User)) return false;
     User.GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
-        NSLOCTEXT("TownVisit","KeepIt","친구 섬에는 아직 물건을 내려놓을 수 없어요."),TEXT("Full"));
+        NSLOCTEXT("TownVisit","KeepIt","섬 주인이 편집 권한을 주면 물건을 내려놓을 수 있어요."),TEXT("Full"));
     return true;
 }
 
@@ -117,6 +120,11 @@ void ATownController::BeginPlay()
     bEnableClickEvents = true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
     GetWorld()->GetSubsystem<UTownRoomSubsystem>()->OnSetOut.AddUObject(this,&ThisClass::PutAway);
+}
+
+void ATownController::ClientWasKicked_Implementation(const FText& Reason)
+{
+    GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Leave(Reason);
 }
 
 void ATownController::PutAway()
@@ -510,7 +518,11 @@ void ATownController::ClickBag(FName Button)
         {
             if (auto* Mode=Decorator()) Mode->Begin(this,SelectedSlot);
         }
-        else if (!Item.IsNone() && !IsSightseeing(*User)) GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->PutDown(User,SelectedSlot);
+        else if (!Item.IsNone() && !IsSightseeing(*User))
+        {
+            if (User->IsVisitor()) GetWorld()->GetSubsystem<UTownGuestEditSubsystem>()->PutDown(*User,SelectedSlot);
+            else GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->PutDown(User,SelectedSlot);
+        }
         return;
     }
     for (int32 Index=0; Index<UTownInventoryComponent::Capacity; ++Index)

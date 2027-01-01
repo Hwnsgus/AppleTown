@@ -158,6 +158,7 @@ void UTownDecorationSubsystem::Deinitialize()
     Rooms.Reset();
     Clear(Island,false);
     Unloaded.Reset();
+    Gifts.Reset();
     Meshes.Reset();
     InteriorPaint=nullptr;
     Surface.Reset();
@@ -231,6 +232,18 @@ void UTownDecorationSubsystem::FurnishHome(FFloor& Floor)
             Floor.ResidentAnchors.Add(Piece.Cell);
         }
     }
+}
+
+UTownDecorationSubsystem::FFloor* UTownDecorationSubsystem::FloorOf(const ATownCharacterBase& User)
+{
+    const auto* Housing=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
+    return const_cast<FFloor*>(FloorAt(Housing->AddressOf(&User)));
+}
+
+bool UTownDecorationSubsystem::IsPending(const FFloor& Floor,FIntPoint Anchor) const
+{
+    const auto* Gift=Gifts.Find({Floor.Address,Anchor});
+    return Gift && Gift->bPending;
 }
 
 const UTownDecorationSubsystem::FFloor& UTownDecorationSubsystem::Active() const
@@ -340,7 +353,8 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
 {
     using E=ETownEditResult;
     const auto* Grid=Floor.Grid.Get();
-    if (!Grid || (!bRestore && !IsAvailable())) return E::Unavailable;
+    // Where the player here is. Guests use the other places that are open.
+    if (!Grid || (!bRestore && &Floor==&Active() && !IsAvailable())) return E::Unavailable;
     if (!Grid->IsInEditableBounds(Cell,Size)) return E::Outside;
     for (int32 Y=0;Y<Size.Y;++Y)
         for (int32 X=0;X<Size.X;++X)
@@ -435,6 +449,7 @@ void UTownDecorationSubsystem::Forget(FFloor& Floor,FIntPoint Anchor,bool bDestr
 {
     TownLayout::Visit(Floor.Pieces.FindChecked(Anchor),[&](FIntPoint Cell){ Floor.Occupants.Remove(Cell); });
     Floor.Pieces.Remove(Anchor);
+    Gifts.Remove({Floor.Address,Anchor});
     if (auto* Visual=Floor.Visuals.FindRef(Anchor).Get())
     {
         Visual->OnDestroyed.RemoveDynamic(this,&ThisClass::ReplaceVisual);
@@ -473,7 +488,7 @@ void UTownDecorationSubsystem::ReplaceVisual(AActor* Destroyed)
 
 int32 UTownDecorationSubsystem::Stored(const ATownCharacterBase* User,FName Item) const
 {
-    const auto* Storage=IsIndoors() && IsValid(User) ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
+    const auto* Storage=IsIndoors() && IsValid(User) && !User->IsVisitor() ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
     return Storage ? Storage->Count(Item) : 0;
 }
 
@@ -488,6 +503,9 @@ ETownEditResult UTownDecorationSubsystem::CanTake(const ATownCharacterBase* User
     if (!IsValid(User)) return E::Unavailable;
     if (Piece.Item.IsNone()) return E::Empty;
     if (Active().ResidentAnchors.Contains(Piece.Cell)) return E::ResidentOwned;
+    if (IsPending(Active(),Piece.Cell)) return E::Unavailable;
+    // Only the host knows whose it is and where there is room.
+    if (User->IsVisitor()) return E::Ok;
     const auto* Storage=IsIndoors() ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
     return User->Inventory->CanAdd(Piece.Item) || (Storage && Storage->CanAdd(Piece.Item)) ? E::Ok : E::NoSpace;
 }
@@ -515,27 +533,44 @@ ETownEditResult UTownDecorationSubsystem::Place(ATownCharacterBase* User,int32 S
 
 ETownEditResult UTownDecorationSubsystem::PreviewRotation(FIntPoint Cell,FTownFurnishing& Rotated) const
 {
-    Rotated=At(Cell);
+    return CheckTurn(Active(),Cell,Rotated);
+}
+
+ETownEditResult UTownDecorationSubsystem::CheckTurn(const FFloor& Floor,FIntPoint Cell,FTownFurnishing& Rotated) const
+{
+    const auto* Anchor=Floor.Occupants.Find(Cell);
+    Rotated=Anchor ? Floor.Pieces.FindChecked(*Anchor) : FTownFurnishing{};
     if (Rotated.Item.IsNone()) return ETownEditResult::Empty;
-    if (Active().ResidentAnchors.Contains(Rotated.Cell)) return ETownEditResult::ResidentOwned;
+    if (Floor.ResidentAnchors.Contains(Rotated.Cell)) return ETownEditResult::ResidentOwned;
+    if (IsPending(Floor,Rotated.Cell)) return ETownEditResult::Unavailable;
     Rotated.Turns=(Rotated.Turns+1)%4;
-    return CheckPiece(Active(),Rotated,true,false);
+    return CheckPiece(Floor,Rotated,true,false);
 }
 
 ETownEditResult UTownDecorationSubsystem::Rotate(FIntPoint Cell)
 {
     using E=ETownEditResult;
     if (bEditing || !IsAvailable() || GetWorld()->GetNetMode()==NM_Client) return E::Unavailable;
+    return Turn(Active(),Cell);
+}
+
+ETownEditResult UTownDecorationSubsystem::Turn(FFloor& Floor,FIntPoint Cell)
+{
+    using E=ETownEditResult;
     TGuardValue<bool> Lock(bEditing,true);
     FTownFurnishing Piece;
-    const auto Result=PreviewRotation(Cell,Piece);
+    const auto Result=CheckTurn(Floor,Cell,Piece);
     if (Result!=E::Ok) return Result;
-    auto* Visual=Active().Visuals.FindRef(Piece.Cell).Get();
+    auto* Visual=Floor.Visuals.FindRef(Piece.Cell).Get();
     if (!IsValid(Visual)) return E::Unavailable;
-    Forget(Active(),Piece.Cell,false);
-    Visual->Display(FurnitureMesh(Piece.Item),Pose(Piece),FurnitureFinish());
-    Record(Active(),Piece,Visual);
-    FurnishHome(Active());
+    const TPair<FName,FIntPoint> Spot(Floor.Address,Piece.Cell);
+    const auto* Known=Gifts.Find(Spot);
+    const auto Gift=Known ? TOptional<FGift>(*Known) : TOptional<FGift>();
+    Forget(Floor,Piece.Cell,false);
+    Visual->Display(FurnitureMesh(Piece.Item),TownLayout::Pose(*Floor.Grid,Piece),Floor.Address.IsNone() ? nullptr : InteriorPaint.Get());
+    Record(Floor,Piece,Visual);
+    if (Gift) Gifts.Add(Spot,*Gift);
+    FurnishHome(Floor);
     OnChanged.Broadcast();
     return E::Ok;
 }
@@ -562,6 +597,104 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
     return E::Ok;
 }
 
+ETownEditResult UTownDecorationSubsystem::PlaceFor(ATownCharacterBase& Guest,const FTownFurnishing& Piece,FName& Address)
+{
+    using E=ETownEditResult;
+    auto* Floor=FloorOf(Guest);
+    if (bEditing || !Floor || !Guest.IsRemoteGuest()) return E::Unavailable;
+    TGuardValue<bool> Lock(bEditing,true);
+    if (Guest.Inventory->Count(Piece.Item)<1) return E::Missing;
+    const auto Result=CheckPiece(*Floor,Piece,false,false);
+    if (Result!=E::Ok) return Result;
+    auto* Visual=Spawn(*Floor,Piece);
+    if (!Visual) return E::Unavailable;
+    Record(*Floor,Piece,Visual);
+    Address=Floor->Address;
+    Gifts.Add({Address,Piece.Cell},{&Guest,true});
+    OnChanged.Broadcast();
+    return E::Ok;
+}
+
+void UTownDecorationSubsystem::Settle(FName Address,FIntPoint Cell,bool bKeep)
+{
+    const TPair<FName,FIntPoint> Spot(Address,Cell);
+    auto* Gift=Gifts.Find(Spot);
+    if (!Gift || !Gift->bPending) return;
+    Gift->bPending=false;
+    if (bKeep) return;
+    Gifts.Remove(Spot);
+    if (auto* Floor=const_cast<FFloor*>(FloorAt(Address)))
+    {
+        TGuardValue<bool> Lock(bEditing,true);
+        Forget(*Floor,Cell,true);
+        FurnishHome(*Floor);
+    }
+    // The room has closed behind them.
+    else if (auto* Saved=Unloaded.Find(Address))
+    {
+        Saved->Furniture.RemoveAll([&](const FTownFurnishing& Piece){ return Piece.Cell==Cell; });
+        if (Saved->Furniture.IsEmpty()) Unloaded.Remove(Address);
+    }
+    OnChanged.Broadcast();
+}
+
+ETownEditResult UTownDecorationSubsystem::TakeFor(ATownCharacterBase& Guest,ATownCharacterBase& Host,FIntPoint Cell,FName& Item,bool& bOwn)
+{
+    using E=ETownEditResult;
+    auto* Floor=FloorOf(Guest);
+    auto* Storage=Host.FindComponentByClass<UTownStorageComponent>();
+    if (bEditing || !Floor || !Storage || !Guest.IsRemoteGuest()) return E::Unavailable;
+    TGuardValue<bool> Lock(bEditing,true);
+    const auto* Anchor=Floor->Occupants.Find(Cell);
+    if (!Anchor) return E::Empty;
+    const auto Piece=Floor->Pieces.FindChecked(*Anchor);
+    if (Floor->ResidentAnchors.Contains(Piece.Cell)) return E::ResidentOwned;
+    if (IsPending(*Floor,Piece.Cell)) return E::Unavailable;
+    const auto* Gift=Gifts.Find({Floor->Address,Piece.Cell});
+    Item=Piece.Item;
+    bOwn=Gift && Gift->Giver==&Guest;
+    if (bOwn ? !Guest.Inventory->CanAdd(Item) : !Storage->CanAdd(Item)) return bOwn ? E::NoSpace : E::HostFull;
+    Forget(*Floor,Piece.Cell,true);
+    verify(bOwn ? Guest.Inventory->TryAdd(Item) : Storage->TryAdd(Item));
+    FurnishHome(*Floor);
+    OnChanged.Broadcast();
+    return E::Ok;
+}
+
+ETownEditResult UTownDecorationSubsystem::RotateFor(const ATownCharacterBase& Guest,FIntPoint Cell)
+{
+    auto* Floor=FloorOf(Guest);
+    return bEditing || !Floor || !Guest.IsRemoteGuest() ? ETownEditResult::Unavailable : Turn(*Floor,Cell);
+}
+
+ETownEditResult UTownDecorationSubsystem::PaintFor(const ATownCharacterBase& Guest,FIntPoint Cell,ETownPath Type)
+{
+    const bool bArt=Type==ETownPath::Grass || Meshes.FindRef(TownDecoration::PathArt(Type));
+    if (bEditing || FloorOf(Guest)!=&Island || !Guest.IsRemoteGuest() || !bArt) return ETownEditResult::Unavailable;
+    const auto Result=CheckSpace(Island,Cell,{1,1},false,false);
+    return Result==ETownEditResult::Ok ? Pave(Cell,Type) : Result;
+}
+
+bool UTownDecorationSubsystem::GiveBack(ATownCharacterBase& Host,FName Item)
+{
+    auto* Storage=Host.FindComponentByClass<UTownStorageComponent>();
+    if ((Storage && Storage->TryAdd(Item)) || Host.Inventory->TryAdd(Item)) return true;
+    const auto* Grid=Island.Grid.Get();
+    if (!Grid) return false;
+    const FIntPoint First=Grid->EditableStart();
+    for (int32 I=0;I<Grid->Editable.X*Grid->Editable.Y;++I)
+    {
+        const FTownFurnishing Piece{Item,First+FIntPoint(I%Grid->Editable.X,I/Grid->Editable.X),0};
+        if (CheckPiece(Island,Piece,false,false)!=ETownEditResult::Ok) continue;
+        auto* Visual=Spawn(Island,Piece);
+        if (!Visual) return false;
+        Record(Island,Piece,Visual);
+        OnChanged.Broadcast();
+        return true;
+    }
+    return false;
+}
+
 FIntPoint UTownDecorationSubsystem::RoomSize(FName Address) const
 {
     if (const auto* Room=Rooms.Find(Address)) return Room->RoomBounds;
@@ -586,6 +719,7 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
         TownLayout::Visit(Piece,[&](FIntPoint Cell){ bTouches|=Cells.Contains(Cell); });
         if (!bTouches) continue;
         if (Room && Room->ResidentAnchors.Contains(Piece.Cell)) return E::ResidentOwned;
+        if (const auto* Gift=Gifts.Find({Address,Piece.Cell}); Gift && Gift->bPending) return E::Unavailable;
         Lifted.Add(Piece);
     }
     if (Lifted.IsEmpty()) return E::Ok;
@@ -596,6 +730,7 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
     {
         if (Room) Forget(*Room,Piece.Cell,true);
         else Saved->Furniture.RemoveAll([&](const FTownFurnishing& Other){ return Other.Cell==Piece.Cell; });
+        Gifts.Remove({Address,Piece.Cell});
     }
     if (Saved && Saved->Furniture.IsEmpty()) Unloaded.Remove(Address);
     if (Room) FurnishHome(*Room);
@@ -651,14 +786,20 @@ ETownEditResult UTownDecorationSubsystem::Paint(FIntPoint Cell,ETownPath Type)
 {
     using E=ETownEditResult;
     if (bEditing || GetWorld()->GetNetMode()==NM_Client) return E::Unavailable;
-    TGuardValue<bool> Lock(bEditing,true);
     const auto Result=CanPaint(Cell,Type);
-    if (Result!=E::Ok || Type==PathAt(Cell)) return Result;
+    return Result==E::Ok ? Pave(Cell,Type) : Result;
+}
+
+ETownEditResult UTownDecorationSubsystem::Pave(FIntPoint Cell,ETownPath Type)
+{
+    using E=ETownEditResult;
+    TGuardValue<bool> Lock(bEditing,true);
+    if (Type==IslandPath(Cell)) return E::Ok;
     if (Type==ETownPath::Grass) Paths.Remove(Cell);
     else Paths.Add(Cell,Type);
     DrawPath(Cell);
     for (const auto Side : TownLayout::Sides)
-        if (PathAt(Cell+Side)==ETownPath::Earth) DrawPath(Cell+Side);
+        if (IslandPath(Cell+Side)==ETownPath::Earth) DrawPath(Cell+Side);
     OnChanged.Broadcast();
     return E::Ok;
 }
@@ -827,6 +968,7 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
     }
     Clear(Island);
     for (auto& Pair : Rooms) Clear(Pair.Value);
+    Gifts.Reset();
     Island=MoveTemp(Outside);
     Rooms=MoveTemp(Inside);
     Unloaded=Layout.Rooms;

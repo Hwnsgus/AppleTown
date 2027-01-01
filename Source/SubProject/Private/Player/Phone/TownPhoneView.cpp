@@ -5,6 +5,7 @@
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Player/Catalog/TownCatalogView.h"
@@ -14,6 +15,8 @@
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Town/Housing/TownStorageSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
+#include "Town/Session/TownSessionSubsystem.h"
+#include "Town/Session/TownVisitorSubsystem.h"
 
 ATownCharacterBase* UTownPhoneView::User() const
 {
@@ -70,6 +73,9 @@ TArray<ETownPhoneApp> UTownPhoneView::Apps() const
     TArray<ETownPhoneApp> All={ETownPhoneApp::Book,ETownPhoneApp::Bag,ETownPhoneApp::Storage,ETownPhoneApp::Decorate};
     // The parcel disappears once it is empty.
     if (GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()>0) All.Add(ETownPhoneApp::Gifts);
+    // Only the host looks after guests, and only while the island is open.
+    if (const auto* Player=User(); Player && !Player->IsVisitor() &&
+        GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->IsOpen()) All.Add(ETownPhoneApp::Visitors);
     return All;
 }
 
@@ -86,6 +92,7 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
     case ETownPhoneApp::Bag: return TEXT("가방");
     case ETownPhoneApp::Storage: return TEXT("창고");
     case ETownPhoneApp::Gifts: return TEXT("이사 선물 받기");
+    case ETownPhoneApp::Visitors: return TEXT("놀러 온 친구");
     default: break;
     }
     // Homes, the shop, public rooms and the island each have their own word.
@@ -99,7 +106,7 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
 
 FName UTownPhoneView::AppArt(ETownPhoneApp App)
 {
-    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts")};
+    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts"),NAME_None};
     static_assert(UE_ARRAY_COUNT(Art)==int32(ETownPhoneApp::Count));
     return Art[int32(App)];
 }
@@ -129,7 +136,39 @@ void UTownPhoneView::Launch(ETownPhoneApp App)
         PC->CatalogView()->Claim(PC);
         Say(PC->CatalogView()->Notice());
         break;
+    case ETownPhoneApp::Visitors:
+        Current=ETownPhonePage::Visitors;
+        Asked=INDEX_NONE;
+        GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Bag"));
+        break;
     default: break;
+    }
+}
+
+void UTownPhoneView::Manage(FName Button)
+{
+    const auto* Visitors=GetWorld()->GetSubsystem<UTownVisitorSubsystem>();
+    const int32 Id=Button.GetNumber()-1;
+    const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
+    const auto List=Visitors->List();
+    const auto* Guest=List.FindByPredicate([Id](const FTownVisitor& Entry){ return Entry.Id==Id; });
+    if (!Guest || Guest->bLeaving) return;
+    auto* Feedback=GetWorld()->GetSubsystem<UTownFeedback>();
+    if (Is(TEXT("PhoneAllow")))
+    {
+        Visitors->AllowEditing(Id,!Guest->bMayEdit);
+        Feedback->Play(TEXT("Sort"));
+        Say(Guest->Name+(Guest->bMayEdit ? TEXT("의 편집 권한을 껐어요.") : TEXT("에게 편집 권한을 줬어요.")));
+    }
+    else if (Is(TEXT("PhoneKick")) || Is(TEXT("PhoneKickNo")))
+    {
+        Asked=Is(TEXT("PhoneKick")) ? Id : INDEX_NONE;
+        Feedback->Play(TEXT("Bag"));
+    }
+    else if (Is(TEXT("PhoneKickYes")) && Asked==Id)
+    {
+        Asked=INDEX_NONE;
+        if (Visitors->SendHome(Id)) Say(FString::Printf(TEXT("%s: 자기 섬으로 돌려보내요."),*Guest->Name));
     }
 }
 
@@ -205,6 +244,7 @@ void UTownPhoneView::Click(FName Button)
         if (Index>=0 && Index<int32(ETownPhoneApp::Count)) Launch(ETownPhoneApp(Index));
         return;
     }
+    if (Current==ETownPhonePage::Visitors) { Manage(Button); return; }
     if (Current!=ETownPhonePage::Storage) return;
     if (Button==TEXT("PhoneNext")) { Next(1); return; }
     if (Button==TEXT("PhonePrev")) { Next(-1); return; }

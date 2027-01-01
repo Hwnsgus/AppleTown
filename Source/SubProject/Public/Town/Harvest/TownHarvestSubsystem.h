@@ -23,6 +23,8 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Bag")
     bool PutDown(ATownCharacterBase* User,int32 Slot);
+    // In front of somebody, out of nobody's bag.
+    ATownPickup* LayDown(ATownCharacterBase& User,FName Item);
 
     ATownPickup* SpawnItem(FName Item, const FVector& Origin, const FVector& End,
         float Delay = 0.f, bool bInstant = false);

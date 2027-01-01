@@ -11,5 +11,6 @@ class SUBPROJECT_API UTownLocalPlayer : public ULocalPlayer
     GENERATED_BODY()
 public:
     virtual FString GetNickname() const override { return {}; }
+    virtual FString GetGameLoginOptions() const override;
     virtual FUniqueNetIdRepl GetPreferredUniqueNetId() const override { return {}; }
 };

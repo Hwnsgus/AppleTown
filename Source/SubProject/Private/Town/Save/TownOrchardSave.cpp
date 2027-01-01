@@ -304,6 +304,16 @@ int32 UTownOrchardSaveSubsystem::PendingGifts() const
     return Count;
 }
 
+FGuid UTownOrchardSaveSubsystem::VisitorId()
+{
+    if (!Visitor.IsValid())
+    {
+        Visitor=FGuid::NewGuid();
+        Schedule();
+    }
+    return Visitor;
+}
+
 bool UTownOrchardSaveSubsystem::OfferFurniture(ATownCharacterBase* Player)
 {
     // Leave unclaimed stacks in the parcel when the bag is full.
@@ -356,6 +366,7 @@ FTownPersonalRecord UTownOrchardSaveSubsystem::CapturePersonal(const ATownCharac
     if (const auto* Book=Player.FindComponentByClass<UTownRecipeBookComponent>()) Data.Recipes=Book->Snapshot();
     if (const auto* Work=Player.FindComponentByClass<UTownWorkRecordComponent>()) Data.Work=Work->Snapshot();
     Data.StarterReceived=StarterReceived;
+    Data.Visitor=Visitor;
     Data.Bag=Player.Inventory->Snapshot();
     Data.bRodEquipped=Player.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
     return Data;
@@ -442,6 +453,7 @@ void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrch
     auto* ASC=Player->GetAbilitySystemComponent();
     if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass())) ASC->CancelAbilityHandle(Spec->Handle);
     StarterReceived=Person.StarterReceived;
+    Visitor=Person.Visitor;
     if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Person.Friends);
     if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Person.Coins);
     if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Person.Recipes);

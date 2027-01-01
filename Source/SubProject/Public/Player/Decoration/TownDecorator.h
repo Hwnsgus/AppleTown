@@ -10,6 +10,8 @@ class ATownController;
 class ATownDecorationCursor;
 class ATownGrid;
 class UTownDecorationSubsystem;
+class UTownGuestEditSubsystem;
+enum class ETownEdit : uint8;
 
 enum class ETownBrush : uint8
 {
@@ -57,6 +59,8 @@ public:
     ETownEditResult Validity() const { return Rule; }
     FText Notification() const;
     bool IsError() const { return bWarning; }
+    // The storage is at home. A guest places only what they carry.
+    bool HasShelf() const;
     FVector OnScreenGround(FVector Point) const;
 
 private:
@@ -90,6 +94,14 @@ private:
     FText Notice;
     double NoticeUntil=0;
     bool bWarning=false;
+
+    // A guest asks the host's computer, and hears from it a moment later.
+    UTownGuestEditSubsystem* Abroad() const;
+    FDelegateHandle PlacedHandle;
+    FDelegateHandle EditedHandle;
+    void OnPlaced(ETownEditResult Status,FName Item);
+    void OnEdited(ETownEdit What,ETownEditResult Status,FName Item,bool bOwn);
+    void Report(ETownEditResult Status,FName Item);
 
     void MoveCamera();
     void Refresh();
