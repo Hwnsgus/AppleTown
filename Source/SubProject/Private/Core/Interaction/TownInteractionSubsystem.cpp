@@ -5,6 +5,7 @@
 #include "Core/Interaction/TownFieldTools.h"
 #include "Engine/World.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/GAS/TownFieldAbility.h"
 #include "Core/GAS/TownRestAbility.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -64,7 +65,8 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
         return E::Disabled;
     const float Reach = Point->ReachLimit>0 ? FMath::Min(User->InteractionRange,Point->ReachLimit) : User->InteractionRange;
     if (Point->DistanceSquared(User->GetActorLocation()) > FMath::Square(Reach)) return E::OutOfRange;
-    if (User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Decorating) ||
+    if (User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::UsingTool) ||
+        User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Decorating) ||
         User->GetAbilitySystemComponent()->HasAnyMatchingGameplayTags(Point->BlockedUserTags))
     {
         return E::BlockedByTag;
@@ -355,6 +357,7 @@ bool UTownInteractionSubsystem::ToggleTool(ATownCharacterBase* User,int32 Index)
     const int32 Previous=TownFieldTools::Equipped(*ASC);
     const bool bEquip=Index!=Previous;
     if (bEquip && Tools[Index].Tag==TownTags::Rod && !User->Inventory->Count(TownItems::Rod)) return false;
+    if (ASC->HasMatchingGameplayTag(TownTags::UsingTool)) ASC->CancelAbility(UTownFieldAbility::StaticClass()->GetDefaultObject<UGameplayAbility>());
     if (Previous!=INDEX_NONE)
     {
         if (Tools[Previous].Tag==TownTags::Rod) CancelFor(User);

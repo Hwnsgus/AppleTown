@@ -2,6 +2,8 @@
 #include "Player/Input/TownLookAround.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Core/GAS/TownRunAbility.h"
+#include "Core/GAS/TownFieldAbility.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
 #include "Player/UI/TownHUD.h"
 #include "Player/Crafting/TownCraftTable.h"
 #include "Player/Decoration/TownDecorator.h"
@@ -48,6 +50,17 @@ bool CanPanOutside(const ATownController& PC)
         !PC.GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(Player);
 }
 
+void StopTool(APawn* Pawn)
+{
+    if (auto* User=Cast<ATownCharacterBase>(Pawn))
+    {
+        auto* ASC=User->GetAbilitySystemComponent();
+        if (ASC->HasMatchingGameplayTag(TownTags::UsingTool))
+            if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass()))
+                ASC->CancelAbilityHandle(Spec->Handle);
+    }
+}
+
 void SetRunning(APawn* Pawn, bool bRun)
 {
     auto* User=Cast<ATownCharacterBase>(Pawn);
@@ -79,6 +92,7 @@ void ATownController::SetupInputComponent()
             Key == EKeys::D ? FVector::RightVector : -FVector::RightVector;
         Input->BindAction(Map(Key), ETriggerEvent::Triggered, this, &ATownController::Move, Direction);
     }
+    Input->BindAction(Map(EKeys::E), ETriggerEvent::Started, this, &ATownController::UseTool);
     Input->BindAction(Map(EKeys::F), ETriggerEvent::Started, this, &ATownController::Interact);
     Input->BindAction(Map(EKeys::I), ETriggerEvent::Started, this, &ATownController::ToggleBag);
     Input->BindAction(Map(EKeys::P), ETriggerEvent::Started, this, &ATownController::TogglePhone);
@@ -112,6 +126,7 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
 
 void ATownController::OnUnPossess()
 {
+    StopTool(GetPawn());
     SetRunning(GetPawn(),false);
     if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsReadingCatalog()) CatalogView()->Close();
@@ -135,6 +150,7 @@ bool ATownController::IsReadingCatalog() const
 
 void ATownController::ToggleCatalog()
 {
+    StopTool(GetPawn());
     if (auto* View=CatalogView())
     {
         if (View->IsOpen()) View->Close();
@@ -155,6 +171,7 @@ bool ATownController::IsOnPhone() const
 
 void ATownController::TogglePhone()
 {
+    StopTool(GetPawn());
     auto* View=Phone();
     if (!View || IsArriving(*this)) return;
     if (IsReadingCatalog()) CatalogView()->Close();
@@ -196,6 +213,7 @@ void ATownController::PlayerTick(float DeltaSeconds)
 
 void ATownController::FlushPressedKeys()
 {
+    StopTool(GetPawn());
     SetRunning(GetPawn(),false);
     if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsDecorating()) Decorator()->StopStroke();
@@ -284,6 +302,12 @@ void ATownController::DecorationKey(FKey Key)
     if (!Mode || IsArriving(*this)) return;
     if (!Mode->Active())
     {
+        if (Key==EKeys::Escape || Key==EKeys::B) StopTool(GetPawn());
+        auto* User=Cast<ATownCharacterBase>(GetPawn());
+        if (Key==EKeys::R && User && !bBagOpen && !GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User) &&
+            TownFieldTools::Equipped(*User->GetAbilitySystemComponent())==1 &&
+            !User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::UsingTool))
+            GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Cycle();
         if (Key==EKeys::Escape) LeaveVisit();
         if (Key==EKeys::B)
         {
@@ -312,9 +336,19 @@ void ATownController::Move(FVector Direction)
     if (!User || bBagOpen || IsArriving(*this)) return;
     GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close();
     GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User);
+    StopTool(User);
     SetRunning(User,IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift));
     bMovedThisFrame=true;
     User->AddMovementInput(Direction);
+}
+
+void ATownController::UseTool()
+{
+    auto* User=Cast<ATownCharacterBase>(GetPawn());
+    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) ||
+        GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->IsOpen() ||
+        !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone()) return;
+    User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownFieldAbility::StaticClass());
 }
 
 void ATownController::Interact()
@@ -329,6 +363,7 @@ void ATownController::Interact()
 
 void ATownController::ToggleBag()
 {
+    StopTool(GetPawn());
     if (IsArriving(*this)) return;
     if (IsReadingCatalog())
     {

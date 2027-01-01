@@ -12,6 +12,8 @@
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Core/GAS/TownRestAbility.h"
+#include "Core/GAS/TownFieldAbility.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "NPC/Character/TownNPCCharacter.h"
@@ -316,6 +318,15 @@ void ATownHUD::DrawHUD()
     auto* Manager = GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     const FText Prompt = Manager->GetPrompt(User);
     const auto* Active = Manager->ActivePoint(User);
+    if (!Active && !bIndoors && !PC->bBagOpen)
+    {
+        const auto* ASC=User->GetAbilitySystemComponent();
+        const int32 Tool=TownFieldTools::Equipped(*ASC);
+        if (ASC->HasMatchingGameplayTag(TownTags::UsingTool))
+            UI.Prompt(TEXT("Esc"),TEXT("취소"),196,H-55,184);
+        else if (Tool==1)
+            UI.Prompt(TEXT("E"),GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Prompt(),246,H-55,292);
+    }
     const bool bSpeaking = Active && (Active->Action==ETownAction::Talk || Active->Action==ETownAction::Look) && !Active->Dialogue.IsEmpty();
     const float PromptY = bSpeaking || bIndoors ? H-66.f : H*.77f;
     if (!Prompt.IsEmpty()) UI.Prompt(TEXT("F"),Prompt.ToString(),W*.5f,PromptY,Prompt.ToString().Len()>7 ? 248 : 205);

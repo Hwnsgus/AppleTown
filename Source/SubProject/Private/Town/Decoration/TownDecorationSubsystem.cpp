@@ -1,4 +1,5 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
 #include "Components/PrimitiveComponent.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionPoint.h"
@@ -253,6 +254,12 @@ FTransform UTownDecorationSubsystem::Pose(const FTownFurnishing& Piece) const
     return ActiveGrid() ? TownLayout::Pose(*ActiveGrid(),Piece) : FTransform::Identity;
 }
 
+bool UTownDecorationSubsystem::FreeSoil(FIntPoint Cell,bool bRestore) const
+{
+    return (bRestore || (!Island.Occupants.Contains(Cell) && !Paths.Contains(Cell))) &&
+        CheckSpace(Island,Cell,{1,1},true,bRestore)==ETownEditResult::Ok;
+}
+
 ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore) const
 {
     using E=ETownEditResult;
@@ -270,6 +277,7 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
                     (!bRestore && (Floor.Doorways.Contains(Tile) || (Fixture && Fixture->Contains(Tile))))) return E::Reserved;
                 continue;
             }
+            if (!bRestore && GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Contains(Tile)) return E::Reserved;
             if (Water.Contains(Tile)) return E::Terrain;
             if (bFurniture && Entrances.Contains(Tile)) return E::Reserved;
         }

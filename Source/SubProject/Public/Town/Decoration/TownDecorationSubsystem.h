@@ -28,6 +28,7 @@ public:
     bool IsIndoors() const { return !Room.Address.IsNone(); }
     UMaterialInterface* FurnitureFinish() const;
     bool IsAvailable() const;
+    bool FreeSoil(FIntPoint Cell,bool bRestore=false) const;
     FTownFurnishing At(FIntPoint Cell) const;
     FTownFurnishing FromActor(const AActor* Actor) const;
     // Island queries keep working while the player is inside a house.

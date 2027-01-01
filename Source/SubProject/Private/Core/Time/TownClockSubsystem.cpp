@@ -17,7 +17,7 @@ void UTownClockSubsystem::Deinitialize()
 
 double UTownClockSubsystem::Elapsed() const
 {
-    return Base+FMath::Max(0.,GetWorld()->GetTimeSeconds()-Stamp);
+    return FMath::Min(Limit(FirstDate),Base+FMath::Max(0.,GetWorld()->GetTimeSeconds()-Stamp));
 }
 
 int32 UTownClockSubsystem::Day() const
@@ -54,15 +54,47 @@ FText UTownClockSubsystem::PhaseName(ETownPhase Phase)
     }
 }
 
-FDateTime UTownClockSubsystem::CalendarAt(double PlaySeconds)
+double UTownClockSubsystem::Limit(FDateTime StartDate)
 {
-    // Civil midnight and the 06:00 business reset are independent.
-    return FDateTime(2027,1,1,6,0,0)+FTimespan::FromSeconds(PlaySeconds*86400./DaySeconds);
+    // Leave one second for floating-point rounding at the end of year 9999.
+    return ((FDateTime::MaxValue()-StartDate).GetTotalSeconds()-21601.)*DaySeconds/86400.;
+}
+
+FDateTime UTownClockSubsystem::UtcStamp()
+{
+    if (GIsAutomationTesting || FParse::Param(FCommandLine::Get(),TEXT("TownNoSave")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("TownTestProfile"))) return FDateTime(2030,1,1);
+    return FDateTime::UtcNow();
+}
+
+double UTownClockSubsystem::ResumeAt(double Saved,FDateTime StartDate,FDateTime StampUtc,FDateTime NowUtc)
+{
+    if (StampUtc.GetTicks()<=0 || StampUtc>=NowUtc) return Saved;
+    const double Away=(NowUtc-StampUtc).GetTotalDays()*DaySeconds;
+    return FMath::Min(Limit(StartDate),Saved+Away);
+}
+
+void UTownClockSubsystem::StartNew()
+{
+    if (!GIsAutomationTesting && !FParse::Param(FCommandLine::Get(),TEXT("TownTestProfile")) &&
+        !FParse::Param(FCommandLine::Get(),TEXT("TownNoSave"))) StartAt(FDateTime::Now());
+}
+
+void UTownClockSubsystem::StartAt(FDateTime Local)
+{
+    // A start before dawn belongs to the previous 06:00 business day.
+    const auto Date=(Local-FTimespan::FromHours(6)).GetDate();
+    Restore((Local-Date-FTimespan::FromHours(6)).GetTotalSeconds()*DaySeconds/86400.,Date);
+}
+
+FDateTime UTownClockSubsystem::CalendarAt(double PlaySeconds,FDateTime StartDate)
+{
+    return StartDate+FTimespan::FromHours(6)+FTimespan::FromSeconds(PlaySeconds*86400./DaySeconds);
 }
 
 FText UTownClockSubsystem::Label() const
 {
-    const FDateTime Now=CalendarAt(Elapsed());
+    const FDateTime Now=Calendar();
     return FText::FromString(FString::Printf(TEXT("%d월 %d일  %02d:%02d"),
         Now.GetMonth(),Now.GetDay(),Now.GetHour(),Now.GetMinute()/10*10));
 }
@@ -93,7 +125,7 @@ double UTownClockSubsystem::SkipTo(ETownPhase Next)
     if (Next>=ETownPhase::Any) return 0.;
     const double Skipped=SecondsUntil(Next);
     // Land just inside the quarter so rounding never leaves the clock on its last moment.
-    Set(Elapsed()+Skipped+.001);
+    Set(FMath::Min(Limit(FirstDate),Elapsed()+Skipped+.001));
     OnSkipped.Broadcast(Skipped);
     Announce();
     return Skipped;
@@ -101,7 +133,20 @@ double UTownClockSubsystem::SkipTo(ETownPhase Next)
 
 bool UTownClockSubsystem::Restore(double Seconds)
 {
-    if (!FMath::IsFinite(Seconds) || Seconds<0. || Seconds>DaySeconds*100000.) return false;
+    return Restore(Seconds,FirstDate);
+}
+
+bool UTownClockSubsystem::ValidTime(double Seconds,FDateTime StartDate)
+{
+    return StartDate.GetTicks()>=0 && StartDate<FDateTime::MaxValue() &&
+        StartDate.GetTimeOfDay().GetTicks()==0 && FMath::IsFinite(Seconds) &&
+        Seconds>=0. && Seconds<=Limit(StartDate);
+}
+
+bool UTownClockSubsystem::Restore(double Seconds,FDateTime StartDate)
+{
+    if (!ValidTime(Seconds,StartDate)) return false;
+    FirstDate=StartDate;
     Set(Seconds);
     Announced=Quarter();
     return true;

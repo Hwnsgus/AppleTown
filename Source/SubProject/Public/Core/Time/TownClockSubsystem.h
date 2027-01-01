@@ -42,7 +42,17 @@ public:
     double SecondsUntil(ETownPhase Next) const;
 
     static FText PhaseName(ETownPhase Phase);
-    static FDateTime CalendarAt(double PlaySeconds);
+    static FDateTime LegacyDate() { return FDateTime(2027,1,1); }
+    static FDateTime CalendarAt(double PlaySeconds,FDateTime StartDate=LegacyDate());
+    FDateTime Calendar() const { return CalendarAt(Elapsed(),FirstDate); }
+    FDateTime Epoch() const { return FirstDate; }
+    void StartNew();
+    static FDateTime UtcStamp();
+    static double ResumeAt(double Saved,FDateTime StartDate,FDateTime StampUtc,FDateTime NowUtc);
+    static double Limit(FDateTime StartDate);
+    void StartAt(FDateTime Local);
+    static bool ValidTime(double Seconds,FDateTime StartDate);
+    bool Restore(double Seconds,FDateTime StartDate);
     FText Label() const;
 
     // Always moves forward, to the next start of the requested quarter. Returns the seconds skipped.
@@ -53,6 +63,7 @@ public:
     FTownTimeSkipped OnSkipped;
 
 private:
+    FDateTime FirstDate = LegacyDate();
     double Base = FirstMorning;
     double Stamp = 0.;
     int32 Announced = 0;

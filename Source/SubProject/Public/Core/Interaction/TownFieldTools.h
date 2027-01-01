@@ -4,7 +4,18 @@
 
 class UAbilitySystemComponent;
 
-// The trial tools are equipment only. The original rod still requires a bag item.
+class ATownCharacterBase;
+
+// Pass false to abort. The handler owns its target and can reject stale requests.
+struct FTownFieldAction
+{
+    float Seconds = .65f;
+    TFunction<bool(bool)> Resolve;
+};
+
+DECLARE_DELEGATE_RetVal_OneParam(FTownFieldAction, FTownStartTool, ATownCharacterBase*);
+
+// Only the rod requires a bag item.
 struct FTownFieldTool
 {
     FGameplayTag Tag;

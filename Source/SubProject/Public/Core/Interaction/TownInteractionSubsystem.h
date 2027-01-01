@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameplayTagContainer.h"
+#include "Core/Interaction/TownFieldTools.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "TownInteractionSubsystem.generated.h"
 
@@ -39,6 +40,7 @@ public:
     // Rechecks distance, sight and tags for the session in progress.
     ETownInteractionResult CheckActive(ATownCharacterBase* User) const { return Validate(User,ActivePoint(User)); }
 
+    TMap<FGameplayTag,FTownStartTool> ToolActions;
     FTownResolveItem ResolveItem;
     FTownUseDoor UseDoor;
     FTownFishingStage OnFishingStage;

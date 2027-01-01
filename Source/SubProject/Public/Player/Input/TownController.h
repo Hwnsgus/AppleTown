@@ -46,5 +46,6 @@ private:
     TObjectPtr<class UInputMappingContext> TownMapping;
     void Move(FVector Direction);
     void Interact();
+    void UseTool();
     void DecorationKey(FKey Key);
 };

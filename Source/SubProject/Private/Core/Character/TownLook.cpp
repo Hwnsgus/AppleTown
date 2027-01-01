@@ -7,6 +7,7 @@
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
 #include "Core/Interaction/TownFieldTools.h"
+#include "Core/GAS/TownFieldAbility.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
@@ -108,7 +109,9 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     const bool bFishing=ASC->HasMatchingGameplayTag(TownTags::Fishing);
     CastAngle=FMath::FInterpTo(CastAngle,bFishing?1.f:0.f,Seconds,8.f);
     auto At=[this](FName Name){return Parts.FindChecked(Name).Get();};
-    const float Lean=-4.f*Speed-8.f*Run;
+    StrokeTime=ASC->HasMatchingGameplayTag(TownTags::UsingTool) ? StrokeTime+Seconds : 0.f;
+    const float Stroke=FMath::Square(FMath::Sin(StrokeTime*PI/.65f));
+    const float Lean=-4.f*Speed-8.f*Run-15.f*Stroke;
     const float Bounce=bArticulated ? (4.5f*Run+1.8f)*Stride*Stride-.6f*Speed : 3.4f*FMath::Abs(Stride);
     At(TEXT("Body"))->SetRelativeLocation(Rest*(1.f-Lie)+FVector(62.f*Lie,0,Float+Bounce+Lie*(Breath-88.f)));
     At(TEXT("Body"))->SetRelativeRotation(FRotator(Lean+90.f*Lie,3.4f*Stride,2.6f*Stride));
@@ -121,7 +124,7 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
         const bool bHolding=Side>0 && bEquipped;
         const float Swing=Side*Stride*Awake;
         const float Shoulder=(28.f+12.f*Run)*Swing-17.f*Run;
-        At(Arm)->SetRelativeRotation(FRotator(bHolding ? 26+31*CastAngle : Shoulder,0,Side*2*FMath::Sin(Time*2.4f)));
+        At(Arm)->SetRelativeRotation(FRotator(bHolding ? 26+31*CastAngle+28*Stroke : Shoulder,0,Side*2*FMath::Sin(Time*2.4f)));
         float Hip=82.f*Sit-31.f*Swing;
         if (bArticulated)
         {
@@ -152,10 +155,10 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     if (bEquipped)
     {
         const float Cast=bRod ? CastAngle : 0.f;
-        Rod->SetRelativeLocation(FVector(16+9*Cast,34,45+10*Cast));
+        Rod->SetRelativeLocation(FVector(16+9*Cast+15*Stroke,34,45+10*Cast-10*Stroke));
         // Tip the wide tools away from the head while keeping the grip in the palm.
         Rod->SetRelativeRotation(bRod ? FRotator(-18-42*Cast+2*FMath::Sin(Time*3),0,0) :
-            FRotator(-28+2*FMath::Sin(Time*3),35,32));
+            FRotator(-28+2*FMath::Sin(Time*3)-96*Stroke,35-39*Stroke,32-26*Stroke));
     }
     if (bFlying)
     {

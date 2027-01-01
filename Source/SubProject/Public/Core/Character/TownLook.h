@@ -63,6 +63,8 @@ private:
     int32 HeldTool = INDEX_NONE;
     float Phase = 0;
     float CastAngle = 0;
+    // Start each swing at rest regardless of world time.
+    float StrokeTime = 0;
     float Sit = 0;
     float Lie = 0;
     bool bLeftStep = false;
