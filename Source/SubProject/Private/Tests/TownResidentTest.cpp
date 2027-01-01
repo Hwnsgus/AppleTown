@@ -168,6 +168,10 @@ bool FTownLiveADay::Update()
         TSet<ETownPersonality> Kinds;
         for (const auto* Resident : Residents) Kinds.Add(Resident->Resident->Personality);
         Test->TestEqual(TEXT("Five personalities"),Kinds.Num(),5);
+        Test->TestTrue(TEXT("Midnight before the business reset"),
+            UTownClockSubsystem::CalendarAt(3*UTownClockSubsystem::PhaseSeconds)==FDateTime(2027,1,2));
+        Test->TestTrue(TEXT("Calendar handles month boundaries"),
+            UTownClockSubsystem::CalendarAt(31*UTownClockSubsystem::DaySeconds)==FDateTime(2027,2,1,6));
         Test->TestTrue(TEXT("First day starts in the morning"),Clock->Day()==1 && Clock->Phase()==ETownPhase::Morning &&
             FMath::IsNearlyEqual(Clock->Hour(),8.f,.1f));
         Test->TestFalse(TEXT("Automation keeps residents still until asked"),Routines->IsRunning());
@@ -370,6 +374,112 @@ bool FTownResidentDayTest::RunTest(const FString& Parameters)
     FAutomationEditorCommonUtils::LoadMap(FPaths::ProjectContentDir()/TEXT("SubProject/Town/Orchard/L_Orchard.umap"));
     ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
     ADD_LATENT_AUTOMATION_COMMAND(FTownLiveADay(this,MakeShared<TownResidentTest::FDay>()));
+    ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+    return true;
+}
+
+namespace TownConversationTest
+{
+struct FDay
+{
+    double Deadline=FPlatformTime::Seconds()+60;
+    double Next=.4;
+    double Started=0;
+    int32 Phase=0;
+};
+}
+
+DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownLiveAConversation,FAutomationTestBase*,Test,TSharedPtr<TownConversationTest::FDay>,Day);
+
+bool FTownLiveAConversation::Update()
+{
+    if (FPlatformTime::Seconds()>Day->Deadline)
+    {
+        Test->AddError(FString::Printf(TEXT("Conversation test timed out in phase %d"),Day->Phase));
+        return true;
+    }
+    UWorld* World=GEditor->PlayWorld;
+    if (!World || !World->HasBegunPlay() || World->GetTimeSeconds()<Day->Next) return false;
+    auto* PC=World->GetFirstPlayerController();
+    auto* Player=PC ? PC->GetPawn<ATownPlayerCharacter>() : nullptr;
+    if (!Test->TestNotNull(TEXT("Player"),Player)) return true;
+    auto* Neighbors=World->GetSubsystem<UTownNeighborSubsystem>();
+    auto* Routines=World->GetSubsystem<UTownRoutineSubsystem>();
+    auto* Actions=World->GetSubsystem<UTownInteractionSubsystem>();
+    auto* Saves=World->GetSubsystem<UTownOrchardSaveSubsystem>();
+    auto* Bond=Player->Friendship.Get();
+    const auto Who=[&](FName Id){ return Neighbors->ResidentAt(Id); };
+    const auto Wait=[&](float Seconds,float Dilation=1.f)
+    {
+        World->GetWorldSettings()->SetTimeDilation(Dilation);
+        ++Day->Phase;
+        Day->Started=World->GetTimeSeconds();
+        Day->Next=World->GetTimeSeconds()+Seconds;
+        return false;
+    };
+    switch (Day->Phase)
+    {
+    case 0:
+    {
+        Test->TestTrue(TEXT("Open moving parcel"),Saves->OfferFurniture(Player));
+        Routines->Start();
+        // Bomi and Nari are late risers and start the morning indoors; Toto and Miso are both out and about.
+        auto* Toto=Who(TEXT("Toto"));
+        auto* Miso=Who(TEXT("Miso"));
+        if (!Test->TestTrue(TEXT("Two residents to talk"),Toto!=nullptr && Miso!=nullptr)) return true;
+        Toto->SetActorLocation(Miso->GetActorLocation()+FVector(90,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+        Neighbors->StartConversation(*Toto,*Miso);
+        Test->TestTrue(TEXT("Both sides are marked as talking"),
+            Toto->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Talking) &&
+            Miso->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Talking));
+        Test->TestFalse(TEXT("A conversing resident is no longer free to invite or hire"),Neighbors->IsFree(*Miso));
+        Test->TestEqual(TEXT("The opening line reaches both sides"),Toto->TalkPoint->Dialogue.ToString(),Miso->TalkPoint->Dialogue.ToString());
+        Player->SetActorLocation(Miso->GetActorLocation()+FVector(0,-95,0),false,nullptr,ETeleportType::TeleportPhysics);
+        const int32 Before=Bond->Points(TEXT("Miso"));
+        Test->TestTrue(TEXT("Join from the listener's side"),Actions->StartInteraction(Player,Miso->TalkPoint).IsValid());
+        Test->TestEqual(TEXT("Hears the line already under way, not a line picked for this visit"),
+            Miso->TalkPoint->Dialogue.ToString(),FString(TEXT("있잖아, 있잖아!")));
+        Test->TestTrue(TEXT("Joining still grows friendship"),Bond->Points(TEXT("Miso"))>Before);
+        Actions->CancelFor(Player);
+        // A second F right behind the first only catches the same exchange again; nothing breaks or doubles up.
+        Test->TestTrue(TEXT("A duplicate join is still clean"),Actions->StartInteraction(Player,Miso->TalkPoint).IsValid());
+        Actions->CancelFor(Player);
+        return Wait(5.5f,2.f);
+    }
+    case 1:
+    {
+        auto* Toto=Who(TEXT("Toto"));
+        auto* Miso=Who(TEXT("Miso"));
+        Test->TestTrue(TEXT("The exchange moved on to a later line"),!Toto->TalkPoint->Dialogue.IsEmpty() &&
+            Toto->TalkPoint->Dialogue.ToString()==Miso->TalkPoint->Dialogue.ToString() &&
+            Toto->TalkPoint->Dialogue.ToString()!=TEXT("있잖아, 있잖아!"));
+        Test->TestTrue(TEXT("Still talking mid-exchange"),Neighbors->IsConversing(*Toto) && Neighbors->IsConversing(*Miso));
+        // The listener vanishes outright; the speaker must not end up stuck talking to nobody.
+        Miso->Destroy();
+        return Wait(.3f);
+    }
+    case 2:
+    {
+        auto* Toto=Who(TEXT("Toto"));
+        if (!Test->TestNotNull(TEXT("The speaker survives a vanished partner"),Toto)) return true;
+        Test->TestFalse(TEXT("Cleared once the other side is gone"),
+            Toto->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Talking) || Neighbors->IsConversing(*Toto));
+        Routines->Stop();
+        World->GetWorldSettings()->SetTimeDilation(1.f);
+        return true;
+    }
+    default: return true;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownConversationJoinTest,"SubProject.Residents.ConversationPIE",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FTownConversationJoinTest::RunTest(const FString& Parameters)
+{
+    FAutomationEditorCommonUtils::LoadMap(FPaths::ProjectContentDir()/TEXT("SubProject/Town/Orchard/L_Orchard.umap"));
+    ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
+    ADD_LATENT_AUTOMATION_COMMAND(FTownLiveAConversation(this,MakeShared<TownConversationTest::FDay>()));
     ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
     return true;
 }

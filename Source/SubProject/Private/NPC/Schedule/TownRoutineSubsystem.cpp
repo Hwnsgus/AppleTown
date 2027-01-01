@@ -187,6 +187,7 @@ void UTownRoutineSubsystem::Deinitialize()
 void UTownRoutineSubsystem::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+    GetWorld()->GetSubsystem<UTownNeighborSubsystem>()->TickConversations(Now());
     for (auto* Resident : Residents()) Step(*Resident);
 }
 
@@ -473,16 +474,10 @@ void UTownRoutineSubsystem::Reach(ATownNPCCharacter& Resident)
             FaceTo(Resident,Other->GetActorLocation());
             auto* ASC=Other->GetAbilitySystemComponent();
             if (!ASC->HasMatchingGameplayTag(TownTags::Asleep) && !ASC->HasMatchingGameplayTag(TownTags::Talking))
-            {
-                Other->Routine->Say(Other->Resident->Personality==ETownPersonality::Grumpy ?
-                    LOCTEXT("AnswerGrumpy","…그래서?") : LOCTEXT("Answer","응, 응!"),Now()+7.);
-                if (Other->Routine->Stance()==ETownStance::Idle)
-                {
-                    FaceTo(*Other,Resident.GetActorLocation());
-                    Other->Routine->SetDeadline(FMath::Max(Other->Routine->Deadline(),Now()+12.));
-                }
-            }
-            Routine.Say(Words(Errand,Who),Now()+4.);
+                // Hands the whole exchange to the subsystem that owns a conversation's topic and turn order.
+                GetWorld()->GetSubsystem<UTownNeighborSubsystem>()->StartConversation(Resident,*Other);
+            else
+                Routine.Say(Words(Errand,Who),Now()+4.);
             break;
         }
     }

@@ -81,6 +81,85 @@ void UTownNeighborSubsystem::OpenHome(ATownCharacterBase* Player,FName Address) 
     if (const auto* Resident=ResidentAt(Address); Bond && Resident) Bond->Invite(Resident->Resident->Id);
 }
 
+UTownNeighborSubsystem::FTownConversation* UTownNeighborSubsystem::ConversationOf(const ATownNPCCharacter& Resident)
+{
+    for (auto& Convo : Conversations)
+        if (Convo.A.Get()==&Resident || Convo.B.Get()==&Resident) return &Convo;
+    return nullptr;
+}
+
+const UTownNeighborSubsystem::FTownConversation* UTownNeighborSubsystem::ConversationOf(const ATownNPCCharacter& Resident) const
+{
+    return const_cast<UTownNeighborSubsystem*>(this)->ConversationOf(Resident);
+}
+
+void UTownNeighborSubsystem::StartConversation(ATownNPCCharacter& Speaker,ATownNPCCharacter& Listener)
+{
+    if (IsConversing(Speaker) || IsConversing(Listener)) return;
+    const bool bGrumpyA=Speaker.Resident && Speaker.Resident->Personality==ETownPersonality::Grumpy;
+    const bool bGrumpyB=Listener.Resident && Listener.Resident->Personality==ETownPersonality::Grumpy;
+    FTownConversation Convo;
+    Convo.A=&Speaker;
+    Convo.B=&Listener;
+    Convo.Script={
+        NSLOCTEXT("TownNeighbor","Chat","있잖아, 있잖아!"),
+        bGrumpyB ? NSLOCTEXT("TownNeighbor","AnswerGrumpy","…그래서?") : NSLOCTEXT("TownNeighbor","Answer","응, 응!"),
+        bGrumpyA ? NSLOCTEXT("TownNeighbor","FollowGrumpy","흠, 그랬군") : NSLOCTEXT("TownNeighbor","Follow","진짜? 신기하다!"),
+        bGrumpyB ? NSLOCTEXT("TownNeighbor","CloseGrumpy","…그만 가 볼게") : NSLOCTEXT("TownNeighbor","Close","다음에 또 얘기하자!")};
+    Convo.Step=0;
+    Convo.NextAt=GetWorld()->GetTimeSeconds()+4.5;
+    Speaker.GetAbilitySystemComponent()->AddLooseGameplayTag(TownTags::Talking);
+    Listener.GetAbilitySystemComponent()->AddLooseGameplayTag(TownTags::Talking);
+    if (Listener.Routine->Stance()==ETownStance::Idle)
+    {
+        const FVector Toward=(Speaker.GetActorLocation()-Listener.GetActorLocation()).GetSafeNormal2D();
+        if (!Toward.IsNearlyZero()) Listener.SetActorRotation(Toward.Rotation());
+    }
+    Speaker.Routine->Say(Convo.Script[0],Convo.NextAt);
+    if (IsValid(Speaker.TalkPoint)) Speaker.TalkPoint->Dialogue=Convo.Script[0];
+    if (IsValid(Listener.TalkPoint)) Listener.TalkPoint->Dialogue=Convo.Script[0];
+    Conversations.Add(MoveTemp(Convo));
+}
+
+void UTownNeighborSubsystem::EndConversation(int32 Index)
+{
+    const FTownConversation Convo=Conversations[Index];
+    Conversations.RemoveAt(Index);
+    if (auto* N=Convo.A.Get()) N->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
+    if (auto* N=Convo.B.Get()) N->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
+}
+
+void UTownNeighborSubsystem::TickConversations(double Now)
+{
+    for (int32 I=Conversations.Num()-1;I>=0;--I)
+    {
+        auto& Convo=Conversations[I];
+        auto* A=Convo.A.Get();
+        auto* B=Convo.B.Get();
+        const auto bGone=[](const ATownNPCCharacter* N)
+        {
+            return !IsValid(N) || N->Routine->IsInside() || !N->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Talking);
+        };
+        if (bGone(A) || bGone(B))
+        {
+            EndConversation(I);
+            continue;
+        }
+        if (Now<Convo.NextAt) continue;
+        ++Convo.Step;
+        if (!Convo.Script.IsValidIndex(Convo.Step))
+        {
+            EndConversation(I);
+            continue;
+        }
+        auto* Speaker=Convo.Step%2==0 ? A : B;
+        Speaker->Routine->Say(Convo.Script[Convo.Step],Now+4.5);
+        if (IsValid(A->TalkPoint)) A->TalkPoint->Dialogue=Convo.Script[Convo.Step];
+        if (IsValid(B->TalkPoint)) B->TalkPoint->Dialogue=Convo.Script[Convo.Step];
+        Convo.NextAt=Now+4.5;
+    }
+}
+
 bool UTownNeighborSubsystem::Admit(ATownCharacterBase* User,FName Address,FText& Refusal) const
 {
     // Only a resident's own house is private. The player's home and the empty shop have no resident.
@@ -140,6 +219,13 @@ void UTownNeighborSubsystem::Speak(AActor* User,UTownInteractionPoint* Point,FGu
     if (!Resident || !Resident->Resident || !Bond) return;
     const auto* Data=Resident->Resident.Get();
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
+    if (const auto* Convo=ConversationOf(*Resident))
+    {
+        // Joining somebody else's chat: hear whatever line is current, not a line picked for this visit.
+        Point->Dialogue=Convo->Script[Convo->Step];
+        Bond->Talk(Data->Id,Clock->Quarter(),false);
+        return;
+    }
     FName Topic=TopicFor(*Resident);
     Bond->Talk(Data->Id,Clock->Quarter(),Topic!=TownTopics::Daily && Topic!=TownTopics::Asleep && Topic!=TownTopics::AtHome &&
         Topic!=TownTopics::Market && Topic!=TownTopics::Cafe && Topic!=TownTopics::StaffWork);

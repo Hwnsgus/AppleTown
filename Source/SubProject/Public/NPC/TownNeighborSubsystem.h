@@ -34,9 +34,25 @@ public:
     // Homes furnished before invitations existed stay open to their decorator.
     void OpenHome(ATownCharacterBase* Player,FName Address) const;
 
+    // Two free residents fall into a short back-and-forth. Either one's F catches it from the current line.
+    void StartConversation(ATownNPCCharacter& Speaker,ATownNPCCharacter& Listener);
+    bool IsConversing(const ATownNPCCharacter& Resident) const { return ConversationOf(Resident)!=nullptr; }
+    // Advances every exchange in progress and ends whichever one no longer has both sides free to talk.
+    void TickConversations(double Now);
+
 private:
+    struct FTownConversation
+    {
+        TWeakObjectPtr<ATownNPCCharacter> A;
+        TWeakObjectPtr<ATownNPCCharacter> B;
+        TArray<FText> Script;
+        int32 Step=0;
+        double NextAt=0;
+    };
+
     TArray<TWeakObjectPtr<ATownNPCCharacter>> Roster;
     TMap<FName,FName> LastLine;
+    TArray<FTownConversation> Conversations;
     FRandomStream Random;
 
     UPROPERTY()
@@ -46,4 +62,7 @@ private:
     void Speak(AActor* User,UTownInteractionPoint* Point,FGuid Id);
     bool Admit(ATownCharacterBase* User,FName Address,FText& Refusal) const;
     FName TopicFor(const ATownNPCCharacter& Resident) const;
+    FTownConversation* ConversationOf(const ATownNPCCharacter& Resident);
+    const FTownConversation* ConversationOf(const ATownNPCCharacter& Resident) const;
+    void EndConversation(int32 Index);
 };
