@@ -1,0 +1,29 @@
+{
+  "SM_FieldSeam": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4324
+  },
+  "SM_FieldDug": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1880
+  },
+  "SM_FieldClod": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 132
+  }
+}

@@ -324,6 +324,8 @@ void ATownHUD::DrawHUD()
         const int32 Tool=TownFieldTools::Equipped(*ASC);
         if (ASC->HasMatchingGameplayTag(TownTags::UsingTool))
             UI.Prompt(TEXT("Esc"),TEXT("취소"),196,H-55,184);
+        else if (Tool==2)
+            UI.Prompt(TEXT("E"),TEXT("별 모양 흙자국 조사"),246,H-55,292);
         else if (Tool==1)
             UI.Prompt(TEXT("E"),GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Prompt(),246,H-55,292);
     }

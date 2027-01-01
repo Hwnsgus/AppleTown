@@ -18,6 +18,7 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Harvest/TownField.h"
+#include "Town/Harvest/TownDigSubsystem.h"
 #include "Town/Harvest/TownGardenSubsystem.h"
 #include "UnrealClient.h"
 #if WITH_EDITOR
@@ -57,6 +58,25 @@ void Stand(ATownPlayerCharacter* Player,FIntPoint Cell,float Yaw=90.f)
     const auto* Grid=Player->GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid();
     const FVector Where=Grid->CellCenter(Cell)+FVector(0,0,Player->GetSimpleCollisionHalfHeight()+2);
     Player->SetActorLocationAndRotation(Where,FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
+}
+
+bool FindSite(UWorld* World,ATownPlayerCharacter* Player,FIntPoint& Where)
+{
+    auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
+    const auto& Sites=World->GetSubsystem<UTownDigSubsystem>()->Sites();
+    for (const auto& Pair : Sites)
+    {
+        Where=Pair.Key;
+        if (!Layout->FreeSoil(Where) || !Layout->FreeSoil(Where-FIntPoint(1,0)) ||
+            !Layout->FreeSoil(Where+FIntPoint(0,1)) || !Layout->FreeSoil(Where+FIntPoint(0,2))) continue;
+        bool bAlone=true;
+        for (const auto& Other : Sites)
+            if (Other.Key!=Where && (Other.Key-Where).Size()<3.) bAlone=false;
+        if (!bAlone) continue;
+        Stand(Player,Where-FIntPoint(1,0));
+        return true;
+    }
+    return false;
 }
 
 void Stage(UWorld* World,int32 Step,FIntPoint Cell)
@@ -103,6 +123,20 @@ void Stage(UWorld* World,int32 Step,FIntPoint Cell)
         for (int32 I=0;I<4;++I) Clock->SkipTo(ETownPhase::Morning);
         Later(1.f,5); break;
     case 5: Snap(TEXT("Grown")); break;
+    case 6:
+        if (!FindSite(World,Player,Cell))
+        {
+            UE_LOG(LogTemp,Error,TEXT("No accessible seam"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        Actions->ToggleTool(Player,2);
+        Later(.7f,7); break;
+    case 7: Snap(TEXT("Seam")); break;
+    case 8: Use(); Later(.48f,9); break;
+    case 9: Snap(TEXT("Dig")); break;
+    case 10: Later(.6f,11); break;
+    case 11: Snap(TEXT("Fossil")); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("FieldGallery finished"));
         FPlatformMisc::RequestExit(false);
@@ -150,6 +184,8 @@ struct FTownFieldRun
     int32 Step=0;
     double Deadline=FPlatformTime::Seconds()+60.;
     FIntPoint Cell;
+    FName Item;
+    TArray<FTownStack> Before;
 };
 
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownToolRoute,FAutomationTestBase*,Test,TSharedRef<FTownFieldRun>,Run);
@@ -165,6 +201,8 @@ bool FTownToolRoute::Update()
     auto* Actions=World->GetSubsystem<UTownInteractionSubsystem>();
     auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
     auto* Garden=World->GetSubsystem<UTownGardenSubsystem>();
+    auto* Dig=World->GetSubsystem<UTownDigSubsystem>();
+    auto* Bag=Player->Inventory.Get();
     auto* ASC=Player->GetAbilitySystemComponent();
     auto Busy=[&]{ return ASC->HasMatchingGameplayTag(TownTags::UsingTool); };
     auto Use=[&]{ return ASC->TryActivateAbilityByClass(UTownFieldAbility::StaticClass()); };
@@ -229,7 +267,37 @@ bool FTownToolRoute::Update()
         return false;
     case 4:
         Test->TestTrue(TEXT("Lift"),Garden->Snapshot().Num()==1 && Layout->FreeSoil(Cell-FIntPoint(1,0)));
+        Dig->Restore({});
+        if (!Test->TestTrue(TEXT("Daily site"),TownFieldTest::FindSite(World,Player,Cell))) return true;
+        Run->Item=Dig->Sites().FindRef(Cell);
+        Run->Before=Bag->Snapshot();
+        Actions->ToggleTool(Player,2);
+        Test->TestTrue(TEXT("Identify fossil"),TownItems::IsFossil(Run->Item) && Use() && Busy());
+        Actions->ToggleTool(Player,2);
+        Test->TestTrue(TEXT("Cancel keeps seam"),!Busy() && Dig->Snapshot().Taken.IsEmpty());
+        Actions->ToggleTool(Player,2);
+        Test->TestTrue(TEXT("Resume"),Use() && Busy());
+        while (Bag->TryAdd(TownItems::Apple,10)) {}
+        return false;
+    case 5:
+        Test->TestTrue(TEXT("Full at finish"),Dig->Snapshot().Taken.IsEmpty() && Bag->Count(Run->Item)==0);
+        Use();
+        Test->TestFalse(TEXT("Full at start"),Busy());
+        Bag->Restore(Run->Before);
+        Use();
+        return false;
+    case 6:
+    {
+        const auto Saved=Dig->Snapshot();
+        Test->TestTrue(TEXT("Claim once"),Bag->Count(Run->Item)==1 && Saved.Taken.Contains(Cell));
+        Dig->Restore(Saved);
+        Test->TestTrue(TEXT("Deterministic site"),Dig->Sites().FindRef(Cell)==Run->Item);
+        Use();
+        Test->TestTrue(TEXT("Dug site stays empty"),!Busy() && Bag->Count(Run->Item)==1);
+        World->GetSubsystem<UTownClockSubsystem>()->SkipTo(ETownPhase::Night);
+        Test->TestTrue(TEXT("Midnight replaces claims"),Dig->Snapshot().Date==Saved.Date+1 && Dig->Snapshot().Taken.IsEmpty());
         return true;
+    }
     }
     return true;
 }
