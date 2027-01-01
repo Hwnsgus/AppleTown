@@ -1,0 +1,47 @@
+#pragma once
+
+#include "Core/Character/TownLook.h"
+#include "Player/Customization/TownStyle.h"
+
+// Who may choose it. Everybody from the start, or whoever has bought it at the clothes shop.
+enum class ETownStyleFrom : uint8 { Start, Shop };
+
+// One line of the list. It is a part or a color, depending on its kind.
+struct FTownStyleOption
+{
+    ETownStyleKind Kind;
+    // Saved and sent to friends, so it is never renamed and never used again for something else.
+    FName Id;
+    FText Name;
+    ETownStyleFrom From;
+    // Inside Player/Customization, or a whole path. Empty is a part that wears nothing, like no hat.
+    // An outfit is several meshes and this is the beginning of their names: _Body, _ArmL, _ArmR and so on.
+    FString Art;
+    // Hair: the same hair under a hat. Outfit: the lower arms, without the L or R at the end.
+    FString Extra;
+    FColor Color = FColor::White;
+};
+
+namespace TownStyles
+{
+    // The first line of each kind is the look everybody starts with.
+    SUBPROJECT_API TConstArrayView<FTownStyleOption> Options();
+    // Null for an ID that is not in the list, or belongs to another kind.
+    SUBPROJECT_API const FTownStyleOption* Find(ETownStyleKind Kind,FName Id);
+    SUBPROJECT_API const FTownStyleOption& Default(ETownStyleKind Kind);
+    // What is worn now, with the default for everything unknown.
+    SUBPROJECT_API const FTownStyleOption& Worn(const FTownStyle& Style,ETownStyleKind Kind);
+    // Forgets what is not in the list. Choosing a default is the same as choosing nothing.
+    SUBPROJECT_API FTownStyle Clean(const FTownStyle& Style);
+
+    // The meshes and colors of a look. Empty for the original model, also when a mesh is missing.
+    SUBPROJECT_API FTownDress Dress(const FTownStyle& Style);
+    // Nobody chooses these two. They stay readable on every skin.
+    SUBPROJECT_API FLinearColor MouthColor(const FLinearColor& Skin);
+    SUBPROJECT_API FLinearColor BrowColor(const FLinearColor& Hair,const FLinearColor& Skin);
+
+#if WITH_DEV_AUTOMATION_TESTS
+    // Another list for a test. Empty it afterwards.
+    SUBPROJECT_API TArray<FTownStyleOption>& TestOptions();
+#endif
+}

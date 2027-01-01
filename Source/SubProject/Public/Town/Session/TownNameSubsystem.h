@@ -1,16 +1,16 @@
 #pragma once
 
 #include "Subsystems/WorldSubsystem.h"
+#include "Town/Session/TownCardComponent.h"
 #include "TownNameSubsystem.generated.h"
 
 class AController;
 class APlayerController;
 class APlayerState;
 class ATownCharacterBase;
-struct FTownCard;
 
 // What everybody on the island is called. Each player chooses a name for the game, the host checks it and tells it to all.
-// The names of accounts and computers are never used.
+// The names of accounts and computers are never used. It also receives the cards of guests, and passes on the look written there.
 UCLASS()
 class SUBPROJECT_API UTownNameSubsystem : public UWorldSubsystem
 {
@@ -43,7 +43,7 @@ private:
     TSet<TWeakObjectPtr<const APlayerState>> Known;
     struct FShown
     {
-        FString Wish;
+        FTownCard Wish;
         double Next = 0;
         bool bDue = false;
     };

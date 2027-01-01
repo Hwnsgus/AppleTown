@@ -29,6 +29,7 @@
 #include "Town/Save/TownSaveClaims.h"
 #include "TimerManager.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
+#include "Player/Customization/TownStyleSubsystem.h"
 
 namespace
 {
@@ -369,6 +370,7 @@ FTownPersonalRecord UTownOrchardSaveSubsystem::CapturePersonal(const ATownCharac
     Data.StarterReceived=StarterReceived;
     Data.Visitor=Visitor;
     Data.Name=UTownNameSubsystem::Chosen(&Player);
+    Data.Style=UTownStyleSubsystem::Chosen(&Player);
     Data.Bag=Player.Inventory->Snapshot();
     Data.bRodEquipped=Player.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
     return Data;
@@ -457,6 +459,7 @@ void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrch
     StarterReceived=Person.StarterReceived;
     Visitor=Person.Visitor;
     GetWorld()->GetSubsystem<UTownNameSubsystem>()->Restore(*Player,Person.Name);
+    GetWorld()->GetSubsystem<UTownStyleSubsystem>()->Restore(*Player,Person.Style);
     if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Person.Friends);
     if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Person.Coins);
     if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Person.Recipes);

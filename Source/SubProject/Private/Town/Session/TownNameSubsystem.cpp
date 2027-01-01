@@ -5,15 +5,15 @@
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "Player/Customization/TownStyleSubsystem.h"
 #include "TimerManager.h"
 #include "Town/Save/TownOrchardSave.h"
-#include "Town/Session/TownCardComponent.h"
 
 #define LOCTEXT_NAMESPACE "TownNames"
 
 namespace
 {
-// A name changes this often at most, whatever a guest's game sends. The last one counts.
+// A name or a look changes this often at most, whatever a guest's game sends. The last one counts.
 constexpr double CardPause=1.;
 
 struct FGlyphRange { uint32 First,Last; };
@@ -74,7 +74,9 @@ void UTownNameSubsystem::Restore(ATownCharacterBase& Player,const FString& Saved
 {
     auto* Card=Player.FindComponentByClass<UTownCardComponent>();
     if (!Card) return;
-    Card->Write({Clean(Saved)});
+    auto Next=Card->Get();
+    Next.Name=Clean(Saved);
+    Card->Write(Next);
     if (Player.HasAuthority() && Player.GetPlayerState()) Accept(*Player.GetPlayerState(),Card->Get().Name,true);
 }
 
@@ -124,7 +126,7 @@ void UTownNameSubsystem::OnShown(ATownCharacterBase& User,const FTownCard& Card)
     if (!User.IsRemoteGuest() || !User.GetPlayerState()) return;
     for (auto It=Shown.CreateIterator();It;++It) if (!It->Key.IsValid()) It.RemoveCurrent();
     auto& Last=Shown.FindOrAdd(&User);
-    Last.Wish=Clean(Card.Name);
+    Last.Wish={Clean(Card.Name),Card.Style};
     if (Last.bDue) return;
     const double Wait=Last.Next-GetWorld()->GetTimeSeconds();
     if (Wait<=0) { Take(User); return; }
@@ -139,7 +141,8 @@ void UTownNameSubsystem::Take(ATownCharacterBase& User)
     if (!Last || !User.GetPlayerState()) return;
     Last->bDue=false;
     Last->Next=GetWorld()->GetTimeSeconds()+CardPause;
-    Accept(*User.GetPlayerState(),Last->Wish,false);
+    Accept(*User.GetPlayerState(),Last->Wish.Name,false);
+    GetWorld()->GetSubsystem<UTownStyleSubsystem>()->Accept(User,Last->Wish.Style);
     Announce(User.GetPlayerState());
 }
 

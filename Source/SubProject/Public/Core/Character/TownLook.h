@@ -39,6 +39,31 @@ public:
     float Scale = 1.f;
 };
 
+// One joint with another mesh than the profile's.
+USTRUCT()
+struct SUBPROJECT_API FTownDressPiece
+{
+    GENERATED_BODY()
+    // A joint of the profile, or a new one that moves with the head.
+    UPROPERTY()
+    FName Joint;
+    // Null shows nothing there.
+    UPROPERTY()
+    TObjectPtr<UStaticMesh> Mesh;
+    // One for each material slot. Only materials with a TintColor take it.
+    UPROPERTY()
+    TArray<FLinearColor> Tints;
+};
+
+// Worn over a profile. Joints that are not mentioned stay as they are, and nothing at all is the profile itself.
+USTRUCT()
+struct SUBPROJECT_API FTownDress
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    TArray<FTownDressPiece> Pieces;
+};
+
 // Rigid joints preserve the painted forms. Motion is evaluated in local space.
 USTRUCT()
 struct SUBPROJECT_API FTownPoseManager
@@ -46,6 +71,7 @@ struct SUBPROJECT_API FTownPoseManager
     GENERATED_BODY()
     void Create(ACharacter& Owner);
     void Apply(ACharacter& Owner, UTownLook* Look);
+    void Wear(ACharacter& Owner, const FTownDress& Next);
     void Update(ATownCharacterBase& Owner, float Seconds);
     FVector RodTip() const;
 
@@ -54,6 +80,9 @@ private:
     TMap<FName,TObjectPtr<UStaticMeshComponent>> Parts;
     UPROPERTY()
     TObjectPtr<UTownLook> Profile;
+    UPROPERTY()
+    FTownDress Worn;
+    void Dress(ACharacter& Owner);
 
     FVector Rest = FVector::ZeroVector;
     float Walk = 0;

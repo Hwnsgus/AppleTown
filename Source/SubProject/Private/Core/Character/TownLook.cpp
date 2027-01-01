@@ -11,6 +11,7 @@
 #include "Core/GAS/TownFieldAbility.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -26,6 +27,15 @@ FName PoseParent(FName Joint)
     if (Joint==TEXT("FootR")) return TEXT("ShinR");
     return TEXT("Body");
 }
+
+void PreparePiece(UStaticMeshComponent& Piece,USceneComponent* Parent)
+{
+    Piece.SetupAttachment(Parent);
+    Piece.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Piece.SetCanEverAffectNavigation(false);
+    Piece.SetGenerateOverlapEvents(false);
+    Piece.SetBoundsScale(1.35f);
+}
 }
 
 void FTownPoseManager::Create(ACharacter& Owner)
@@ -37,11 +47,7 @@ void FTownPoseManager::Create(ACharacter& Owner)
         auto* Piece = Owner.CreateDefaultSubobject<UStaticMeshComponent>(Name);
         USceneComponent* Parent = Name == TEXT("Body") ? Owner.GetRootComponent() :
             Parts.FindChecked(PoseParent(Name)).Get();
-        Piece->SetupAttachment(Parent);
-        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Piece->SetCanEverAffectNavigation(false);
-        Piece->SetGenerateOverlapEvents(false);
-        Piece->SetBoundsScale(1.35f);
+        PreparePiece(*Piece,Parent);
         Parts.Add(Name, Piece);
     }
     static ConstructorHelpers::FObjectFinder<UStaticMesh> RodMesh(TEXT("/Game/SubProject/Object/Collectible/SM_Rod.SM_Rod"));
@@ -78,6 +84,57 @@ void FTownPoseManager::Apply(ACharacter& Owner, UTownLook* Look)
         Mesh->SetRelativeLocation(Pivot);
     }
     Parts.FindChecked(TEXT("Head"))->SetRelativeRotation(FRotator(7,0,0));
+    Dress(Owner);
+}
+
+void FTownPoseManager::Wear(ACharacter& Owner, const FTownDress& Next)
+{
+    for (const auto& Piece : Worn.Pieces)
+        if (auto* Mesh=Parts.FindRef(Piece.Joint).Get())
+        {
+            const FTownPart* Art=Profile ? Profile->Parts.FindByPredicate([&](const FTownPart& P){ return P.Joint==Piece.Joint; }) : nullptr;
+            Mesh->EmptyOverrideMaterials();
+            Mesh->SetStaticMesh(Art ? Art->Mesh.Get() : nullptr);
+        }
+    Worn=Next;
+    Dress(Owner);
+}
+
+// Changes meshes and materials only. Every joint keeps its place and its motion.
+void FTownPoseManager::Dress(ACharacter& Owner)
+{
+    // The profile may not be there yet. Apply comes back here.
+    if (!Profile) return;
+    static const FName Tint(TEXT("TintColor"));
+    // One material for everything with the same color.
+    TMap<TPair<UMaterialInterface*,FLinearColor>,UMaterialInstanceDynamic*> Paints;
+    for (const auto& Piece : Worn.Pieces)
+    {
+        auto* Mesh=Parts.FindRef(Piece.Joint).Get();
+        if (!Mesh)
+        {
+            // Made when first worn, so residents and plain players have none of these.
+            Mesh=NewObject<UStaticMeshComponent>(&Owner,Piece.Joint,RF_Transient);
+            PreparePiece(*Mesh,Parts.FindChecked(TEXT("Head")).Get());
+            Mesh->RegisterComponent();
+            Parts.Add(Piece.Joint,Mesh);
+        }
+        Mesh->EmptyOverrideMaterials();
+        Mesh->SetStaticMesh(Piece.Mesh);
+        for (int32 Slot=0;Piece.Mesh && Slot<FMath::Min(Piece.Tints.Num(),Mesh->GetNumMaterials());++Slot)
+        {
+            auto* Base=Mesh->GetMaterial(Slot);
+            FLinearColor Neutral;
+            if (!Base || !Base->GetVectorParameterValue(FMaterialParameterInfo(Tint),Neutral)) continue;
+            auto*& Paint=Paints.FindOrAdd({Base,Piece.Tints[Slot]});
+            if (!Paint)
+            {
+                Paint=UMaterialInstanceDynamic::Create(Base,Mesh);
+                Paint->SetVectorParameterValue(Tint,Piece.Tints[Slot]);
+            }
+            Mesh->SetMaterial(Slot,Paint);
+        }
+    }
 }
 
 FVector FTownPoseManager::RodTip() const

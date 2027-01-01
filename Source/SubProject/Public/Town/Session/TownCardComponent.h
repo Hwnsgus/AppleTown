@@ -1,16 +1,18 @@
 #pragma once
 
 #include "Components/ActorComponent.h"
+#include "Player/Customization/TownStyle.h"
 #include "TownCardComponent.generated.h"
 
-// How one person wants to be seen by others. Whatever else belongs to that, their look for example, travels the same way:
-// kept with the person, shown to the host on arrival and after every change, and checked there.
+// How one person wants to be seen by others: kept with the person, shown to the host on arrival and after every change, and checked there.
 USTRUCT()
 struct SUBPROJECT_API FTownCard
 {
     GENERATED_BODY()
     UPROPERTY()
     FString Name;
+    UPROPERTY()
+    FTownStyle Style;
 
     // Letters that are sent at most. UTownNameSubsystem cuts a name much shorter.
     static constexpr int32 Limit = 64;
@@ -23,7 +25,7 @@ template<> struct TStructOpsTypeTraits<FTownCard> : TStructOpsTypeTraitsBase2<FT
     enum { WithNetSerializer = true };
 };
 
-// The card of one player. It only keeps and carries it. UTownNameSubsystem reads it on both sides.
+// The card of one player. It only keeps and carries it. UTownNameSubsystem receives it on the host's side.
 UCLASS()
 class SUBPROJECT_API UTownCardComponent : public UActorComponent
 {

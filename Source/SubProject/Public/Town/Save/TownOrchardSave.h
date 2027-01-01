@@ -10,6 +10,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
+#include "Player/Customization/TownStyle.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Decoration/TownDecorationTypes.h"
 #include "Town/Housing/TownLoanComponent.h"
@@ -141,6 +142,9 @@ struct SUBPROJECT_API FTownPersonalRecord
     // What friends call this player. Empty until they have been asked.
     UPROPERTY(SaveGame)
     FString Name;
+    // What they look like. Files from before this, and IDs that are no longer in the list, show the original look.
+    UPROPERTY(SaveGame)
+    FTownStyle Style;
 };
 
 // One file holds both records, so an item can never be written in one place and missing from the other.

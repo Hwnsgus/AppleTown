@@ -3,7 +3,7 @@
 #include "Engine/World.h"
 #include "Town/Session/TownNameSubsystem.h"
 
-bool FTownCard::NetSerialize(FArchive& Ar,UPackageMap*,bool& bOutSuccess)
+bool FTownCard::NetSerialize(FArchive& Ar,UPackageMap* Map,bool& bOutSuccess)
 {
     uint8 Count=uint8(FMath::Min(Name.Len(),Limit));
     Ar << Count;
@@ -17,7 +17,7 @@ bool FTownCard::NetSerialize(FArchive& Ar,UPackageMap*,bool& bOutSuccess)
         Ar << Letter;
         if (Ar.IsLoading() && Letter) Name+=TCHAR(Letter);
     }
-    return true;
+    return Style.NetSerialize(Ar,Map,bOutSuccess);
 }
 
 UTownCardComponent::UTownCardComponent()

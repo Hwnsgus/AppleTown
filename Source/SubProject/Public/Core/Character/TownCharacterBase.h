@@ -21,6 +21,8 @@ public:
     FVector RodTip() const { return Pose.RodTip(); }
     // Null for residents, who really go where they rest.
     const UTownBerthComponent* GetBerth() const { return Berth; }
+    // Over the look of this character. Nothing at all shows the look itself again.
+    void Wear(const FTownDress& Dress) { Pose.Wear(*this,Dress); }
     // Just above the head, wherever this person is seen.
     FVector HeadSpot() const;
 
