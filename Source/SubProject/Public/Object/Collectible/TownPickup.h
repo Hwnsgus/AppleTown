@@ -43,6 +43,7 @@ public:
     TObjectPtr<UTownInteractionPoint> Point;
 
 private:
+    bool IsWithinEarshot() const;
     UPROPERTY(VisibleAnywhere)
     TObjectPtr<USphereComponent> Hover;
     UPROPERTY(VisibleAnywhere)

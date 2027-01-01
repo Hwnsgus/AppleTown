@@ -125,6 +125,7 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
+    if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
     if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
         Enhanced->RemoveMappingContext(TownMapping);
     Super::EndPlay(Reason);
@@ -356,7 +357,7 @@ void ATownController::UseTool()
     if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) ||
         GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->IsOpen() ||
         !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone()) return;
-    User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownFieldAbility::StaticClass());
+    GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->SwingTool(User);
 }
 
 void ATownController::Interact()

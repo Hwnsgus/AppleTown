@@ -42,5 +42,6 @@ private:
     bool Target(const ATownCharacterBase& User,FIntPoint& Cell) const;
     TSharedRef<struct FTownDebris> Scatter(FIntPoint Cell);
     void OnSwung(ATownCharacterBase* User);
+    void Settle(TSharedRef<struct FTownDebris> Dust,TWeakObjectPtr<ATownCharacterBase> User);
     void Clear();
 };

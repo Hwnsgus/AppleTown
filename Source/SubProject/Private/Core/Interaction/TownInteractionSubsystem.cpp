@@ -17,6 +17,15 @@ bool IsResting(const ATownCharacterBase* Character)
 {
     return Character->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Resting);
 }
+
+// A guest's own computer. The host does the same while it starts and ends sessions.
+void ShowState(ATownCharacterBase* User, FGameplayTag Before, FGameplayTag Now)
+{
+    if (Before == Now) return;
+    auto* ASC = User->GetAbilitySystemComponent();
+    if (Now.IsValid()) ASC->SetLooseGameplayTagCount(Now,1);
+    if (Before.IsValid()) ASC->SetLooseGameplayTagCount(Before,0);
+}
 }
 
 void UTownInteractionSubsystem::RegisterPoint(UTownInteractionPoint* Point)
@@ -56,6 +65,7 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
         return E::Invalid;
     }
     if (!Point->bEnabled || (User->IsVisitor() && !Point->IsShared())) return E::Disabled;
+    if (User->IsRemoteGuest() && IsHeld.IsBound() && IsHeld.Execute(User)) return E::Disabled;
     if (Point->Action == ETownAction::Door && (!User->IsPlayerControlled() || !UseDoor.IsBound()))
         return E::Disabled;
     const float Reach = Point->ReachLimit>0 ? FMath::Min(User->InteractionRange,Point->ReachLimit) : User->InteractionRange;
@@ -233,32 +243,49 @@ UTownInteractionPoint* UTownInteractionSubsystem::ActivePoint(ATownCharacterBase
 bool UTownInteractionSubsystem::CancelFor(ATownCharacterBase* User)
 {
     if (!User) return false;
-    for (const auto& Pair : Sessions)
+    if (User->GetLocalRole()<ROLE_Authority)
     {
-        if (Pair.Value.User != User && Pair.Value.Listener != User) continue;
-        if (User->GetLocalRole()<ROLE_Authority)
-        {
-            // Gone here at once. Until the host has heard, its news about this one is out of date.
-            Dropped = Pair.Key;
-            Sessions.Remove(Dropped);
-            StopHost.ExecuteIfBound(User);
-            return true;
-        }
-        return CancelInteraction(Pair.Key);
+        // Something may still be about to start: the host has been asked and has not answered.
+        const FGuid Id = ActiveId(User);
+        if (!Id.IsValid() && (Asked <= Heard || Asked < Stopped)) return false;
+        // Gone here at once, so that the next step can already be a run.
+        const FGameplayTag State = ActiveState(User);
+        Sessions.Remove(Id);
+        ShowState(User,State,{});
+        Stop(User);
+        return true;
     }
+    for (const auto& Pair : Sessions)
+        if (Pair.Value.User == User || Pair.Value.Listener == User) return CancelInteraction(Pair.Key);
     return false;
 }
 
-void UTownInteractionSubsystem::Mirror(ATownCharacterBase* User, FGuid Id, UTownInteractionPoint* Point, FGameplayTag State, bool bBite)
+void UTownInteractionSubsystem::Stop(ATownCharacterBase* User)
 {
+    Stopped = ++Sent;
+    StopHost.ExecuteIfBound(User,Stopped);
+}
+
+void UTownInteractionSubsystem::Mirror(ATownCharacterBase* User, FGuid Id, UTownInteractionPoint* Point, FGameplayTag State, bool bBite, int32 HeardSoFar)
+{
+    if (!IsValid(User)) return;
+    Heard = FMath::Max(Heard,HeardSoFar);
+    // Said before the host knew that we had walked away.
+    if (HeardSoFar < Stopped) return;
     const FGuid Before = ActiveId(User);
+    const FGameplayTag Was = ActiveState(User);
     if (Before.IsValid() && Before != Id) Sessions.Remove(Before);
-    if (!Id.IsValid() || Id == Dropped || !IsValid(User) || !IsValid(Point)) return;
+    if (!Id.IsValid() || !IsValid(Point))
+    {
+        ShowState(User,Was,{});
+        return;
+    }
     FSession& Session = Sessions.FindOrAdd(Id);
     Session.User = User;
     Session.Point = Point;
     Session.State = State;
     Session.bBite = bBite;
+    ShowState(User,Was,State);
     if (Before != Id) Point->OnStarted.Broadcast(User, Point, Id);
 }
 
@@ -313,7 +340,8 @@ void UTownInteractionSubsystem::Advance(ATownCharacterBase* User)
         auto* Point = ActivePoint(User) ? nullptr : FindNearest(User);
         if (Point || ActivePoint(User))
         {
-            AskHost.ExecuteIfBound(User,Point);
+            Asked = ++Sent;
+            AskHost.ExecuteIfBound(User,Point,Asked);
             return;
         }
         for (const auto& Weak : Points)
@@ -445,12 +473,29 @@ bool UTownInteractionSubsystem::ToggleRod(ATownCharacterBase* User)
     return ToggleTool(User,0);
 }
 
+bool UTownInteractionSubsystem::SwingTool(ATownCharacterBase* User)
+{
+    if (!IsValid(User) || !User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownFieldAbility::StaticClass())) return false;
+    if (User->GetLocalRole()<ROLE_Authority)
+    {
+        // The swing itself is on its way to the host. This follows right behind it.
+        Swung = ++Sent;
+        SwungHost.ExecuteIfBound(User,Swung);
+    }
+    return true;
+}
+
 void UTownInteractionSubsystem::StopTool(ATownCharacterBase* User)
 {
     auto* ASC = IsValid(User) ? User->GetAbilitySystemComponent() : nullptr;
-    if (!ASC || !ASC->HasMatchingGameplayTag(TownTags::UsingTool)) return;
-    if (User->GetLocalRole()<ROLE_Authority) StopHost.ExecuteIfBound(User);
-    else ASC->CancelAbility(UTownFieldAbility::StaticClass()->GetDefaultObject<UGameplayAbility>());
+    if (!ASC) return;
+    const bool bUsing = ASC->HasMatchingGameplayTag(TownTags::UsingTool);
+    if (User->GetLocalRole()<ROLE_Authority)
+    {
+        // Once is enough, and it can be before the host has answered.
+        if (Swung > Stopped && (bUsing || Swung > Heard)) Stop(User);
+    }
+    else if (bUsing) ASC->CancelAbility(UTownFieldAbility::StaticClass()->GetDefaultObject<UGameplayAbility>());
 }
 
 bool UTownInteractionSubsystem::ToggleTool(ATownCharacterBase* User,int32 Index)

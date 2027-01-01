@@ -31,7 +31,8 @@ void UTownFieldAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const 
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     // The last steps of a guest arrive a little late.
     const double Still=User && User->IsVisitor() ? 120. : 1.;
-    if (User && User->IsPlayerControlled() && User->GetVelocity().Size2D()<Still && !Actions->ActivePoint(User))
+    if (User && User->IsPlayerControlled() && User->GetVelocity().Size2D()<Still && !Actions->ActivePoint(User) &&
+        !(User->IsRemoteGuest() && Actions->IsHeld.IsBound() && Actions->IsHeld.Execute(User)))
     {
         const int32 Index=TownFieldTools::Equipped(*User->GetAbilitySystemComponent());
         if (Index>0)

@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "IPAddress.h"
+#include "TimerManager.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "TownSession"
@@ -44,10 +45,23 @@ bool UTownSessionSubsystem::Open(int32 Number)
 
 void UTownSessionSubsystem::Close()
 {
-    if (!IsOpen()) return;
-    auto* Guests=GetWorld()->GetSubsystem<UTownGuestSubsystem>();
-    Guests->SetClosing(true);
-    GEngine->ShutdownWorldNetDriver(GetWorld());
+    if (!IsOpen() || GetWorld()->GetTimerManager().IsTimerActive(Closing)) return;
+    GetWorld()->GetSubsystem<UTownGuestSubsystem>()->SetClosing(true);
+    // Long enough for a slow connection to confirm, or to repeat what was lost.
+    CloseBy=GetWorld()->GetTimeSeconds()+2.;
+    Finish();
+}
+
+void UTownSessionSubsystem::Finish()
+{
+    auto* World=GetWorld();
+    auto* Guests=World->GetSubsystem<UTownGuestSubsystem>();
+    if (IsOpen() && Guests->Underway() && World->GetTimeSeconds()<CloseBy)
+    {
+        World->GetTimerManager().SetTimer(Closing,this,&ThisClass::Finish,.05f,false);
+        return;
+    }
+    if (IsOpen()) GEngine->ShutdownWorldNetDriver(World);
     Guests->SetClosing(false);
 }
 

@@ -29,20 +29,21 @@ public:
     FTownIsWelcome IsWelcome;
     FTownVouch Vouch;
 
-    // While the host closes the island, deliveries already sent still arrive, so nothing is put back.
-    void SetClosing(bool bNow) { bClosing=bNow; }
-    // Deliveries the guest has not confirmed.
-    int32 Underway(const ATownCharacterBase* Guest) const;
+    // While the host closes the island, guests finish what they have and start nothing new.
+    void SetClosing(bool bNow);
+    // Deliveries not confirmed yet, by one guest or by all of them.
+    int32 Underway(const ATownCharacterBase* Guest=nullptr) const;
 
     // Called by the connection of each player.
     void Join(UTownHostLineComponent& Line);
     void Leave(UTownHostLineComponent& Line,EEndPlayReason::Type Reason);
 
     // On the host's computer.
-    FTownActionNote Describe(ATownCharacterBase& Guest) const;
+    FTownActionNote Describe(const UTownHostLineComponent& Line) const;
     void OnBag(UTownHostLineComponent& Line,const TArray<FTownStack>& Slots,int32 Received);
-    void OnAdvance(ATownCharacterBase& Guest,const FTownPointNote& Point,bool bNamed);
-    void OnStop(ATownCharacterBase& Guest);
+    void OnAdvance(UTownHostLineComponent& Line,const FTownPointNote& Point,bool bNamed,int32 Number);
+    void OnStop(UTownHostLineComponent& Line,int32 Number);
+    void OnHeard(UTownHostLineComponent& Line,int32 Number);
     void OnRefused(UTownHostLineComponent& Line,int32 Number);
 
     // On the guest's computer.
@@ -50,6 +51,8 @@ public:
     void OnDelivery(UTownHostLineComponent& Line,int32 Number,FName Item,int32 Quantity);
 
 private:
+    // A guest who confirms nothing gets nothing more.
+    static constexpr int32 MaxParcels = 32;
     struct FParcel
     {
         int32 Number=0;
@@ -63,6 +66,8 @@ private:
         TArray<FParcel> Parcels;
         // The number of the last parcel, sent on one side and received on the other.
         int32 Last=0;
+        // The last message from this guest.
+        int32 Heard=0;
         TArray<FTownStack> Known;
         bool bCopying=false;
     };
@@ -72,6 +77,11 @@ private:
     void Gained(FName Item,TWeakPtr<FGuest> Whose);
     UFUNCTION()
     void ShowBags();
-    void Ask(ATownCharacterBase* Guest,UTownInteractionPoint* Point);
-    void Stop(ATownCharacterBase* Guest);
+    void Ask(ATownCharacterBase* Guest,UTownInteractionPoint* Point,int32 Number);
+    void Stop(ATownCharacterBase* Guest,int32 Number);
+    void Swung(ATownCharacterBase* Guest,int32 Number);
+    bool IsHeld(const ATownCharacterBase* Guest) const;
+    TSharedPtr<FGuest> Find(const ATownCharacterBase* User) const;
+    // Out of the host's copy of the bag and back onto the ground.
+    void Return(FGuest& Guest,int32 Index);
 };

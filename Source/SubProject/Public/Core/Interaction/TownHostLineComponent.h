@@ -40,6 +40,9 @@ struct FTownActionNote
     FGameplayTag State;
     UPROPERTY()
     bool bBite = false;
+    // The number of the last message from the guest that this already takes into account.
+    UPROPERTY()
+    int32 Heard = 0;
 };
 
 // The connection between one guest and the host. It only carries messages. UTownGuestSubsystem reads them on both sides.
@@ -60,9 +63,12 @@ public:
     void ServerShowBag(const TArray<FTownStack>& Slots,int32 Received);
     // Use this. Nothing named means whatever comes next in what the guest is already doing.
     UFUNCTION(Server,Reliable)
-    void ServerAdvance(FTownPointNote Point,bool bNamed);
+    void ServerAdvance(FTownPointNote Point,bool bNamed,int32 Number);
     UFUNCTION(Server,Reliable)
-    void ServerStop();
+    void ServerStop(int32 Number);
+    // Sent right after a tool was swung.
+    UFUNCTION(Server,Reliable)
+    void ServerSwung(int32 Number);
     // There was no room after all.
     UFUNCTION(Server,Reliable)
     void ServerRefuse(int32 Number);

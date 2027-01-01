@@ -4,8 +4,11 @@
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownItems.h"
+#include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
 
 ATownPickup::ATownPickup()
@@ -64,6 +67,14 @@ void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInsta
     SetActorTickEnabled(!bInstant);
 }
 
+// With friends around, things fall down all over the island.
+bool ATownPickup::IsWithinEarshot() const
+{
+    if (GetNetMode() == NM_Standalone) return true;
+    const auto* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(GetWorld()) : nullptr;
+    return PC && PC->GetPawn() && FVector::Dist2D(PC->GetPawn()->GetActorLocation(),Destination) < 1500.;
+}
+
 void ATownPickup::Tick(float Seconds)
 {
     Super::Tick(Seconds);
@@ -74,7 +85,7 @@ void ATownPickup::Tick(float Seconds)
     P.Z += 490.f * Flight * Flight * Fraction * (1.f - Fraction);
     if (Age >= Flight)
     {
-        if (Age - Seconds < Flight)
+        if (Age - Seconds < Flight && IsWithinEarshot())
             GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Land"), FMath::FRandRange(.93f,1.13f));
         const float Bounce = FMath::Clamp((Age-Flight)/.235f,0.f,1.f);
         P.Z += 27.f * Bounce * (1.f-Bounce);

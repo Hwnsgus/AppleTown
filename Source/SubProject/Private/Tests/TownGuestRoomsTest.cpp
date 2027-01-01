@@ -135,6 +135,7 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
         TWeakObjectPtr<ATownNPCCharacter> Miso;
         TWeakObjectPtr<ATownNPCCharacter> Toto;
         FIntPoint Chair=FIntPoint(2,2);
+        TSet<int32> Told;
         bool bSwung=false;
         bool bRattled=false;
     };
@@ -302,9 +303,12 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
             !P[1].Get<UTownRestSubsystem>()->MaySkipTime(P[1].Player()) && !P[1].Get<UTownRestSubsystem>()->SleepUntil(P[1].Player(),ETownPhase::Night));
         return TestTrue(TEXT("Good night"),Rest->SleepUntil(Host.Player(),ETownPhase::Night));
     });
-    Step(TEXT("Night for everybody"),[Party,&P]
+    Step(TEXT("Night for everybody"),[Party,Scene,&P,&S]
     {
-        for (int32 I=0;I<3;++I) if (P[I].Get<UTownClockSubsystem>()->Phase()!=ETownPhase::Night) return false;
+        // The notice comes with the new time and is gone again after a moment.
+        for (int32 I=1;I<3;++I)
+            if (P[I].Get<UTownClockSubsystem>()->Phase()==ETownPhase::Night && Said(P[I]).Contains(TEXT("자고 일어났어요"))) S.Told.Add(I);
+        if (S.Told.Num()<2 || P[0].Get<UTownClockSubsystem>()->Phase()!=ETownPhase::Night) return false;
         P.Since=FPlatformTime::Seconds();
         return true;
     });
@@ -318,7 +322,6 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
             P[2].Get<UTownInteractionSubsystem>()->ActivePoint(P[2].Player()) && P[2].PC()->GetViewTarget()==P[2].Player());
         for (int32 I=1;I<3;++I)
         {
-            TestTrue(TEXT("Told why"),Said(P[I]).Contains(TEXT("자고 일어났어요")));
             TestTrue(TEXT("Nobody's screen is dark"),!P[I].PC()->PlayerCameraManager->bEnableFading || P[I].PC()->PlayerCameraManager->FadeAmount<.05f);
         }
         P[2].Get<UTownInteractionSubsystem>()->CancelFor(P[2].Player());

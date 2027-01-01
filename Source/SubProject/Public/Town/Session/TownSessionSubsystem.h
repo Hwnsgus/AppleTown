@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/EngineBaseTypes.h"
+#include "Engine/TimerHandle.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "TownSessionSubsystem.generated.h"
 
@@ -22,7 +23,7 @@ public:
 
     // Lets friends onto the island that is being played right now.
     bool Open(int32 Number=DefaultPort);
-    // Sends the guests home and keeps playing.
+    // Sends the guests home and keeps playing. Waits a moment while something is still being handed over.
     void Close();
     bool Join(const FString& Address);
     // Goes back to our own island. The reason is shown there.
@@ -36,6 +37,9 @@ public:
     FText TakeNotice();
 
 private:
+    FTimerHandle Closing;
+    double CloseBy = 0;
+    void Finish();
     FText Pending;
     bool IsKnocking(const UNetDriver* Driver) const;
     void OnNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error);

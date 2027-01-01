@@ -30,7 +30,7 @@ void UTownHostLineComponent::EndPlay(const EEndPlayReason::Type Reason)
 void UTownHostLineComponent::PreReplication(IRepChangedPropertyTracker& Tracker)
 {
     Super::PreReplication(Tracker);
-    if (const auto* Guests=Desk(); Guests && User() && User()->IsRemoteGuest()) Action=Guests->Describe(*User());
+    if (const auto* Guests=Desk(); Guests && User() && User()->IsRemoteGuest()) Action=Guests->Describe(*this);
 }
 
 void UTownHostLineComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -49,14 +49,19 @@ void UTownHostLineComponent::ServerShowBag_Implementation(const TArray<FTownStac
     if (auto* Guests=Desk()) Guests->OnBag(*this,Slots,Received);
 }
 
-void UTownHostLineComponent::ServerAdvance_Implementation(FTownPointNote Point,bool bNamed)
+void UTownHostLineComponent::ServerAdvance_Implementation(FTownPointNote Point,bool bNamed,int32 Number)
 {
-    if (auto* Guests=Desk(); Guests && User()) Guests->OnAdvance(*User(),Point,bNamed);
+    if (auto* Guests=Desk(); Guests && User()) Guests->OnAdvance(*this,Point,bNamed,Number);
 }
 
-void UTownHostLineComponent::ServerStop_Implementation()
+void UTownHostLineComponent::ServerStop_Implementation(int32 Number)
 {
-    if (auto* Guests=Desk(); Guests && User()) Guests->OnStop(*User());
+    if (auto* Guests=Desk(); Guests && User()) Guests->OnStop(*this,Number);
+}
+
+void UTownHostLineComponent::ServerSwung_Implementation(int32 Number)
+{
+    if (auto* Guests=Desk()) Guests->OnHeard(*this,Number);
 }
 
 void UTownHostLineComponent::ServerRefuse_Implementation(int32 Number)

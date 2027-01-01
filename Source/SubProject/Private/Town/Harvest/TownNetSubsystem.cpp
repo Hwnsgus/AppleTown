@@ -95,15 +95,25 @@ void UTownNetSubsystem::Launch(int32 Id,FName Item,FIntPoint Cell)
 void UTownNetSubsystem::Show(const TMap<int32,FFlight>& Airborne)
 {
     const auto bSame=[](const FFlight* A,const FFlight& B){ return A && A->Item==B.Item && A->Cell==B.Cell; };
+    bool bEmbers=false,bMoved=false;
+    for (const auto& Pair : Airborne)
+    {
+        if (Pair.Value.Item!=TownItems::Ember) continue;
+        bEmbers=true;
+        bMoved|=!bSame(Flights.Find(Pair.Key),Pair.Value);
+    }
     for (auto It=Flights.CreateIterator();It;++It)
         if (!bSame(Airborne.Find(It->Key),It->Value))
         {
             TownField::Hide(It->Value.Model);
             It.RemoveCurrent();
         }
-    bool bEmbers=false;
-    for (const auto& Pair : Airborne) bEmbers|=Pair.Value.Item==TownItems::Ember;
-    if (Fireworks.IsValid() && !bEmbers) Fireworks->Destroy();
+    // Another evening, other places.
+    if (Fireworks.IsValid() && (!bEmbers || bMoved))
+    {
+        Fireworks->Destroy();
+        Fireworks.Reset();
+    }
     if (bEmbers && !Fireworks.IsValid())
     {
         Fireworks=GetWorld()->SpawnActor<ATownFireworks>();

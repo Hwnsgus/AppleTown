@@ -12,8 +12,9 @@ class ATownCharacterBase;
 // World-specific handlers perform inventory transactions without Core depending on concrete props.
 DECLARE_DELEGATE_RetVal_ThreeParams(bool, FTownResolveItem, ATownCharacterBase*, UTownInteractionPoint*, FGuid);
 DECLARE_DELEGATE_RetVal_TwoParams(bool, FTownUseDoor, ATownCharacterBase*, UTownInteractionPoint*);
-DECLARE_DELEGATE_TwoParams(FTownAskHost, ATownCharacterBase*, UTownInteractionPoint*);
-DECLARE_DELEGATE_OneParam(FTownStopHost, ATownCharacterBase*);
+DECLARE_DELEGATE_ThreeParams(FTownAskHost, ATownCharacterBase*, UTownInteractionPoint*, int32);
+DECLARE_DELEGATE_TwoParams(FTownTellHost, ATownCharacterBase*, int32);
+DECLARE_DELEGATE_RetVal_OneParam(bool, FTownIsHeld, const ATownCharacterBase*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTownToolSwung, ATownCharacterBase*);
 DECLARE_MULTICAST_DELEGATE_FourParams(FTownFishingStage, FGuid, ATownCharacterBase*, UTownInteractionPoint*, FGameplayTag);
 
@@ -54,9 +55,15 @@ public:
     FTownFishingStage OnFishingStage;
 
     // On a guest's computer every step is a question to the host, and the answer comes back through Mirror.
+    // Every message to the host has a number. The answer says which was the last one it has heard,
+    // so an answer from before we changed our mind can be told apart, however late it comes.
     FTownAskHost AskHost;
-    FTownStopHost StopHost;
-    void Mirror(ATownCharacterBase* User,FGuid Id,UTownInteractionPoint* Point,FGameplayTag State,bool bBite);
+    FTownTellHost StopHost;
+    FTownTellHost SwungHost;
+    void Mirror(ATownCharacterBase* User,FGuid Id,UTownInteractionPoint* Point,FGameplayTag State,bool bBite,int32 HeardSoFar);
+    int32 Messages() const { return Sent; }
+    // Whether a guest has to wait before starting anything new.
+    FTownIsHeld IsHeld;
     UTownInteractionPoint* PointAt(ETownAction Action,const FVector& Place) const;
     FGameplayTag ActiveState(ATownCharacterBase* User) const;
     // A guest's computer learns here that somebody has started to use their tool.
@@ -64,6 +71,7 @@ public:
     bool HasBite(ATownCharacterBase* User) const;
     bool ToggleRod(ATownCharacterBase* User);
     bool ToggleTool(ATownCharacterBase* User, int32 Index);
+    bool SwingTool(ATownCharacterBase* User);
     void StopTool(ATownCharacterBase* User);
     FText GetPrompt(ATownCharacterBase* User) const;
     bool NeedsRodHint(ATownCharacterBase* User) const;
@@ -109,7 +117,12 @@ private:
     void SignalBite(FGuid Id);
     // Somebody in reach who is taken up by another person.
     bool TellBusy(ATownCharacterBase* User,const UTownInteractionPoint* Only) const;
-    // The guest has already walked away from this one.
-    FGuid Dropped;
+    // On a guest's computer, the numbers of the last messages of each kind and of the last one the host has answered.
+    int32 Sent = 0;
+    int32 Asked = 0;
+    int32 Swung = 0;
+    int32 Stopped = 0;
+    int32 Heard = 0;
+    void Stop(ATownCharacterBase* User);
     bool EndSession(FGuid Id, bool bComplete);
 };

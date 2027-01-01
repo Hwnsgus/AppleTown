@@ -41,6 +41,8 @@ void UTownGuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     auto* Actions=Collection.InitializeDependency<UTownInteractionSubsystem>();
     Actions->AskHost.BindUObject(this,&ThisClass::Ask);
     Actions->StopHost.BindUObject(this,&ThisClass::Stop);
+    Actions->SwungHost.BindUObject(this,&ThisClass::Swung);
+    Actions->IsHeld.BindUObject(this,&ThisClass::IsHeld);
 }
 
 void UTownGuestSubsystem::Deinitialize()
@@ -49,6 +51,8 @@ void UTownGuestSubsystem::Deinitialize()
     {
         Actions->AskHost.Unbind();
         Actions->StopHost.Unbind();
+        Actions->SwungHost.Unbind();
+        Actions->IsHeld.Unbind();
     }
     Guests.Reset();
     Super::Deinitialize();
@@ -60,11 +64,38 @@ TSharedPtr<UTownGuestSubsystem::FGuest> UTownGuestSubsystem::Find(const UTownHos
     return nullptr;
 }
 
+TSharedPtr<UTownGuestSubsystem::FGuest> UTownGuestSubsystem::Find(const ATownCharacterBase* User) const
+{
+    for (const auto& Guest : Guests)
+        if (const auto* Line=Guest->Line.Get(); Line && Line->User()==User) return Guest;
+    return nullptr;
+}
+
 int32 UTownGuestSubsystem::Underway(const ATownCharacterBase* Guest) const
 {
+    int32 Count=0;
     for (const auto& Known : Guests)
-        if (const auto* Line=Known->Line.Get(); Line && Line->User()==Guest) return Known->Parcels.Num();
-    return 0;
+        if (const auto* Line=Known->Line.Get(); Line && (!Guest || Line->User()==Guest)) Count+=Known->Parcels.Num();
+    return Count;
+}
+
+bool UTownGuestSubsystem::IsHeld(const ATownCharacterBase* Guest) const
+{
+    const auto Known=Find(Guest);
+    return bClosing || (Known && Known->Parcels.Num()>=MaxParcels);
+}
+
+void UTownGuestSubsystem::SetClosing(bool bNow)
+{
+    bClosing=bNow;
+    if (!bNow) return;
+    auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    for (const auto& Guest : Guests)
+        if (auto* User=Guest->Line.IsValid() ? Guest->Line->User() : nullptr; User && User->IsRemoteGuest())
+        {
+            Actions->CancelFor(User);
+            Actions->StopTool(User);
+        }
 }
 
 void UTownGuestSubsystem::Join(UTownHostLineComponent& Line)
@@ -88,8 +119,9 @@ void UTownGuestSubsystem::Leave(UTownHostLineComponent& Line,EEndPlayReason::Typ
     if (!User) return;
     User->Inventory->OnChanged.RemoveDynamic(this,&ThisClass::ShowBags);
     User->Inventory->OnReceived.RemoveAll(this);
-    // A guest who went on their own confirmed everything that had arrived.
-    if (bClosing || Reason!=EEndPlayReason::Destroyed || GetWorld()->bIsTearingDown) return;
+    // A guest who went on their own confirmed everything that had arrived, and the host has waited for that before closing.
+    // Whatever is left may be in both places after a broken connection, but never in neither.
+    if (Reason!=EEndPlayReason::Destroyed || GetWorld()->bIsTearingDown) return;
     for (const auto& Parcel : Guest->Parcels)
         for (int32 I=0;I<Parcel.Quantity;++I) PutBack.ExecuteIfBound(User,Parcel.Item);
 }
@@ -143,28 +175,52 @@ void UTownGuestSubsystem::OnDelivery(UTownHostLineComponent& Line,int32 Number,F
 void UTownGuestSubsystem::OnRefused(UTownHostLineComponent& Line,int32 Number)
 {
     const auto Guest=Find(Line);
-    const int32 Index=Guest ? Guest->Parcels.IndexOfByPredicate([Number](const FParcel& Parcel){ return Parcel.Number==Number; }) : INDEX_NONE;
+    if (!Guest || !Line.User() || !Line.User()->IsRemoteGuest()) return;
+    const int32 Index=Guest->Parcels.IndexOfByPredicate([Number](const FParcel& Parcel){ return Parcel.Number==Number; });
     if (Index==INDEX_NONE) return;
-    const FParcel Parcel=Guest->Parcels[Index];
-    Guest->Parcels.RemoveAt(Index);
-    for (int32 I=0;I<Parcel.Quantity;++I) PutBack.ExecuteIfBound(Line.User(),Parcel.Item);
-    Line.User()->Tell(NSLOCTEXT("Town","PutBack","가방이 가득 차서 옆에 내려놓았어요."),TEXT("Full"),Parcel.Item);
+    const FName Item=Guest->Parcels[Index].Item;
+    Return(*Guest,Index);
+    Line.User()->Tell(NSLOCTEXT("Town","PutBack","가방이 가득 차서 옆에 내려놓았어요."),TEXT("Full"),Item);
 }
 
-FTownActionNote UTownGuestSubsystem::Describe(ATownCharacterBase& Guest) const
+void UTownGuestSubsystem::Return(FGuest& Guest,int32 Index)
 {
+    auto* User=Guest.Line->User();
+    const FParcel Parcel=Guest.Parcels[Index];
+    Guest.Parcels.RemoveAt(Index);
+    {
+        TGuardValue<bool> Copying(Guest.bCopying,true);
+        for (int32 I=0;I<Parcel.Quantity;++I)
+            if (const int32 Slot=User->Inventory->FindSlot(Parcel.Item); Slot!=INDEX_NONE) User->Inventory->RemoveAt(Slot);
+        Guest.Known=User->Inventory->Snapshot();
+    }
+    for (int32 I=0;I<Parcel.Quantity;++I) PutBack.ExecuteIfBound(User,Parcel.Item);
+}
+
+FTownActionNote UTownGuestSubsystem::Describe(const UTownHostLineComponent& Line) const
+{
+    const auto Known=Find(Line);
+    auto& Guest=*Line.User();
     const auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     FTownActionNote Result;
     Result.Id=Actions->ActiveId(&Guest);
     Result.At=Note(Actions->ActivePoint(&Guest));
     Result.State=Actions->ActiveState(&Guest);
     Result.bBite=Actions->HasBite(&Guest);
+    Result.Heard=Known ? Known->Heard : 0;
     return Result;
 }
 
-void UTownGuestSubsystem::OnAdvance(ATownCharacterBase& Guest,const FTownPointNote& Point,bool bNamed)
+void UTownGuestSubsystem::OnHeard(UTownHostLineComponent& Line,int32 Number)
 {
-    if (!Guest.IsRemoteGuest()) return;
+    if (const auto Guest=Find(Line)) Guest->Heard=Number;
+}
+
+void UTownGuestSubsystem::OnAdvance(UTownHostLineComponent& Line,const FTownPointNote& Point,bool bNamed,int32 Number)
+{
+    OnHeard(Line,Number);
+    auto& Guest=*Line.User();
+    if (!Guest.IsRemoteGuest() || IsHeld(&Guest)) return;
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     if (!bNamed)
     {
@@ -176,8 +232,10 @@ void UTownGuestSubsystem::OnAdvance(ATownCharacterBase& Guest,const FTownPointNo
     Actions->AdvanceTo(&Guest,Target);
 }
 
-void UTownGuestSubsystem::OnStop(ATownCharacterBase& Guest)
+void UTownGuestSubsystem::OnStop(UTownHostLineComponent& Line,int32 Number)
 {
+    OnHeard(Line,Number);
+    auto& Guest=*Line.User();
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     Actions->CancelFor(&Guest);
     Actions->StopTool(&Guest);
@@ -186,19 +244,22 @@ void UTownGuestSubsystem::OnStop(ATownCharacterBase& Guest)
 void UTownGuestSubsystem::OnAction(ATownCharacterBase& Guest,const FTownActionNote& Action)
 {
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
-    Actions->Mirror(&Guest,Action.Id,Read(*Actions,Action.At),Action.State,Action.bBite);
+    Actions->Mirror(&Guest,Action.Id,Read(*Actions,Action.At),Action.State,Action.bBite,Action.Heard);
 }
 
-void UTownGuestSubsystem::Ask(ATownCharacterBase* Guest,UTownInteractionPoint* Point)
+void UTownGuestSubsystem::Ask(ATownCharacterBase* Guest,UTownInteractionPoint* Point,int32 Number)
 {
     auto Message=Note(Point);
     Message.bWelcome=Point && Point->Action==ETownAction::Door && IsWelcome.IsBound() && IsWelcome.Execute(Guest,Point);
-    for (const auto& Known : Guests)
-        if (auto* Line=Known->Line.Get(); Line && Line->User()==Guest) Line->ServerAdvance(Message,Point!=nullptr);
+    if (const auto Known=Find(Guest)) Known->Line->ServerAdvance(Message,Point!=nullptr,Number);
 }
 
-void UTownGuestSubsystem::Stop(ATownCharacterBase* Guest)
+void UTownGuestSubsystem::Stop(ATownCharacterBase* Guest,int32 Number)
 {
-    for (const auto& Known : Guests)
-        if (auto* Line=Known->Line.Get(); Line && Line->User()==Guest) Line->ServerStop();
+    if (const auto Known=Find(Guest)) Known->Line->ServerStop(Number);
+}
+
+void UTownGuestSubsystem::Swung(ATownCharacterBase* Guest,int32 Number)
+{
+    if (const auto Known=Find(Guest)) Known->Line->ServerSwung(Number);
 }

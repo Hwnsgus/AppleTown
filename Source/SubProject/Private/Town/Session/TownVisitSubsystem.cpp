@@ -206,7 +206,8 @@ void UTownVisitSubsystem::Follow()
     const auto& News=State->News;
     auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
     const FDateTime FirstDate(News.FirstDate);
-    const double Now=News.ClockOffset+State->GetServerWorldTimeSeconds();
+    // The host's time reaches us a little late. In its first moments that would be before the beginning.
+    const double Now=FMath::Clamp(News.ClockOffset+State->GetServerWorldTimeSeconds(),0.,UTownClockSubsystem::Limit(FirstDate));
     if (!bArrived)
     {
         if (!GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Restore(News.Seed) || !Clock->Restore(Now,FirstDate))

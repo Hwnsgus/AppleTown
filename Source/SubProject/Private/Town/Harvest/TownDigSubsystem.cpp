@@ -1,6 +1,7 @@
 #include "Town/Harvest/TownDigSubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "Core/Character/TownCharacterBase.h"
+#include "Core/GAS/TownFieldAbility.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Engine/World.h"
@@ -187,18 +188,30 @@ TSharedRef<FTownDebris> UTownDigSubsystem::Scatter(FIntPoint Cell)
     return Dust;
 }
 
+// It lies down when the digging is done, or given up.
+void UTownDigSubsystem::Settle(TSharedRef<FTownDebris> Dust,TWeakObjectPtr<ATownCharacterBase> User)
+{
+    FTimerHandle Next;
+    GetWorld()->GetTimerManager().SetTimer(Next,FTimerDelegate::CreateWeakLambda(this,[this,Dust,User]
+    {
+        if (User.IsValid() && User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::UsingTool) &&
+            GetWorld()->GetTimeSeconds()-Dust->Start<1.3)
+        {
+            Settle(Dust,User);
+            return;
+        }
+        Dust->Clear(GetWorld());
+        Draw();
+    }),.05f,false);
+}
+
 // The same dust on the computer of somebody who watches.
 void UTownDigSubsystem::OnSwung(ATownCharacterBase* User)
 {
     FIntPoint Cell;
     if (!User || TownFieldTools::Equipped(*User->GetAbilitySystemComponent())!=2 || !Target(*User,Cell)) return;
     const auto Dust=Scatter(Cell);
-    FTimerHandle End;
-    GetWorld()->GetTimerManager().SetTimer(End,FTimerDelegate::CreateWeakLambda(this,[this,Dust]
-    {
-        Dust->Clear(GetWorld());
-        Draw();
-    }),1.3f,false);
+    Settle(Dust,User);
 }
 
 FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)

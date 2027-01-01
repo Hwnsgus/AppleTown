@@ -78,8 +78,11 @@ void UTownShownStateComponent::OnRep_Shown(uint16 Before)
     if (!ASC) return;
     const int32 Tools=TownFieldTools::List().Num();
     // Our own hands are already right, and what the host says about them is older.
-    for (int32 I=GetOwnerRole()==ROLE_AutonomousProxy ? Tools : 0;I<Tags().Num();++I)
-        ASC->SetLooseGameplayTagCount(Tags()[I],Shown>>I&1);
+    // What we are in the middle of comes with the answer to our own question. See UTownInteractionSubsystem::Mirror.
+    const bool bOwn=GetOwnerRole()==ROLE_AutonomousProxy;
+    const FGameplayTag Session[]={TownTags::Talking,TownTags::Preparing,TownTags::Fishing,TownTags::Finished};
+    for (int32 I=bOwn ? Tools : 0;I<Tags().Num();++I)
+        if (!bOwn || !MakeArrayView(Session).Contains(Tags()[I])) ASC->SetLooseGameplayTagCount(Tags()[I],Shown>>I&1);
     const auto Started=Shown&~Before;
     if (Started>>Tools&1)
         if (auto* Actions=UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld()))

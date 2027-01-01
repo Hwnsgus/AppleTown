@@ -242,7 +242,8 @@ bool UTownOrchardSaveSubsystem::OpenFile()
     const FString Mine=Game ? Game->GetSubsystem<UTownSaveClaims>()->Claim(Slot) : Slot;
     if (Mine!=Slot)
         GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
-            NSLOCTEXT("Town","OtherWindow","게임이 이미 열려 있어 이 창은 따로 저장해요."),TEXT("Full"));
+            Mine.IsEmpty() ? NSLOCTEXT("Town","NoWindow","게임이 너무 많이 열려 있어 이 창은 저장하지 않아요.") :
+                NSLOCTEXT("Town","OtherWindow","게임이 이미 열려 있어 이 창은 따로 저장해요."),TEXT("Full"));
     File.Open(Mine);
     return !Mine.IsEmpty();
 }
@@ -431,7 +432,7 @@ void UTownOrchardSaveSubsystem::HandOver(ATownCharacterBase* Player,const TArray
 {
     auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>();
     for (const FName Item : Lifted)
-        if (!Player->Inventory->TryAdd(Item) && Wallet) Wallet->Earn(TownItems::Find(Item)->Price);
+        if (const auto* Spec=TownItems::Find(Item); Spec && !Player->Inventory->TryAdd(Item) && Wallet) Wallet->Earn(Spec->Price);
 }
 
 void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrchardSave& Save)
