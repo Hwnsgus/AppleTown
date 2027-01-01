@@ -49,6 +49,7 @@ FText TownDecoration::Explain(ETownEditResult Result)
     case E::Missing: return LOCTEXT("Missing","가방에 남은 수량이 없어요.");
     case E::NoSpace: return LOCTEXT("NoSpace","가방에 빈자리가 필요해요.");
     case E::Empty: return LOCTEXT("Empty","가구가 있는 칸을 골라 주세요.");
+    case E::ResidentOwned: return LOCTEXT("ResidentOwned","집주인의 가구는 돌리거나 가져갈 수 없어요.");
     default: return LOCTEXT("Unavailable","지금은 꾸밀 수 없어요.");
     }
 }

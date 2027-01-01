@@ -1,4 +1,5 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Decoration/TownResidentInteriors.h"
 #include "Town/Harvest/TownGardenSubsystem.h"
 #include "Components/PrimitiveComponent.h"
 #include "Core/Character/TownCharacterBase.h"
@@ -184,8 +185,10 @@ bool UTownDecorationSubsystem::Enter(FName Address,ATownGrid* Grid)
     if (const auto* Saved=Unloaded.Find(Address))
     {
         if (!Settle(Next,Saved->Furniture)) return false;
+        Next.bUseResidentFurniture=Saved->bUseResidentFurniture;
         Unloaded.Remove(Address);
     }
+    FurnishHome(Next);
     Rooms.Add(Address,MoveTemp(Next));
     return true;
 }
@@ -202,11 +205,32 @@ void UTownDecorationSubsystem::Leave(FName Address)
 
 void UTownDecorationSubsystem::Capture(const FFloor& Room,TMap<FName,FTownRoomLayout>& Out)
 {
-    if (Room.Pieces.IsEmpty()) return;
+    // No personal pieces means no record, just as before. An absent room gets its defaults on entry.
+    if (Room.Pieces.Num()==Room.ResidentAnchors.Num()) return;
     auto& Saved=Out.Add(Room.Address);
     // During world teardown the streamed grid can already have been destroyed.
     Saved.Dimensions=Room.RoomBounds;
-    Room.Pieces.GenerateValueArray(Saved.Furniture);
+    Saved.bUseResidentFurniture=Room.bUseResidentFurniture;
+    for (const auto& Pair : Room.Pieces)
+        if (!Room.ResidentAnchors.Contains(Pair.Key)) Saved.Furniture.Add(Pair.Value);
+}
+
+void UTownDecorationSubsystem::FurnishHome(FFloor& Floor)
+{
+    if (Floor.Address.IsNone() || (!Floor.bUseResidentFurniture && !Floor.Pieces.IsEmpty())) return;
+    const auto Defaults=TownResidentInteriors::ForHome(Floor.Address);
+    if (Defaults.IsEmpty()) return;
+    Floor.bUseResidentFurniture=true;
+    // Personal pieces always win, even if a later revision of the design would overlap them.
+    for (const auto& Piece : Defaults)
+    {
+        if (Floor.Occupants.Contains(Piece.Cell) || CheckPiece(Floor,Piece,false,true)!=ETownEditResult::Ok) continue;
+        if (auto* Visual=Spawn(Floor,Piece))
+        {
+            Record(Floor,Piece,Visual);
+            Floor.ResidentAnchors.Add(Piece.Cell);
+        }
+    }
 }
 
 const UTownDecorationSubsystem::FFloor& UTownDecorationSubsystem::Active() const
@@ -458,11 +482,14 @@ int32 UTownDecorationSubsystem::Available(const ATownCharacterBase* User,FName I
     return IsValid(User) ? User->Inventory->Count(Item)+Stored(User,Item) : 0;
 }
 
-bool UTownDecorationSubsystem::CanTake(const ATownCharacterBase* User,FName Item) const
+ETownEditResult UTownDecorationSubsystem::CanTake(const ATownCharacterBase* User,const FTownFurnishing& Piece) const
 {
-    if (!IsValid(User)) return false;
+    using E=ETownEditResult;
+    if (!IsValid(User)) return E::Unavailable;
+    if (Piece.Item.IsNone()) return E::Empty;
+    if (Active().ResidentAnchors.Contains(Piece.Cell)) return E::ResidentOwned;
     const auto* Storage=IsIndoors() ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
-    return User->Inventory->CanAdd(Item) || (Storage && Storage->CanAdd(Item));
+    return User->Inventory->CanAdd(Piece.Item) || (Storage && Storage->CanAdd(Piece.Item)) ? E::Ok : E::NoSpace;
 }
 
 ETownEditResult UTownDecorationSubsystem::Place(ATownCharacterBase* User,int32 Slot,const FTownFurnishing& Piece)
@@ -490,6 +517,7 @@ ETownEditResult UTownDecorationSubsystem::PreviewRotation(FIntPoint Cell,FTownFu
 {
     Rotated=At(Cell);
     if (Rotated.Item.IsNone()) return ETownEditResult::Empty;
+    if (Active().ResidentAnchors.Contains(Rotated.Cell)) return ETownEditResult::ResidentOwned;
     Rotated.Turns=(Rotated.Turns+1)%4;
     return CheckPiece(Active(),Rotated,true,false);
 }
@@ -507,6 +535,7 @@ ETownEditResult UTownDecorationSubsystem::Rotate(FIntPoint Cell)
     Forget(Active(),Piece.Cell,false);
     Visual->Display(FurnitureMesh(Piece.Item),Pose(Piece),FurnitureFinish());
     Record(Active(),Piece,Visual);
+    FurnishHome(Active());
     OnChanged.Broadcast();
     return E::Ok;
 }
@@ -517,8 +546,8 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
     if (bEditing || !ValidUser(User) || !IsAvailable()) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
     const auto Piece=At(Cell);
-    if (Piece.Item.IsNone()) return E::Empty;
-    if (!CanTake(User,Piece.Item)) return E::NoSpace;
+    const auto Result=CanTake(User,Piece);
+    if (Result!=E::Ok) return Result;
     auto* Visual=Active().Visuals.FindRef(Piece.Cell).Get();
     Forget(Active(),Piece.Cell,false);
     if (!User->Inventory->TryAdd(Piece.Item) &&
@@ -528,6 +557,7 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
         return E::NoSpace;
     }
     if (IsValid(Visual)) Visual->Destroy();
+    FurnishHome(Active());
     OnChanged.Broadcast();
     return E::Ok;
 }
@@ -554,7 +584,9 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
     {
         bool bTouches=false;
         TownLayout::Visit(Piece,[&](FIntPoint Cell){ bTouches|=Cells.Contains(Cell); });
-        if (bTouches) Lifted.Add(Piece);
+        if (!bTouches) continue;
+        if (Room && Room->ResidentAnchors.Contains(Piece.Cell)) return E::ResidentOwned;
+        Lifted.Add(Piece);
     }
     if (Lifted.IsEmpty()) return E::Ok;
     auto* Spare=NewObject<UTownInventoryComponent>();
@@ -566,6 +598,7 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
         else Saved->Furniture.RemoveAll([&](const FTownFurnishing& Other){ return Other.Cell==Piece.Cell; });
     }
     if (Saved && Saved->Furniture.IsEmpty()) Unloaded.Remove(Address);
+    if (Room) FurnishHome(*Room);
     verify(User->Inventory->Restore(Spare->Snapshot()));
     OnChanged.Broadcast();
     return E::Ok;
@@ -782,7 +815,12 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
         Next.Doorways=Room.Doorways;
         Next.bFrontStep=Room.bFrontStep;
         const auto* Saved=Layout.Rooms.Find(Pair.Key);
-        if (!Saved || Stage(Next,Saved->Furniture)) continue;
+        if (!Saved || Stage(Next,Saved->Furniture))
+        {
+            Next.bUseResidentFurniture=Saved && Saved->bUseResidentFurniture;
+            FurnishHome(Next);
+            continue;
+        }
         for (auto& Built : Inside) Clear(Built.Value);
         Clear(Outside);
         return false;

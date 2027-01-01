@@ -592,7 +592,9 @@ bool FTownVisitNeighbors::Update()
         return Wait(.6f);
     }
     case 7:
-        Test->TestTrue(TEXT("Up again, no tag left behind"),!Asleep(TEXT("Miso")) && !Who(TEXT("Miso"))->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Resting));
+        Test->TestTrue(TEXT("Awake and sitting again"),!Asleep(TEXT("Miso")) &&
+            Who(TEXT("Miso"))->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Resting) &&
+            !Who(TEXT("Miso"))->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Lying));
         Routines->Stop();
         return true;
     default: return true;
@@ -696,20 +698,26 @@ bool FTownStayWithAHost::Update()
     switch (Day->Phase)
     {
     case 0:
+    {
+        // Keep this visit's original single-seat scenario in a pre-furnished legacy room.
+        auto Island=Layout->Snapshot();
+        Island.Rooms.Add(TEXT("Miso"),{{8,8},{{TownItems::Planter,{0,0}}}});
+        Test->TestTrue(TEXT("Legacy home without seats"),Layout->Restore(Island));
         Routines->Start();
         Routines->Send(*Miso,ETownErrand::Home,true);
         Test->TestTrue(TEXT("Visit Miso"),Use(TEXT("Miso")));
         return Wait(.6f);
+    }
     case 1:
         Test->TestTrue(TEXT("A greeting at the door"),Rooms->CurrentAddress()==TEXT("Miso") && Routine.HasGuest() && !Routine.Bubble(World->GetTimeSeconds()).IsEmpty());
-        // An empty room first. The guest steps out of the way.
+        // The guest steps out of the way.
         Player->SetActorLocation(Rooms->CurrentGrid()->CellCenter({1,5})+FVector(0,0,92),false,nullptr,ETeleportType::TeleportPhysics);
         World->GetWorldSettings()->SetTimeDilation(3.f);
         return Wait(.1f);
     case 2:
         Observe();
         if (Day->Walks<3) return false;
-        Test->TestTrue(TEXT("Moves about in an empty room"),Day->bStood && !Day->bSat);
+        Test->TestTrue(TEXT("Moves about without a chair"),Day->bStood && !Day->bSat);
         return Wait(0.f);
     case 3:
     {

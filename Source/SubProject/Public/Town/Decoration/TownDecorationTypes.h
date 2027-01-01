@@ -39,6 +39,10 @@ struct SUBPROJECT_API FTownRoomLayout
 
     UPROPERTY(SaveGame)
     TArray<FTownFurnishing> Furniture;
+
+    // Older furnished rooms contain only the player's design.
+    UPROPERTY(SaveGame)
+    bool bUseResidentFurniture = false;
 };
 
 USTRUCT()
@@ -59,7 +63,7 @@ struct SUBPROJECT_API FTownIslandLayout
 
 enum class ETownEditResult : uint8
 {
-    Ok, Outside, Terrain, Reserved, Occupied, Character, Pickup, Missing, NoSpace, Empty, Unavailable, Planted
+    Ok, Outside, Terrain, Reserved, Occupied, Character, Pickup, Missing, NoSpace, Empty, Unavailable, Planted, ResidentOwned
 };
 
 namespace TownDecoration

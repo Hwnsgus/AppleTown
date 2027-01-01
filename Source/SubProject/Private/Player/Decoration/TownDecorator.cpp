@@ -354,7 +354,7 @@ void UTownDecorator::Refresh()
             else
             {
                 Focus=Existing;
-                if (!Decoration->CanTake(Player.Get(),Focus.Item)) Rule=E::NoSpace;
+                Rule=Decoration->CanTake(Player.Get(),Focus);
             }
         }
     }

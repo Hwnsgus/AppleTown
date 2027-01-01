@@ -6,6 +6,8 @@
 
 ## 최신 작업
 
+- [다섯 주민의 집](Docs/Residents.md#다섯-집의-가구)에 집주인 가구를 놓았다. 저장 버전은 13이고 `FTownRoomLayout.bUseResidentFurniture`는 기본값이 false다. 저장 목록은 플레이어 가구만 담는다. 실제 배치는 `UTownDecorationSubsystem::Pieces(주소)`로 읽는다.
+
 - [장미 세 단계](Docs/FieldTools.md#장미-세-단계)는 기존 Sprouts 원본에서 `SM_Rose0`~`SM_Rose2`만 임포트했다. `Town.RoseGallery`로 섬에 심은 모습과 위에서 본 꽃잎을 확인할 수 있다.
 
 - [멀티플레이](Docs/Multiplayer.md) 1~4단계를 마쳤다. 저장 파일 하나에 섬 기록(`Island`)과 개인 기록(`Personal`)이 따로 있다. 방장의 섬에 4명까지 들어와 같은 마을을 보고, 손님도 줍고 잡고 낚시하고 대화하고 집에 드나든다. 누가 어느 집에 있는지는 `UTownRoomSubsystem::AddressOf(User)`로 묻고, 가구는 `Pieces(집 주소)`로 읽는다. 시간을 넘길 수 있는 사람은 `UTownRestSubsystem::MaySkipTime`만 정한다. 접속은 `Town/Session/TownSessionSubsystem`에서만 다룬다. 손님에게 F 대상을 열 때는 `UTownInteractionPoint::IsShared`에 더하고, 나누기 전에는 `ATownCharacterBase::IsVisitor()`로 막는다. 한 사람에게 보일 글과 소리는 `User->Tell`, `Hear`로 보낸다.

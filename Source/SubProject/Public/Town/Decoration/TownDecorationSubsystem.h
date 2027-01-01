@@ -51,7 +51,7 @@ public:
     // Indoors the storage at home is shared with the bag. The island only takes from the bag.
     int32 Stored(const ATownCharacterBase* User, FName Item) const;
     int32 Available(const ATownCharacterBase* User, FName Item) const;
-    bool CanTake(const ATownCharacterBase* User, FName Item) const;
+    ETownEditResult CanTake(const ATownCharacterBase* User,const FTownFurnishing& Piece) const;
     // Without a slot the piece comes out of the storage.
     ETownEditResult Place(ATownCharacterBase* User, int32 Slot, const FTownFurnishing& Piece);
     ETownEditResult Rotate(FIntPoint Cell);
@@ -91,6 +91,8 @@ private:
         // In front of the passages to other rooms.
         TSet<FIntPoint> Doorways;
         bool bFrontStep = true;
+        bool bUseResidentFurniture = false;
+        TSet<FIntPoint> ResidentAnchors;
         TMap<FIntPoint,FTownFurnishing> Pieces;
         TMap<FIntPoint,FIntPoint> Occupants;
         TMap<FIntPoint,TWeakObjectPtr<ATownFurniture>> Visuals;
@@ -123,6 +125,7 @@ private:
     bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
     // Stages a saved room, moving pieces that a later fixture now covers.
     bool Settle(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
+    void FurnishHome(FFloor& Floor);
     void Clear(FFloor& Floor,bool bDestroy=true);
     ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore,const APawn* Planter=nullptr) const;
     ETownEditResult CheckPiece(const FFloor& Floor,const FTownFurnishing& Piece,bool bRotate,bool bRestore) const;
