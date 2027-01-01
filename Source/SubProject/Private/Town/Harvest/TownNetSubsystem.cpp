@@ -40,6 +40,8 @@ TArray<FName> UTownNetSubsystem::Season(FDateTime Date)
 void UTownNetSubsystem::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
+    // What grows and lies on the host's island is not sent to guests yet.
+    if (World.GetNetMode()==NM_Client) return;
     World.GetSubsystem<UTownInteractionSubsystem>()->ToolActions.Add(TownFieldTools::List()[3].Tag)
         .BindUObject(this,&ThisClass::Begin);
     World.GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddWeakLambda(this,[this](int32,ETownPhase){ Refresh(); });

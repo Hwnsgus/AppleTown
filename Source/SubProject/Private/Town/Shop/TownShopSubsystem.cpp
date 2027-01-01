@@ -202,7 +202,7 @@ ETownTradeResult UTownShopSubsystem::Sell(ATownCharacterBase* User,int32 Slot,in
 ETownTradeResult UTownShopSubsystem::CheckOrder(ATownCharacterBase* User,FName Item) const
 {
     using E=ETownTradeResult;
-    if (bOrdering || !IsValid(User) || User->GetWorld()!=GetWorld() || !User->IsPlayerControlled()) return E::Closed;
+    if (bOrdering || !IsValid(User) || User->GetWorld()!=GetWorld() || !User->IsPlayerControlled() || User->IsVisitor()) return E::Closed;
     const auto* Book=User->FindComponentByClass<UTownFurnitureBookComponent>();
     const auto* Wallet=User->FindComponentByClass<UTownWalletComponent>();
     const auto* Spec=TownItems::Find(Item);

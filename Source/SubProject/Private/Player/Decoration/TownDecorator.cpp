@@ -27,6 +27,11 @@ bool UTownDecorator::Begin(ATownController* PC,int32 FromSlot)
     auto* World=PC->GetWorld();
     auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
     if (!User || !Layout->IsAvailable()) return false;
+    if (User->IsVisitor())
+    {
+        World->GetSubsystem<UTownFeedback>()->Notify(LOCTEXT("Visiting","친구 섬은 아직 꾸밀 수 없어요."),TEXT("Full"));
+        return false;
+    }
     auto* Actions=World->GetSubsystem<UTownInteractionSubsystem>();
     if (Actions->ActivePoint(User))
     {

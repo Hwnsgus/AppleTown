@@ -18,7 +18,7 @@ ETownStoreResult UTownStorageSubsystem::Store(ATownCharacterBase* User,int32 Slo
     using E=ETownStoreResult;
     auto* Storage=IsValid(User) ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
     if (!Storage) return E::Missing;
-    if (!IsHome()) return E::NotHome;
+    if (!IsHome() || User->IsVisitor()) return E::NotHome;
     const auto Stack=User->Inventory->GetSlot(Slot);
     if (Stack.IsEmpty() || Quantity<=0 || Quantity>Stack.Quantity) return E::Missing;
     if (!UTownStorageComponent::Accepts(Stack.Item)) return E::Refused;
@@ -32,7 +32,7 @@ ETownStoreResult UTownStorageSubsystem::Fetch(ATownCharacterBase* User,FName Ite
     using E=ETownStoreResult;
     auto* Storage=IsValid(User) ? User->FindComponentByClass<UTownStorageComponent>() : nullptr;
     if (!Storage) return E::Missing;
-    if (!IsHome()) return E::NotHome;
+    if (!IsHome() || User->IsVisitor()) return E::NotHome;
     if (Quantity<=0 || Storage->Count(Item)<Quantity) return E::Missing;
     if (!User->Inventory->TryAdd(Item,Quantity)) return E::BagFull;
     verify(Storage->TryRemove(Item,Quantity));

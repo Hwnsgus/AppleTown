@@ -19,6 +19,7 @@
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Town/Rest/TownRestSubsystem.h"
+#include "Town/Session/TownVisitSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Player/Catalog/TownCatalogView.h"
 #include "Core/Character/TownCharacterBase.h"
@@ -38,7 +39,17 @@ bool IsArriving(const ATownController& PC)
 {
     const auto* Hud=Cast<ATownHUD>(PC.GetHUD());
     return (Hud && Hud->IsLoadingVillage()) || PC.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms() ||
-        PC.GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep();
+        PC.GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep() ||
+        PC.GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving();
+}
+
+// Nothing is shared with a visited island yet. Say so instead of ignoring the key.
+bool IsSightseeing(const ATownCharacterBase& User)
+{
+    if (!User.IsVisitor()) return false;
+    User.GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
+        NSLOCTEXT("TownVisit","LookOnly","친구 섬에서는 아직 구경만 할 수 있어요."),TEXT("Full"));
+    return true;
 }
 
 bool CanPanOutside(const ATownController& PC)
@@ -349,7 +360,7 @@ void ATownController::UseTool()
     auto* User=Cast<ATownCharacterBase>(GetPawn());
     if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) ||
         GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->IsOpen() ||
-        !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone()) return;
+        !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone() || IsSightseeing(*User)) return;
     User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownFieldAbility::StaticClass());
 }
 
@@ -357,7 +368,7 @@ void ATownController::Interact()
 {
     SetRunning(GetPawn(),false);
     auto* User = Cast<ATownCharacterBase>(GetPawn());
-    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this)) return;
+    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) || IsSightseeing(*User)) return;
     if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;
     if (auto* Shift=GetLocalPlayer()->GetSubsystem<UTownCafeShift>(); Shift->IsOpen()) Shift->Primary();
     else User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
@@ -491,7 +502,7 @@ void ATownController::ClickBag(FName Button)
         {
             if (auto* Mode=Decorator()) Mode->Begin(this,SelectedSlot);
         }
-        else if (!Item.IsNone()) GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->PutDown(User,SelectedSlot);
+        else if (!Item.IsNone() && !IsSightseeing(*User)) GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->PutDown(User,SelectedSlot);
         return;
     }
     for (int32 Index=0; Index<UTownInventoryComponent::Capacity; ++Index)

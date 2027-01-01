@@ -23,6 +23,5 @@ public:
         const FGameplayAbilityActorInfo* Info, const FGameplayAbilityActivationInfo Activation,
         bool bReplicate, bool bCancelled) override;
 private:
-    TWeakObjectPtr<class UCharacterMovementComponent> Movement;
-    float WalkSpeed = 0;
+    TWeakObjectPtr<class UTownWalkComponent> Movement;
 };

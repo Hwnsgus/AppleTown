@@ -121,7 +121,8 @@ void UTownIslandSubsystem::Arrange()
     FTransform Arrival=FTransform::Identity;
     for (const auto& Spot : People)
     {
-        if (!Spot.Actor.IsValid()) continue;
+        // Residents of a visited island are placed by its host.
+        if (!Spot.Actor.IsValid() || !Spot.Actor->HasAuthority()) continue;
         auto Place=Spot.Home;
         if (Value>0)
         {
@@ -144,7 +145,7 @@ void UTownIslandSubsystem::Arrange()
     GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Survey();
     if (GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone())
         for (TActorIterator<ATownCharacterBase> It(GetWorld());It;++It)
-            if (It->IsPlayerControlled()) It->TeleportTo(Arrival.GetLocation(),It->GetActorRotation());
+            if (It->IsPlayerControlled() && It->HasAuthority()) It->TeleportTo(Arrival.GetLocation(),It->GetActorRotation());
 }
 
 void UTownIslandSubsystem::Move(AActor& Actor,const FTransform& Place)

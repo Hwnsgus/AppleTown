@@ -14,7 +14,7 @@ class SUBPROJECT_API ATownCharacterBase : public ACharacter, public IAbilitySyst
     GENERATED_BODY()
 
 public:
-    ATownCharacterBase();
+    ATownCharacterBase(const FObjectInitializer& Initializer=FObjectInitializer::Get());
     virtual void OnConstruction(const FTransform& Transform) override;
     virtual void Tick(float DeltaSeconds) override;
     FVector RodTip() const { return Pose.RodTip(); }
@@ -23,6 +23,9 @@ public:
     TSoftObjectPtr<UTownLook> Look;
 
     virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+
+    // On somebody else's island, seen from either computer. What a visitor touches is not shared yet, so nothing may change hands.
+    bool IsVisitor() const;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bag")
     TObjectPtr<class UTownInventoryComponent> Inventory;

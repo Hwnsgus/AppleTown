@@ -16,6 +16,8 @@ namespace TownTags
 UTownFieldAbility::UTownFieldAbility()
 {
     InstancingPolicy=EGameplayAbilityInstancingPolicy::InstancedPerActor;
+    // Guests cannot ask the host for this yet.
+    NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
     ActivationOwnedTags.AddTag(TownTags::UsingTool);
     for (const auto Tag : TArray<FGameplayTag>{TownTags::Talking,TownTags::Decorating,TownTags::Running,
         TownTags::Resting,TownTags::Asleep,TownTags::Preparing,TownTags::Fishing,TownTags::Finished})

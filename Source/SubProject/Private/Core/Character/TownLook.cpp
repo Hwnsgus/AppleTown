@@ -170,7 +170,7 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     else if (At(TEXT("Tail"))->GetStaticMesh())
         At(TEXT("Tail"))->SetRelativeRotation(FRotator(0,14*FMath::Sin(Time*3),0));
     const bool bLeft = FMath::Cos(Walk)>0;
-    if (bLeft!=bLeftStep && Speed>.2f && Owner.IsPlayerControlled() && !bFlying)
+    if (bLeft!=bLeftStep && Speed>.2f && Owner.IsPlayerControlled() && Owner.IsLocallyControlled() && !bFlying)
         World->GetSubsystem<UTownFeedback>()->Play(TEXT("Step"),bLeft?.94f:1.08f,.56f);
     bLeftStep=bLeft;
 }

@@ -60,7 +60,7 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
     {
         return E::Invalid;
     }
-    if (!Point->bEnabled) return E::Disabled;
+    if (!Point->bEnabled || User->IsVisitor()) return E::Disabled;
     if (Point->Action == ETownAction::Door && (!User->IsPlayerControlled() || !UseDoor.IsBound()))
         return E::Disabled;
     const float Reach = Point->ReachLimit>0 ? FMath::Min(User->InteractionRange,Point->ReachLimit) : User->InteractionRange;

@@ -22,6 +22,8 @@
 #include "NPC/TownNeighborSubsystem.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Rest/TownRestSubsystem.h"
+#include "Town/Session/TownSessionSubsystem.h"
+#include "Town/Session/TownVisitSubsystem.h"
 #include "Engine/World.h"
 #include "ShaderPipelineCache.h"
 
@@ -59,13 +61,13 @@ void ATownHUD::BeginPlay()
         AddIcon(TownDecoration::PathArt(Type),TownDecoration::PathArt(Type));
 }
 
-void ATownHUD::DrawArrival(ATownController* PC)
+void ATownHUD::DrawArrival(ATownController* PC, bool bWaiting)
 {
     // On the first packaged launch, scene proxies can still be waiting for their graphics pipelines.
     const double Time=GetWorld()->GetRealTimeSeconds();
     if (FShaderPipelineCache::NumPrecompilesRemaining()>0) ReadySince=-1;
     else if (ReadySince<0) ReadySince=Time;
-    if ((ReadySince>=0 && Time-ReadySince>.25) || Time>25)
+    if (!bWaiting && ((ReadySince>=0 && Time-ReadySince>.25) || Time>25))
     {
         bLoading=false;
         return;
@@ -75,7 +77,7 @@ void ATownHUD::DrawArrival(ATownController* PC)
     DrawRect(Cream,0,0,Canvas->SizeX,Canvas->SizeY);
     UI.Box(X-76,Y-134,152,152,76,Mint);
     UI.Icon(Icons.FindRef(TownItems::Apple),X,Y-57+4*FMath::Sin(5*Time),108);
-    UI.Text(TEXT("사과마을로 가는 중"),X,Y+62,29,Ink);
+    UI.Text(bWaiting ? TEXT("친구 섬으로 가는 중") : TEXT("사과마을로 가는 중"),X,Y+62,29,Ink);
     for (int32 i=-1;i<=1;++i)
     {
         const float Lift=FMath::Max(0.f,float(FMath::Sin(6*Time-i*1.2)));
@@ -257,13 +259,21 @@ void ATownHUD::DrawHUD()
     Super::DrawHUD();
     auto* PC = Cast<ATownController>(PlayerOwner);
     auto* User = PC ? PC->GetPawn<ATownCharacterBase>() : nullptr;
-    if (!User || !Canvas || !Canvas->SizeX || !Canvas->SizeY) return;
+    if (!PC || !Canvas || !Canvas->SizeX || !Canvas->SizeY) return;
+    if (GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving())
+    {
+        DrawArrival(PC,true);
+        return;
+    }
+    if (!User) return;
     if (auto* Player=PC->GetLocalPlayer()) Player->GetSubsystem<UTownNameField>()->Sweep();
     if (bLoading)
     {
         DrawArrival(PC);
         if (bLoading) return;
     }
+    if (const FText Notice=GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->TakeNotice(); !Notice.IsEmpty())
+        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Notice,TEXT("Full"));
     if (PC->IsReadingCatalog())
     {
         DrawCatalog(PC,User);

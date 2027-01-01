@@ -151,3 +151,15 @@ bool UTownClockSubsystem::Restore(double Seconds,FDateTime StartDate)
     Announced=Quarter();
     return true;
 }
+
+bool UTownClockSubsystem::Follow(double Seconds,FDateTime StartDate)
+{
+    if (!ValidTime(Seconds,StartDate)) return false;
+    const double Ahead=Seconds-Elapsed();
+    FirstDate=StartDate;
+    Set(Seconds);
+    if (Ahead>1.) OnSkipped.Broadcast(Ahead);
+    // A small step back over the start of a quarter must not announce it twice.
+    if (Quarter()>Announced) Announce();
+    return true;
+}

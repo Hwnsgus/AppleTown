@@ -103,7 +103,7 @@ NPC/       Character, Dialogue, Personality, Schedule, Service(두리 등 시설
 Object/    Building, Collectible, Furniture
 Business/  Cafe(몽글 카페 알바), Startup(업종·창업·운영·장부), Employment(계약)
 Town/      Decoration(배치 규칙), Environment(빛·격자·길 찾기), Harvest, Housing(집·창고·대출),
-           Museum, Rest, Save, Shop
+           Museum, Rest, Save, Session(접속과 방문), Shop
 Private/Tests/  자동 테스트와 화면 캡처
 ```
 

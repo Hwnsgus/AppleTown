@@ -61,7 +61,7 @@ ETownDonation UTownMuseumSubsystem::Check(const ATownCharacterBase* User,FName I
     const auto* Spec=TownItems::Find(Item);
     if (!Spec || !Spec->bCollectible) return E::NotCollectible;
     if (Has(Item)) return E::Already;
-    return IsValid(User) && User->IsPlayerControlled() && User->Inventory->Count(Item)>0 ? E::Ok : E::Missing;
+    return IsValid(User) && User->IsPlayerControlled() && !User->IsVisitor() && User->Inventory->Count(Item)>0 ? E::Ok : E::Missing;
 }
 
 ETownDonation UTownMuseumSubsystem::Donate(ATownCharacterBase* User,FName Item)

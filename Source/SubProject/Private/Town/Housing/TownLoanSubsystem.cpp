@@ -8,7 +8,7 @@ ETownRepayResult UTownLoanSubsystem::Check(const ATownCharacterBase* User,int32 
     using E=ETownRepayResult;
     const auto* Loan=User ? User->FindComponentByClass<UTownLoanComponent>() : nullptr;
     const auto* Wallet=User ? User->FindComponentByClass<UTownWalletComponent>() : nullptr;
-    if (!Loan || !Wallet || Loan->Owed()<=0) return E::NoDebt;
+    if (!Loan || !Wallet || User->IsVisitor() || Loan->Owed()<=0) return E::NoDebt;
     if (Amount<=0) return E::Nothing;
     return Wallet->CanPay(FMath::Min(Amount,Loan->Owed())) ? E::Ok : E::Poor;
 }

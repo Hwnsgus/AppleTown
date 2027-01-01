@@ -15,7 +15,7 @@ public:
 private:
     bool bLoading = false;
     double ReadySince = -1;
-    void DrawArrival(class ATownController* PC);
+    void DrawArrival(class ATownController* PC, bool bWaiting=false);
     UPROPERTY()
     TMap<FName,TObjectPtr<class UTexture2D>> Icons;
     void DrawBag(ATownController* PC, class UTownInventoryComponent* Bag);

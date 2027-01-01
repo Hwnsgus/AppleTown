@@ -202,7 +202,7 @@ bool UTownHarvestSubsystem::Resolve(ATownCharacterBase* User, UTownInteractionPo
 
 bool UTownHarvestSubsystem::PutDown(ATownCharacterBase* User,int32 Slot)
 {
-    if (!IsValid(User) || User->GetWorld()!=GetWorld()) return false;
+    if (!IsValid(User) || User->GetWorld()!=GetWorld() || User->IsVisitor()) return false;
     const FTownStack Stack = User->Inventory->GetSlot(Slot);
     if (!TownItems::IsPickup(Stack.Item)) return false;
     const FVector Origin = User->GetActorLocation();

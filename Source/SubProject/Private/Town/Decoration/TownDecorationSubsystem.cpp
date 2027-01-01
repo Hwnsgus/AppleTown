@@ -220,7 +220,7 @@ UMaterialInterface* UTownDecorationSubsystem::FurnitureFinish() const
 
 bool UTownDecorationSubsystem::ValidUser(const ATownCharacterBase* User) const
 {
-    return IsValid(User) && User->GetWorld()==GetWorld() && User->IsPlayerControlled() && !User->IsActorBeingDestroyed();
+    return IsValid(User) && User->GetWorld()==GetWorld() && User->IsPlayerControlled() && !User->IsVisitor() && !User->IsActorBeingDestroyed();
 }
 
 FTownFurnishing UTownDecorationSubsystem::At(FIntPoint Cell) const
@@ -464,7 +464,7 @@ ETownEditResult UTownDecorationSubsystem::PreviewRotation(FIntPoint Cell,FTownFu
 ETownEditResult UTownDecorationSubsystem::Rotate(FIntPoint Cell)
 {
     using E=ETownEditResult;
-    if (bEditing || !IsAvailable()) return E::Unavailable;
+    if (bEditing || !IsAvailable() || GetWorld()->GetNetMode()==NM_Client) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
     FTownFurnishing Piece;
     const auto Result=PreviewRotation(Cell,Piece);
@@ -584,7 +584,7 @@ ETownEditResult UTownDecorationSubsystem::CanPaint(FIntPoint Cell,ETownPath Type
 ETownEditResult UTownDecorationSubsystem::Paint(FIntPoint Cell,ETownPath Type)
 {
     using E=ETownEditResult;
-    if (bEditing) return E::Unavailable;
+    if (bEditing || GetWorld()->GetNetMode()==NM_Client) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
     const auto Result=CanPaint(Cell,Type);
     if (Result!=E::Ok || Type==PathAt(Cell)) return Result;

@@ -8,7 +8,7 @@ class SUBPROJECT_API ATownPlayerCharacter : public ATownCharacterBase
 {
     GENERATED_BODY()
 public:
-    ATownPlayerCharacter();
+    ATownPlayerCharacter(const FObjectInitializer& Initializer=FObjectInitializer::Get());
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 

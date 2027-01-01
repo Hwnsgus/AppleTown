@@ -245,6 +245,8 @@ class SUBPROJECT_API UTownOrchardSaveSubsystem : public UWorldSubsystem
     GENERATED_BODY()
 public:
     void Start(ATownCharacterBase* Player);
+    // On somebody else's island. Only the belongings in the file are read and written. Our own island in it stays untouched.
+    void StartAway(ATownCharacterBase* Player);
     virtual void Deinitialize() override;
     UTownOrchardSave* Capture(ATownCharacterBase* Player) const;
     FTownIslandRecord CaptureIsland(const ATownCharacterBase& Host) const;
@@ -267,12 +269,21 @@ private:
     TSet<FName> StarterReceived;
     bool bOffering = false;
     FTownSaveSlot File;
+    // The file as it was when a visit began. Its island goes back to disk unchanged.
+    UPROPERTY()
+    TObjectPtr<UTownOrchardSave> Home;
     FTimerHandle Pending;
     FTimerHandle Heartbeat;
     bool BuildIsland(ATownCharacterBase* Host,const FTownIslandRecord& Record,TArray<FName>& Lifted);
     void Equip(ATownCharacterBase* Player,const UTownOrchardSave& Save);
     void HandOver(ATownCharacterBase* Player,const TArray<FName>& Lifted);
     void Refuse(const FText& Reason) const;
+    bool OpenFile();
+    bool KeepOld(const UTownOrchardSave& Data);
+    void WatchPerson(ATownCharacterBase& Player);
+    void WatchIsland(ATownCharacterBase& Host);
+    UFUNCTION()
+    void OnGone(AActor* Player,EEndPlayReason::Type Reason);
     void Write();
     void OnLeaving(UWorld* World);
 };

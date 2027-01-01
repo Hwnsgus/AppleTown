@@ -58,6 +58,8 @@ public:
     // Always moves forward, to the next start of the requested quarter. Returns the seconds skipped.
     double SkipTo(ETownPhase Next);
     bool Restore(double Seconds);
+    // Keeps up with the clock of another computer. A jump ahead is announced like a skip.
+    bool Follow(double Seconds,FDateTime StartDate);
 
     FTownPhaseChanged OnPhaseChanged;
     FTownTimeSkipped OnSkipped;

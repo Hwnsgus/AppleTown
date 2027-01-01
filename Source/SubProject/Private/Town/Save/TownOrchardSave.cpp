@@ -9,6 +9,7 @@
 #include "Town/Harvest/TownField.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Business/Cafe/TownCafeStaffSubsystem.h"
@@ -24,6 +25,7 @@
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Town/Museum/TownMuseumSubsystem.h"
+#include "Town/Save/TownSaveClaims.h"
 #include "TimerManager.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 
@@ -166,11 +168,9 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
             OfferFurniture(Player);
         return;
     }
-    const FString Slot=SlotFor(*GetWorld());
-    if (Slot.IsEmpty()) return;
+    if (!OpenFile()) return;
     bool bUpgradeGifts=false;
     bool bFounded=false;
-    File.Open(Slot);
     if (File.Exists())
     {
         const auto* Data=File.Read();
@@ -180,11 +180,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
             Refuse(NSLOCTEXT("Town","NoLoad","저장 파일을 읽지 못해 자동 저장을 중지했어요."));
             return;
         }
-        if (Data->Version<UTownOrchardSave::CurrentVersion && !File.Preserve(Data->Version))
-        {
-            Refuse(NSLOCTEXT("Town","NoCopy","이전 저장의 사본을 만들지 못해 자동 저장을 중지했어요."));
-            return;
-        }
+        if (!KeepOld(*Data)) return;
         bUpgradeGifts=Data->Personal.Version<9;
     }
     if (!bFounded)
@@ -194,36 +190,104 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
         GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
     }
     Owner = Player;
-    GetWorld()->GetSubsystem<UTownNetSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownDigSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    Player->Inventory->OnChanged.AddDynamic(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->OnWorldItemsChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    Player->GetAbilitySystemComponent()->RegisterGameplayTagEvent(TownTags::Rod).AddWeakLambda(
-        this,[this](FGameplayTag,int32) { Schedule(); });
-    GetWorld()->GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddWeakLambda(this,[this](int32,ETownPhase) { Schedule(); });
-    if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownShopSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Work=Player->FindComponentByClass<UTownWorkRecordComponent>()) Work->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Business=Player->FindComponentByClass<UTownBusinessComponent>()) Business->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Staff=Player->FindComponentByClass<UTownStaffComponent>()) Staff->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Ledger=Player->FindComponentByClass<UTownLedgerComponent>()) Ledger->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Shelf=Player->FindComponentByClass<UTownCafeStockComponent>()) Shelf->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->OnChanged.AddUObject(this,&ThisClass::Schedule);
-    // Time passes without any other change. Lose at most a minute of it.
-    GetWorld()->GetTimerManager().SetTimer(Heartbeat,this,&ThisClass::Schedule,60.f,true);
-    FWorldDelegates::OnWorldBeginTearDown.AddUObject(this,&ThisClass::OnLeaving);
+    WatchPerson(*Player);
+    WatchIsland(*Player);
     // Old profiles still get their queued upgrades. A new player opens the parcel explicitly.
     if (bUpgradeGifts) OfferFurniture(Player);
     Write();
+    UE_LOG(LogTemp,Display,TEXT("At home on island %d at %s, saved as %s"),GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed(),
+        *GetWorld()->GetSubsystem<UTownClockSubsystem>()->Calendar().ToString(),*File.GetName());
+}
+
+void UTownOrchardSaveSubsystem::StartAway(ATownCharacterBase* Player)
+{
+    if (!Player || Owner.IsValid()) return;
+    // The host fills only its own copy of the bag.
+    if (!Player->Inventory->Count(TownItems::Rod)) Player->Inventory->TryAdd(TownItems::Rod);
+    if (!OpenFile()) return;
+    bool bUpgradeGifts=false;
+    if (File.Exists())
+    {
+        auto* Data=File.Read();
+        if (!RestorePersonal(Player,Data))
+        {
+            Refuse(NSLOCTEXT("Town","NoLoad","저장 파일을 읽지 못해 자동 저장을 중지했어요."));
+            return;
+        }
+        if (!KeepOld(*Data)) return;
+        bUpgradeGifts=Data->Personal.Version<9;
+        Home=Data;
+    }
+    else
+    {
+        // Visiting before ever living on an island of our own.
+        Home=NewObject<UTownOrchardSave>(this);
+        Home->SetVersion(UTownOrchardSave::CurrentVersion);
+        Home->Island.Version=0;
+    }
+    Owner=Player;
+    WatchPerson(*Player);
+    // A lost connection takes the character away before the world ends.
+    Player->OnEndPlay.AddDynamic(this,&ThisClass::OnGone);
+    if (bUpgradeGifts) OfferFurniture(Player);
+    Write();
+}
+
+// False when this world is not saved at all.
+bool UTownOrchardSaveSubsystem::OpenFile()
+{
+    const FString Slot=SlotFor(*GetWorld());
+    if (Slot.IsEmpty()) return false;
+    const auto* Game=GetWorld()->GetGameInstance();
+    const FString Mine=Game ? Game->GetSubsystem<UTownSaveClaims>()->Claim(Slot) : Slot;
+    if (Mine!=Slot)
+        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
+            NSLOCTEXT("Town","OtherWindow","게임이 이미 열려 있어 이 창은 따로 저장해요."),TEXT("Full"));
+    File.Open(Mine);
+    return !Mine.IsEmpty();
+}
+
+bool UTownOrchardSaveSubsystem::KeepOld(const UTownOrchardSave& Data)
+{
+    if (Data.Version>=UTownOrchardSave::CurrentVersion || File.Preserve(Data.Version)) return true;
+    Refuse(NSLOCTEXT("Town","NoCopy","이전 저장의 사본을 만들지 못해 자동 저장을 중지했어요."));
+    return false;
+}
+
+// Everything that belongs to one person, wherever they are.
+void UTownOrchardSaveSubsystem::WatchPerson(ATownCharacterBase& Player)
+{
+    Player.Inventory->OnChanged.AddDynamic(this,&ThisClass::Schedule);
+    Player.GetAbilitySystemComponent()->RegisterGameplayTagEvent(TownTags::Rod).AddWeakLambda(
+        this,[this](FGameplayTag,int32) { Schedule(); });
+    if (auto* Book=Player.FindComponentByClass<UTownFurnitureBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Bond=Player.FindComponentByClass<UTownFriendshipComponent>()) Bond->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Wallet=Player.FindComponentByClass<UTownWalletComponent>()) Wallet->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Book=Player.FindComponentByClass<UTownRecipeBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Work=Player.FindComponentByClass<UTownWorkRecordComponent>()) Work->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Storage=Player.FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    FWorldDelegates::OnWorldBeginTearDown.AddUObject(this,&ThisClass::OnLeaving);
+}
+
+void UTownOrchardSaveSubsystem::WatchIsland(ATownCharacterBase& Host)
+{
+    GetWorld()->GetSubsystem<UTownNetSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownDigSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->OnWorldItemsChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddWeakLambda(this,[this](int32,ETownPhase) { Schedule(); });
+    GetWorld()->GetSubsystem<UTownShopSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Business=Host.FindComponentByClass<UTownBusinessComponent>()) Business->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Staff=Host.FindComponentByClass<UTownStaffComponent>()) Staff->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Ledger=Host.FindComponentByClass<UTownLedgerComponent>()) Ledger->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Shelf=Host.FindComponentByClass<UTownCafeStockComponent>()) Shelf->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Loan=Host.FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    // Time passes without any other change. Lose at most a minute of it.
+    GetWorld()->GetTimerManager().SetTimer(Heartbeat,this,&ThisClass::Schedule,60.f,true);
 }
 
 void UTownOrchardSaveSubsystem::Refuse(const FText& Reason) const
@@ -489,15 +553,27 @@ void UTownOrchardSaveSubsystem::Schedule()
 
 void UTownOrchardSaveSubsystem::Write()
 {
-    if (auto* Data = Capture(Owner.Get()))
-        if (!File.Write(Data))
-            GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
-                NSLOCTEXT("Town","NoSave","가방을 저장하지 못했어요."),TEXT("Full"));
+    auto* Data=Home.Get();
+    if (!Data) Data=Capture(Owner.Get());
+    else if (const auto* Guest=Owner.Get())
+    {
+        Data->Personal=CapturePersonal(*Guest);
+        Data->Version=UTownOrchardSave::CurrentVersion;
+    }
+    else return;
+    if (Data && !File.Write(Data))
+        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
+            NSLOCTEXT("Town","NoSave","가방을 저장하지 못했어요."),TEXT("Full"));
 }
 
 void UTownOrchardSaveSubsystem::OnLeaving(UWorld* World)
 {
     if (World == GetWorld()) Write();
+}
+
+void UTownOrchardSaveSubsystem::OnGone(AActor* Player,EEndPlayReason::Type Reason)
+{
+    if (Player==Owner.Get()) Write();
 }
 
 void UTownOrchardSaveSubsystem::Deinitialize()
@@ -507,6 +583,7 @@ void UTownOrchardSaveSubsystem::Deinitialize()
     GetWorld()->GetTimerManager().ClearTimer(Heartbeat);
     if (Owner.IsValid())
     {
+        Owner->OnEndPlay.RemoveDynamic(this,&ThisClass::OnGone);
         if (auto* Book=Owner->FindComponentByClass<UTownFurnitureBookComponent>()) Book->OnChanged.RemoveAll(this);
         Owner->Inventory->OnChanged.RemoveDynamic(this,&ThisClass::Schedule);
         if (auto* Bond=Owner->FindComponentByClass<UTownFriendshipComponent>()) Bond->OnChanged.RemoveAll(this);

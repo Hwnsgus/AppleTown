@@ -16,6 +16,8 @@ namespace TownTags
 UTownInteractAbility::UTownInteractAbility()
 {
     InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
+    // Guests cannot ask the host for this yet.
+    NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
     ActivationBlockedTags.AddTag(TownTags::Decorating);
 }
 

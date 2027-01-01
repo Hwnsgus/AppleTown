@@ -7,7 +7,7 @@
 #include "Engine/World.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 
-ATownCharacterBase::ATownCharacterBase()
+ATownCharacterBase::ATownCharacterBase(const FObjectInitializer& Initializer) : Super(Initializer)
 {
     PrimaryActorTick.bCanEverTick = true;
     Pose.Create(*this);
@@ -20,6 +20,11 @@ ATownCharacterBase::ATownCharacterBase()
 UAbilitySystemComponent* ATownCharacterBase::GetAbilitySystemComponent() const
 {
     return AbilitySystem;
+}
+
+bool ATownCharacterBase::IsVisitor() const
+{
+    return GetLocalRole()<ROLE_Authority || (IsPlayerControlled() && !IsLocallyControlled());
 }
 
 void ATownCharacterBase::BeginPlay()

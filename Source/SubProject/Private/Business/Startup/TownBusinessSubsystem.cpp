@@ -83,7 +83,7 @@ void UTownBusinessSubsystem::Deinitialize()
 bool UTownBusinessSubsystem::IsAtShop(const ATownCharacterBase* User) const
 {
     const auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    return IsValid(User) && User->IsPlayerControlled() && Rooms->CurrentAddress()==Hall && !Rooms->IsChangingRooms();
+    return IsValid(User) && User->IsPlayerControlled() && !User->IsVisitor() && Rooms->CurrentAddress()==Hall && !Rooms->IsChangingRooms();
 }
 
 bool UTownBusinessSubsystem::IsVisible() const
@@ -126,7 +126,7 @@ ETownBusinessResult UTownBusinessSubsystem::Found(ATownCharacterBase* User,FName
 {
     using E=ETownBusinessResult;
     auto* Business=Part<UTownBusinessComponent>(User);
-    if (!Business || !User->IsPlayerControlled()) return E::NotHere;
+    if (!Business || !User->IsPlayerControlled() || User->IsVisitor()) return E::NotHere;
     if (bOpen) return E::Open;
     if (GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms()) return E::Busy;
     if (!TownTrades::Find(Trade) || UTownBusinessComponent::CleanName(Name).IsEmpty()) return E::BadPlan;

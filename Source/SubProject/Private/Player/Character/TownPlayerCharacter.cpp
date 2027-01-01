@@ -7,20 +7,25 @@
 #include "Business/Employment/TownWorkRecordComponent.h"
 #include "Business/Startup/TownBusinessComponent.h"
 #include "Business/Startup/TownLedgerComponent.h"
+#include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Core/Character/TownWalkComponent.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/GAS/TownRunAbility.h"
 #include "Core/GAS/TownFieldAbility.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Wallet/TownWalletComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Housing/TownLoanComponent.h"
 
-ATownPlayerCharacter::ATownPlayerCharacter()
+ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer)
+    : Super(Initializer.SetDefaultSubobjectClass<UTownWalkComponent>(ACharacter::CharacterMovementComponentName))
 {
+    // A guest gets their abilities from the host. Residents keep theirs there.
+    AbilitySystem->SetIsReplicated(true);
+    AbilitySystem->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
     Look = TSoftObjectPtr<UTownLook>(FSoftObjectPath(TEXT("/Game/SubProject/Player/Character/Pip/DA_Pip.DA_Pip")));
     Friendship = CreateDefaultSubobject<UTownFriendshipComponent>(TEXT("Friendship"));
     Wallet = CreateDefaultSubobject<UTownWalletComponent>(TEXT("Wallet"));
