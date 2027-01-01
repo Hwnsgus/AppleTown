@@ -1,0 +1,47 @@
+{
+  "SM_RhinoBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1052
+  },
+  "SM_StagBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1124
+  },
+  "SM_LonghornBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1676
+  },
+  "SM_JewelBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1192
+  },
+  "SM_FlowerBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 956
+  }
+}

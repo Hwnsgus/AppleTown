@@ -145,7 +145,17 @@ TConstArrayView<FTownItemSpec> TownItems::Catalog()
         {BonesPara, 10, LOCTEXT("BonesPara","파라사우롤로푸스 골격 모형"), LOCTEXT("BonesParaHint","뒤로 뻗은 볏이 멋져요."), TEXT("BonesPara"), {2,1}, 220, false, EGroup::Exhibit},
         {BonesPachy, 10, LOCTEXT("BonesPachy","파키케팔로사우루스 골격 모형"), LOCTEXT("BonesPachyHint","단단한 머리로 힘을 겨뤘대요."), TEXT("BonesPachy"), {2,1}, 220, false, EGroup::Exhibit},
         {BonesPtera, 10, LOCTEXT("BonesPtera","프테라노돈 골격 모형"), LOCTEXT("BonesPteraHint","얇은 뼈로 하늘을 날았어요."), TEXT("BonesPtera"), {2,1}, 220, false, EGroup::Exhibit},
-        {BonesPlesio, 10, LOCTEXT("BonesPlesio","플레시오사우루스 골격 모형"), LOCTEXT("BonesPlesioHint","네 지느러미로 바다를 헤엄쳤어요."), TEXT("BonesPlesio"), {2,1}, 220, false, EGroup::Exhibit}
+        {BonesPlesio, 10, LOCTEXT("BonesPlesio","플레시오사우루스 골격 모형"), LOCTEXT("BonesPlesioHint","네 지느러미로 바다를 헤엄쳤어요."), TEXT("BonesPlesio"), {2,1}, 220, false, EGroup::Exhibit},
+        {Snowflake, 10, LOCTEXT("Snowflake","눈꽃"), LOCTEXT("SnowflakeHint","여섯 갈래 끝에 겨울빛이 맺혔어요."), TEXT("Snowflake"), {0,0}, 0, true},
+        {Petal, 10, LOCTEXT("Petal","벚꽃 꽃잎"), LOCTEXT("PetalHint","바람을 타고 살랑살랑 내려온 봄의 편지예요."), TEXT("Petal"), {0,0}, 0, true},
+        {Ember, 10, LOCTEXT("Ember","불꽃 그을음"), LOCTEXT("EmberHint","여름밤 불꽃놀이 끝에 남은 작은 별이에요."), TEXT("Ember"), {0,0}, 0, true},
+        {MapleLeaf, 10, LOCTEXT("MapleLeaf","단풍잎"), LOCTEXT("MapleLeafHint","손바닥을 닮은 잎이 곱게 물들었어요."), TEXT("MapleLeaf"), {0,0}, 0, true},
+        {GinkgoLeaf, 10, LOCTEXT("GinkgoLeaf","은행잎"), LOCTEXT("GinkgoLeafHint","가을바람을 부르는 노란 부채예요."), TEXT("GinkgoLeaf"), {0,0}, 0, true},
+        {RhinoBeetle, 10, LOCTEXT("RhinoBeetle","장수풍뎅이"), LOCTEXT("RhinoBeetleHint","힘센 뿔로 나뭇가지도 거뜬히 들어 올려요."), TEXT("RhinoBeetle"), {0,0}, 0, true},
+        {StagBeetle, 10, LOCTEXT("StagBeetle","톱사슴벌레"), LOCTEXT("StagBeetleHint","굽은 큰턱에 톱니가 나란히 돋았어요."), TEXT("StagBeetle"), {0,0}, 0, true},
+        {LonghornBeetle, 10, LOCTEXT("LonghornBeetle","하늘소"), LOCTEXT("LonghornBeetleHint","몸보다 긴 더듬이로 주변을 살펴요."), TEXT("LonghornBeetle"), {0,0}, 0, true},
+        {JewelBeetle, 10, LOCTEXT("JewelBeetle","비단벌레"), LOCTEXT("JewelBeetleHint","초록빛 날개에 붉은 줄무늬가 반짝여요."), TEXT("JewelBeetle"), {0,0}, 0, true},
+        {FlowerBeetle, 10, LOCTEXT("FlowerBeetle","풍이"), LOCTEXT("FlowerBeetleHint","달콤한 꽃향기를 따라 날아왔어요."), TEXT("FlowerBeetle"), {0,0}, 0, true}
     };
     return MakeArrayView(Items);
 }

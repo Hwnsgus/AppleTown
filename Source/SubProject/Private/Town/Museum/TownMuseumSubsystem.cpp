@@ -2,6 +2,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Town/Museum/TownExhibit.h"
+#include "Engine/Level.h"
 
 const FName UTownMuseumSubsystem::Hall(TEXT("Museum"));
 
@@ -16,7 +17,7 @@ TArray<FName> UTownMuseumSubsystem::Wanted(FName Section)
 TConstArrayView<FName> UTownMuseumSubsystem::Sections()
 {
     // In the order of the rooms: left, right, back and the hall itself.
-    static const FName All[]={TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material")};
+    static const FName All[]={TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material"),TEXT("Season"),TEXT("Insect")};
     return MakeArrayView(All);
 }
 
@@ -31,6 +32,8 @@ FText UTownMuseumSubsystem::SectionName(FName Section)
     if (Section==TEXT("Fruit")) return NSLOCTEXT("TownMuseum","Fruit","과일");
     if (Section==TEXT("Fish")) return NSLOCTEXT("TownMuseum","Fish","물고기");
     if (Section==TEXT("Fossil")) return NSLOCTEXT("TownMuseum","Fossil","화석");
+    if (Section==TEXT("Season")) return NSLOCTEXT("TownMuseum","Season","계절");
+    if (Section==TEXT("Insect")) return NSLOCTEXT("TownMuseum","Insect","갑충");
     return NSLOCTEXT("TownMuseum","Nature","자연 재료");
 }
 
@@ -58,7 +61,7 @@ ETownDonation UTownMuseumSubsystem::Check(const ATownCharacterBase* User,FName I
     const auto* Spec=TownItems::Find(Item);
     if (!Spec || !Spec->bCollectible) return E::NotCollectible;
     if (Has(Item)) return E::Already;
-    return IsValid(User) && User->Inventory->Count(Item)>0 ? E::Ok : E::Missing;
+    return IsValid(User) && User->IsPlayerControlled() && User->Inventory->Count(Item)>0 ? E::Ok : E::Missing;
 }
 
 ETownDonation UTownMuseumSubsystem::Donate(ATownCharacterBase* User,FName Item)
@@ -75,6 +78,28 @@ ETownDonation UTownMuseumSubsystem::Donate(ATownCharacterBase* User,FName Item)
 
 void UTownMuseumSubsystem::Join(ATownExhibit* Stand)
 {
+    // Assign only vacant plinths in the streamed instance. Never change a hand-edited level.
+    if (Stand->Item.IsNone() && Stand->Section.IsNone() && !Stand->Display)
+    {
+        const auto Room=Stand->GetLevel()->GetOutermost()->GetName();
+        const bool bOrchard=Room.Contains(TEXT("L_MuseumFruit"));
+        if (bOrchard || Room.Contains(TEXT("L_MuseumFossil")))
+        {
+            TArray<ATownExhibit*> Empty;
+            for (AActor* Actor : Stand->GetLevel()->Actors)
+                if (auto* Slot=Cast<ATownExhibit>(Actor); Slot && Slot->Item.IsNone() && Slot->Section.IsNone() && !Slot->Display)
+                    Empty.Add(Slot);
+            Empty.Sort([](const ATownExhibit& A,const ATownExhibit& B)
+            {
+                const auto L=A.GetActorLocation(),R=B.GetActorLocation();
+                return L.X!=R.X ? L.X>R.X : L.Y<R.Y;
+            });
+            auto Items=Wanted(bOrchard ? TEXT("Season") : TEXT("Insect"));
+            if (bOrchard) Items.Add(TownItems::FlowerBeetle);
+            else Items.Remove(TownItems::FlowerBeetle);
+            for (int32 I=0;I<Empty.Num() && I<Items.Num();++I) Empty[I]->Item=Items[I];
+        }
+    }
     Stands.Add(Stand);
     Stand->Show(IsOpen(*Stand));
 }

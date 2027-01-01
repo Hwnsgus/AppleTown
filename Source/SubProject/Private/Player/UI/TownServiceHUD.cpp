@@ -96,11 +96,12 @@ void ATownHUD::DrawService(ATownController* PC,ATownCharacterBase* User)
             const auto* Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>();
             const auto Wanted=UTownMuseumSubsystem::Wanted();
             const auto Sections=UTownMuseumSubsystem::Sections();
+            const float Tab=860.f/Sections.Num();
             for (int32 I=0;I<Sections.Num();++I)
             {
                 const int32 Given=Museum->Count(Sections[I]),All=UTownMuseumSubsystem::Wanted(Sections[I]).Num();
                 UI.Button(FName(TEXT("SvcPart"),I+1),FString::Printf(TEXT("%s   %d / %d"),*UTownMuseumSubsystem::SectionName(Sections[I]).ToString(),Given,All),
-                    L0+34+I*215,Y+78,205,40,Visit->Section()==Sections[I] ? Teal : Given==All ? Honey : Pale);
+                    L0+34+I*Tab,Y+78,Tab-6,40,Visit->Section()==Sections[I] ? Teal : Given==All ? Honey : Pale);
             }
             const auto Shown=UTownMuseumSubsystem::Wanted(Visit->Section());
             // A long section gets small cards with the picture beside the name.

@@ -200,6 +200,17 @@ namespace TownItems
     inline const FName BonesPtera(TEXT("Furniture.BonesPtera"));
     inline const FName BonesPlesio(TEXT("Furniture.BonesPlesio"));
 
+    inline const FName Snowflake(TEXT("Season.Snowflake"));
+    inline const FName Petal(TEXT("Season.Petal"));
+    inline const FName Ember(TEXT("Season.Ember"));
+    inline const FName MapleLeaf(TEXT("Season.MapleLeaf"));
+    inline const FName GinkgoLeaf(TEXT("Season.GinkgoLeaf"));
+    inline const FName RhinoBeetle(TEXT("Insect.RhinoBeetle"));
+    inline const FName StagBeetle(TEXT("Insect.StagBeetle"));
+    inline const FName LonghornBeetle(TEXT("Insect.LonghornBeetle"));
+    inline const FName JewelBeetle(TEXT("Insect.JewelBeetle"));
+    inline const FName FlowerBeetle(TEXT("Insect.FlowerBeetle"));
+
     SUBPROJECT_API TConstArrayView<FTownItemSpec> Catalog();
     SUBPROJECT_API const FTownItemSpec* Find(FName Item);
     // Stable item order for both the catalog and the decorator. Never sort by discovery date.

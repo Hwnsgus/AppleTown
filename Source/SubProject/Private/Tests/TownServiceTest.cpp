@@ -43,7 +43,7 @@ bool FTownServiceRulesTest::RunTest(const FString& Parameters)
         !Loan->Reduce(UTownLoanComponent::Principal+1) && Loan->Reduce(100) && Loan->Owed()==UTownLoanComponent::Principal-100);
     TestTrue(TEXT("Never below zero"),!Loan->Restore(-1) && !Loan->Restore(UTownLoanComponent::Principal+1) && Loan->Restore(0) && !Loan->Reduce(1));
     const auto Wanted=UTownMuseumSubsystem::Wanted();
-    TestTrue(TEXT("Everything found in nature"),Wanted.Num()==46 && Wanted.Contains(TownItems::Shell) && !Wanted.Contains(TownItems::Plank) &&
+    TestTrue(TEXT("Everything found in nature"),Wanted.Num()==56 && Wanted.Contains(TownItems::Shell) && !Wanted.Contains(TownItems::Plank) &&
         !Wanted.Contains(TownItems::Rod) && !Wanted.Contains(TownItems::Chair));
     TestTrue(TEXT("Broken collections refused"),UTownMuseumSubsystem::IsValidSnapshot(Wanted) &&
         !UTownMuseumSubsystem::IsValidSnapshot({TownItems::Apple,TownItems::Apple}) && !UTownMuseumSubsystem::IsValidSnapshot({TownItems::Cloth}));
@@ -241,6 +241,7 @@ bool FTownServiceRoute::Update()
             for (const FName Item : UTownMuseumSubsystem::Wanted())
             {
                 // Fossils, and the fruit and fish that came after the hall was built only stand in the wings.
+                if (UTownMuseumSubsystem::SectionOf(Item)==TEXT("Season") || UTownMuseumSubsystem::SectionOf(Item)==TEXT("Insect")) continue;
                 if (UTownMuseumSubsystem::SectionOf(Item)==TEXT("Fossil") || (TownItems::IsFruit(Item) && Item!=TownItems::Apple) ||
                     (TownItems::Find(Item)->Bites && Item!=TownItems::Minnow && Item!=TownItems::Carp && Item!=TownItems::Koi)) continue;
                 int32 Found=0;

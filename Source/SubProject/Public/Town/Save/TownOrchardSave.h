@@ -14,6 +14,9 @@
 #include "Town/Decoration/TownDecorationTypes.h"
 #include "Town/Housing/TownLoanComponent.h"
 #include "Town/Shop/TownShopSubsystem.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
+#include "Town/Harvest/TownDigSubsystem.h"
+#include "Town/Harvest/TownNetSubsystem.h"
 #include "TownOrchardSave.generated.h"
 
 class ATownCharacterBase;
@@ -39,7 +42,7 @@ class SUBPROJECT_API UTownOrchardSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    static constexpr int32 CurrentVersion=11;
+    static constexpr int32 CurrentVersion=12;
 
     UPROPERTY(SaveGame)
     int32 Version = 1;
@@ -130,6 +133,18 @@ public:
 
     UPROPERTY(SaveGame)
     int32 IslandSeed = 0;
+
+    // Version 12. A local calendar anchor and an independent UTC offline stamp.
+    UPROPERTY(SaveGame)
+    FDateTime FirstDate = UTownClockSubsystem::LegacyDate();
+    UPROPERTY(SaveGame)
+    FDateTime SavedUtc;
+    UPROPERTY(SaveGame)
+    TArray<FTownPlant> Plants;
+    UPROPERTY(SaveGame)
+    FTownDigRecord Buried;
+    UPROPERTY(SaveGame)
+    FTownNetRecord Net;
 };
 
 // A local snapshot for one orchard. The editor and standalone game have separate profiles.

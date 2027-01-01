@@ -48,7 +48,7 @@ void UTownCatalogView::Deinitialize()
 
 TConstArrayView<FName> UTownCatalogView::Chapters()
 {
-    static const FName All[]={TEXT("Furniture"),TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material")};
+    static const FName All[]={TEXT("Furniture"),TEXT("Fruit"),TEXT("Fish"),TEXT("Fossil"),TEXT("Material"),TEXT("Season"),TEXT("Insect")};
     return MakeArrayView(All);
 }
 

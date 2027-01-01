@@ -5,6 +5,8 @@
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownFieldTools.h"
+#include "Core/GAS/TownFieldAbility.h"
+#include "Town/Harvest/TownField.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/World.h"
@@ -91,7 +93,11 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
         }
         bUpgradeGifts=Data->Version<9;
     }
+    else GetWorld()->GetSubsystem<UTownClockSubsystem>()->StartNew();
     Owner = Player;
+    GetWorld()->GetSubsystem<UTownNetSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownDigSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
     Player->Inventory->OnChanged.AddDynamic(this,&ThisClass::Schedule);
     GetWorld()->GetSubsystem<UTownHarvestSubsystem>()->OnWorldItemsChanged.AddUObject(this,&ThisClass::Schedule);
@@ -118,6 +124,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
     FWorldDelegates::OnWorldBeginTearDown.AddUObject(this,&ThisClass::OnLeaving);
     // Old profiles still get their queued upgrades. A new player opens the parcel explicitly.
     if (bUpgradeGifts) OfferFurniture(Player);
+    Write();
 }
 
 int32 UTownOrchardSaveSubsystem::PendingGifts() const
@@ -165,7 +172,13 @@ UTownOrchardSave* UTownOrchardSaveSubsystem::Capture(ATownCharacterBase* Player)
         Data->DiscoveredFinds=Book->FoundSnapshot();
     }
     if (const auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Data->Storage=Storage->Snapshot();
-    Data->Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Elapsed();
+    const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
+    Data->Clock=Clock->Elapsed();
+    Data->FirstDate=Clock->Epoch();
+    Data->SavedUtc=Clock->UtcStamp();
+    Data->Plants=GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Snapshot();
+    Data->Net=GetWorld()->GetSubsystem<UTownNetSubsystem>()->Snapshot();
+    Data->Buried=GetWorld()->GetSubsystem<UTownDigSubsystem>()->Snapshot();
     if (const auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Data->Friends=Bond->Snapshot();
     if (const auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Data->Coins=Wallet->Balance();
     if (const auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Data->Recipes=Book->Snapshot();
@@ -212,7 +225,18 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
         if (!TownItems::IsPickup(Record.Item) || Record.Position.ContainsNaN()) return false;
     for (const auto& Entry : Save->FruitTimers)
         if (!FMath::IsFinite(Entry.Value) || Entry.Value<0.f) return false;
-    if (!UTownFriendshipComponent::IsValidSnapshot(Save->Friends) || !FMath::IsFinite(Save->Clock) || Save->Clock<0.) return false;
+    using Time=UTownClockSubsystem;
+    const bool bField=Save->Version>=12;
+    const auto Epoch=bField ? Save->FirstDate : Time::LegacyDate();
+    if (!UTownFriendshipComponent::IsValidSnapshot(Save->Friends) || !Time::ValidTime(Save->Clock,Epoch)) return false;
+    const int32 SavedDay=TownField::Date(Time::CalendarAt(Save->Clock,Epoch));
+    auto* Garden=GetWorld()->GetSubsystem<UTownGardenSubsystem>();
+    auto* Dig=GetWorld()->GetSubsystem<UTownDigSubsystem>();
+    if (bField && (Save->SavedUtc.GetTicks()<0 || Save->SavedUtc>FDateTime::MaxValue() ||
+        !Garden->Valid(Save->Plants,SavedDay,Save->Layout) || !Dig->Valid(Save->Buried,SavedDay) ||
+        !UTownNetSubsystem::Valid(Save->Net,SavedDay))) return false;
+    const double Resumed=bField ? Time::ResumeAt(Save->Clock,Epoch,Save->SavedUtc,Time::UtcStamp()) : Save->Clock;
+    const double Offline=Resumed-Save->Clock;
     if (!UTownWalletComponent::IsValidBalance(Save->Coins) || !UTownRecipeBookComponent::IsValidSnapshot(Save->Recipes) ||
         !UTownShopSubsystem::IsValidSnapshot(Save->Shop) || !UTownCafeStockComponent::IsValidSnapshot(Save->Cafe) ||
         !UTownWorkRecordComponent::IsValidSnapshot(Save->Work)) return false;
@@ -263,7 +287,9 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     // Settled into the old purse. Nobody is left at a counter from before the load.
     if (auto* Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>()) Shop->Close(Player);
     StarterReceived=Save->StarterReceived;
-    GetWorld()->GetSubsystem<UTownClockSubsystem>()->Restore(Save->Clock);
+    if (auto* Spec=Player->GetAbilitySystemComponent()->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass()))
+        Player->GetAbilitySystemComponent()->CancelAbilityHandle(Spec->Handle);
+    verify(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Restore(Resumed,Epoch));
     if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Save->Friends);
     if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Coins);
     if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Save->Recipes);
@@ -282,6 +308,9 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->Restore(Save->Loan);
     GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(Save->Museum);
     verify(GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Restore(Save->IslandSeed));
+    Garden->Restore(bField ? Save->Plants : TArray<FTownPlant>{});
+    Dig->Restore(bField ? Save->Buried : FTownDigRecord{});
+    GetWorld()->GetSubsystem<UTownNetSubsystem>()->Restore(bField ? Save->Net : FTownNetRecord{});
     verify(GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->Restore(Save->CafeEmployee,Save->CafeTill));
     if (Save->Version<4)
     {
@@ -297,7 +326,7 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     for (TActorIterator<ATownAppleTree> Tree(GetWorld()); Tree; ++Tree)
     {
         const float Left = Save->FruitTimers.FindRef(Tree->TreeId);
-        Tree->SetRemaining(FMath::Min(Left, Tree->RegrowSeconds));
+        Tree->SetRemaining(FMath::Min(Left, Tree->RegrowSeconds)-float(Offline));
     }
     for (const auto& Tool : TownFieldTools::List())
         Player->GetAbilitySystemComponent()->SetLooseGameplayTagCount(Tool.Tag,Tool.Tag==TownTags::Rod && Save->bRodEquipped ? 1 : 0);
@@ -353,6 +382,9 @@ void UTownOrchardSaveSubsystem::Deinitialize()
         Harvest->OnWorldItemsChanged.RemoveAll(this);
     if (auto* Decoration=GetWorld()->GetSubsystem<UTownDecorationSubsystem>())
         Decoration->OnChanged.RemoveAll(this);
+    if (auto* Garden=GetWorld()->GetSubsystem<UTownGardenSubsystem>()) Garden->OnChanged.RemoveAll(this);
+    if (auto* Net=GetWorld()->GetSubsystem<UTownNetSubsystem>()) Net->OnChanged.RemoveAll(this);
+    if (auto* Dig=GetWorld()->GetSubsystem<UTownDigSubsystem>()) Dig->OnChanged.RemoveAll(this);
     Owner.Reset();
     Super::Deinitialize();
 }

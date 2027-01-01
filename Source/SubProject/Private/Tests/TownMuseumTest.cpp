@@ -43,7 +43,8 @@ bool FTownMuseumRulesTest::RunTest(const FString& Parameters)
     }
     TestEqual(TEXT("Each find belongs to one section"),Sum,M::Wanted().Num());
     TestTrue(TEXT("Section sizes"),M::Wanted(TEXT("Fruit")).Num()==6 && M::Wanted(TEXT("Fish")).Num()==20 &&
-        M::Wanted(TEXT("Fossil")).Num()==16 && M::Wanted(TEXT("Material")).Num()==4);
+        M::Wanted(TEXT("Fossil")).Num()==16 && M::Wanted(TEXT("Material")).Num()==4 &&
+        M::Wanted(TEXT("Season")).Num()==5 && M::Wanted(TEXT("Insect")).Num()==5);
     TestTrue(TEXT("Furniture is not a find"),M::SectionOf(TownItems::PlushKoi)==TEXT("Furniture") && !M::Wanted().Contains(TownItems::PlushKoi));
     // Every fish can be caught, each in its own water only.
     TSet<FName> Pond,Sea;
@@ -175,7 +176,16 @@ bool FTownMuseumRoute::Update()
             ++Stands;
             if (!It->Item.IsNone())
             {
-                Test->TestTrue(It->Item.ToString()+TEXT(" hangs in its own room, once"),UTownMuseumSubsystem::SectionOf(It->Item)==Wing.Section && !Shown.Contains(It->Item));
+                const auto Part=UTownMuseumSubsystem::SectionOf(It->Item);
+                const bool bExtra=(Part==TEXT("Season") || It->Item==TownItems::FlowerBeetle) ? Wing.Section==TEXT("Fruit") :
+                    Part==TEXT("Insect") && Wing.Section==TEXT("Fossil");
+                Test->TestTrue(It->Item.ToString()+TEXT(" hangs in its own room, once"),(Part==Wing.Section || bExtra) && !Shown.Contains(It->Item));
+                if (bExtra)
+                {
+                    Bag->TryAdd(It->Item);
+                    Test->TestTrue(TEXT("Net finds use their own model"),Museum->Donate(Player,It->Item)==ETownDonation::Ok &&
+                        It->Model->IsVisible() && It->Model->GetStaticMesh());
+                }
                 Shown.Add(It->Item);
             }
             bool bReach=false;
@@ -187,7 +197,7 @@ bool FTownMuseumRoute::Update()
             Test->TestTrue(It->GetName()+TEXT(" can be looked at"),bReach);
         }
         Test->TestEqual(TEXT("Enough stands"),Stands,Wing.Section==TEXT("Fruit") ? 12 : 20);
-        Test->TestEqual(TEXT("Everything of the section has a place"),Shown.Num(),UTownMuseumSubsystem::Wanted(Wing.Section).Num());
+        Test->TestEqual(TEXT("Everything of the section has a place"),Shown.Num(),Stands);
         Test->TestTrue(TEXT("Room to decorate"),[&]
         {
             int32 Free=0;
@@ -251,7 +261,7 @@ bool FTownMuseumRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==16)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==26)) return true;
         Museum->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Museum->IsComplete(TEXT("Fossil")) && Layout->Snapshot().Rooms.Num()==3);
         // Reuse the verified floor positions with the new placeable models.
