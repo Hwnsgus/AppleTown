@@ -221,7 +221,7 @@ FTownFieldAction UTownNetSubsystem::Begin(ATownCharacterBase* User)
         return {};
     }
     User->Face(Toward);
-    User->Hear(TEXT("Cast"));
+    User->HearDoing(TEXT("Cast"));
     return {.65f,[this,User,Layout,Target,Item,Clock,Day=Record.Date](bool bFinish)
     {
         const auto* Flight=Flights.Find(Target);

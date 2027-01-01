@@ -22,6 +22,13 @@ private:
     UPROPERTY(ReplicatedUsing=OnRep_Shown)
     uint16 Shown = 0;
 
+    // For the guest themselves: the last message from them that Shown takes into account.
+    UPROPERTY(ReplicatedUsing=OnRep_Heard)
+    int32 Heard = 0;
+
+    // What this computer has made of Shown so far.
+    uint16 Applied = 0;
+
     // Somebody seated or indoors is not in the way.
     UPROPERTY(ReplicatedUsing=OnRep_Solid)
     bool bSolid = true;
@@ -31,7 +38,9 @@ private:
     class UAbilitySystemComponent* Abilities() const;
 
     UFUNCTION()
-    void OnRep_Shown(uint16 Before);
+    void OnRep_Shown();
+    UFUNCTION()
+    void OnRep_Heard();
     UFUNCTION()
     void OnRep_Solid();
     void OnHands(FGameplayTag Tag,int32 Count);

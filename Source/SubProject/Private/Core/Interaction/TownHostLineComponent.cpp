@@ -3,6 +3,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 
@@ -112,7 +113,23 @@ void UTownHostLineComponent::ClientHear_Implementation(FName Cue,float Pitch,flo
     if (User()) User()->Hear(Cue,Pitch,Gain);
 }
 
-void UTownHostLineComponent::ClientFace_Implementation(float Yaw)
+void UTownHostLineComponent::ClientFace_Implementation(float Yaw,int32 Heard)
 {
-    GetOwner()->SetActorRotation(FRotator(0,Yaw,0));
+    if (!IsPast(Heard)) GetOwner()->SetActorRotation(FRotator(0,Yaw,0));
+}
+
+void UTownHostLineComponent::ClientTellDoing_Implementation(const FText& Message,FName Cue,FName Item,int32 Heard)
+{
+    if (User() && !IsPast(Heard)) User()->Tell(Message,Cue,Item);
+}
+
+void UTownHostLineComponent::ClientHearDoing_Implementation(FName Cue,int32 Heard)
+{
+    if (User() && !IsPast(Heard)) User()->Hear(Cue);
+}
+
+bool UTownHostLineComponent::IsPast(int32 Heard) const
+{
+    const auto* Actions=UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld());
+    return Actions && Actions->IsPast(Heard);
 }

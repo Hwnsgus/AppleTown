@@ -40,7 +40,7 @@ namespace
 {
 constexpr float Patience=40.f;
 constexpr float Farewell=2.6f;
-const FName Store(TEXT("Store"));
+const FName StoreDesk(TEXT("Store"));
 
 template<typename T>
 T* Part(const ATownCharacterBase* User) { return User ? User->FindComponentByClass<T>() : nullptr; }
@@ -130,7 +130,7 @@ void UTownBusinessSubsystem::OpenDesk(FSubsystemCollectionBase& Collection)
         Guest.Tell(ETownBusinessResult(Result)==ETownBusinessResult::NoStock ? LOCTEXT("SoldOut","준비한 물건이 다 팔렸어요.") :
             LOCTEXT("NotOpen","지금은 장사를 쉬고 있어요."),TEXT("Full"));
     };
-    Collection.InitializeDependency<UTownDealSubsystem>()->Register(Store,MoveTemp(Desk));
+    Collection.InitializeDependency<UTownDealSubsystem>()->Register(StoreDesk,MoveTemp(Desk));
 }
 
 bool UTownBusinessSubsystem::IsBrowsing(ATownCharacterBase* User) const
@@ -150,7 +150,7 @@ ETownBusinessResult UTownBusinessSubsystem::Buy(ATownCharacterBase* User,FName G
     if (Window.Left<=0 || !Window.Menu.Contains(Good)) return E::NoStock;
     if (!Wallet->CanPay(Spec->Price)) return E::Poor;
     FTownDeal Deal;
-    Deal.Desk=Store;
+    Deal.Desk=StoreDesk;
     Deal.Item=Good;
     return GetWorld()->GetSubsystem<UTownDealSubsystem>()->Ask(*User,Deal) ? E::Ok : E::Asked;
 }

@@ -200,7 +200,6 @@ void UTownGuestSubsystem::Return(FGuest& Guest,int32 Index)
 
 FTownActionNote UTownGuestSubsystem::Describe(const UTownHostLineComponent& Line) const
 {
-    const auto Known=Find(Line);
     auto& Guest=*Line.User();
     const auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     FTownActionNote Result;
@@ -208,8 +207,14 @@ FTownActionNote UTownGuestSubsystem::Describe(const UTownHostLineComponent& Line
     Result.At=Note(Actions->ActivePoint(&Guest));
     Result.State=Actions->ActiveState(&Guest);
     Result.bBite=Actions->HasBite(&Guest);
-    Result.Heard=Known ? Known->Heard : 0;
+    Result.Heard=HeardFrom(Guest);
     return Result;
+}
+
+int32 UTownGuestSubsystem::HeardFrom(const ATownCharacterBase& Guest) const
+{
+    const auto Known=Find(&Guest);
+    return Known ? Known->Heard : 0;
 }
 
 void UTownGuestSubsystem::OnHeard(UTownHostLineComponent& Line,int32 Number)

@@ -324,6 +324,7 @@ void UTownRoomSubsystem::SetOut(const FTrip& Trip)
     auto* User = Trip.User.Get();
     Trips.Add(Trip);
     bInTransit = true;
+    OnSetOut.Broadcast();
     User->GetCharacterMovement()->StopMovementImmediately();
     // Held a little longer than the fade, so that nobody sees it close on the visitor.
     auto* Leaf = Trip.Front.IsValid() ? ATownDoorLeaf::Hold(*Trip.Front,DoorSeconds+FadeSeconds+.1f) : nullptr;
@@ -579,6 +580,8 @@ void UTownRoomSubsystem::Sweep()
 
 void UTownRoomSubsystem::FinishFade(bool bSuccess)
 {
+    // A trip can be over before its door has opened. Nothing may darken the screen after that.
+    GetWorld()->GetTimerManager().ClearTimer(Timer);
     if (!bSuccess) GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
         NSLOCTEXT("Town","DoorFailed","지금은 이동할 수 없어요."),TEXT("Full"));
     if (auto* PC=GetWorld()->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
@@ -612,5 +615,6 @@ void UTownRoomSubsystem::Deinitialize()
     OnEmptied.Clear();
     OnVacateRoom.Clear();
     OnEntered.Clear();
+    OnSetOut.Clear();
     Super::Deinitialize();
 }

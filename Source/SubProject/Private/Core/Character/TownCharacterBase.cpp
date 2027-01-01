@@ -6,6 +6,7 @@
 #include "Core/GAS/TownAttributeSet.h"
 #include "Core/Interaction/TownHostLineComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Engine/World.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -47,13 +48,25 @@ void ATownCharacterBase::Hear(FName Cue,float Pitch,float Gain) const
     else if (HostLine && HasAuthority()) HostLine->ClientHear(Cue,Pitch,Gain);
 }
 
+void ATownCharacterBase::TellDoing(const FText& Message,FName Cue,FName Item) const
+{
+    if (HostLine && IsRemoteGuest()) HostLine->ClientTellDoing(Message,Cue,Item,GetWorld()->GetSubsystem<UTownGuestSubsystem>()->HeardFrom(*this));
+    else Tell(Message,Cue,Item);
+}
+
+void ATownCharacterBase::HearDoing(FName Cue) const
+{
+    if (HostLine && IsRemoteGuest()) HostLine->ClientHearDoing(Cue,GetWorld()->GetSubsystem<UTownGuestSubsystem>()->HeardFrom(*this));
+    else Hear(Cue);
+}
+
 void ATownCharacterBase::Face(const FVector& Direction)
 {
     const FVector Flat=Direction.GetSafeNormal2D();
     if (Flat.IsNearlyZero()) return;
     SetActorRotation(Flat.Rotation());
     // Guests turn themselves, so the host has to ask.
-    if (HostLine && IsRemoteGuest()) HostLine->ClientFace(Flat.Rotation().Yaw);
+    if (HostLine && IsRemoteGuest()) HostLine->ClientFace(Flat.Rotation().Yaw,GetWorld()->GetSubsystem<UTownGuestSubsystem>()->HeardFrom(*this));
 }
 
 void ATownCharacterBase::GatherCurrentMovement()

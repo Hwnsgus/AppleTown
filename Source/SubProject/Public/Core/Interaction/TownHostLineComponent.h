@@ -93,14 +93,20 @@ public:
     void ClientTell(const FText& Message,FName Cue,FName Item);
     UFUNCTION(Client,Unreliable)
     void ClientHear(FName Cue,float Pitch,float Gain);
+    // These three belong to what the guest is doing. Heard is the last message the host had read by then.
     UFUNCTION(Client,Reliable)
-    void ClientFace(float Yaw);
+    void ClientFace(float Yaw,int32 Heard);
+    UFUNCTION(Client,Reliable)
+    void ClientTellDoing(const FText& Message,FName Cue,FName Item,int32 Heard);
+    UFUNCTION(Client,Unreliable)
+    void ClientHearDoing(FName Cue,int32 Heard);
 
 private:
     UPROPERTY(ReplicatedUsing=OnRep_Action)
     FTownActionNote Action;
     UFUNCTION()
     void OnRep_Action();
+    bool IsPast(int32 Heard) const;
     class UTownGuestSubsystem* Desk() const;
     UTownDealSubsystem* Deals() const;
 };

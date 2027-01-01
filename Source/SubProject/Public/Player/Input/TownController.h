@@ -39,6 +39,8 @@ public:
     void ClickBag(FName Button);
     // Steps away from the stall, the workbench, the cafe or the shop's papers. Returns false when at none.
     bool LeaveVisit();
+    // Closes whatever covers the screen, for example because a door has opened.
+    void PutAway();
 
 private:
     bool bMovedThisFrame=false;

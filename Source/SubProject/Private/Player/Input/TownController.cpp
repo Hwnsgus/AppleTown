@@ -116,6 +116,18 @@ void ATownController::BeginPlay()
     bShowMouseCursor = true;
     bEnableClickEvents = true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+    GetWorld()->GetSubsystem<UTownRoomSubsystem>()->OnSetOut.AddUObject(this,&ThisClass::PutAway);
+}
+
+void ATownController::PutAway()
+{
+    // Keeps what has been typed so far.
+    if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
+    if (IsReadingCatalog()) CatalogView()->Close();
+    if (IsOnPhone()) Phone()->Close();
+    if (IsDecorating()) Decorator()->Finish();
+    bBagOpen=false;
+    bMovingStack=false;
 }
 
 void ATownController::EndPlay(const EEndPlayReason::Type Reason)

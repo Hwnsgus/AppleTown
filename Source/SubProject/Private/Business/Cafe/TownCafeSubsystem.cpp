@@ -29,7 +29,7 @@ namespace
 {
 // A resident at work leaves these for the player, and is in no hurry to fill the seats.
 constexpr int32 KeptCups=4;
-const FName Counter(TEXT("Cafe"));
+const FName CafeDesk(TEXT("Cafe"));
 
 FName Favourite(ETownPersonality Who)
 {
@@ -83,7 +83,7 @@ void UTownCafeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     {
         if (const FText Words=Reason(ETownCafeResult(Result)); !Words.IsEmpty()) Guest.Tell(Words,TEXT("Full"));
     };
-    Collection.InitializeDependency<UTownDealSubsystem>()->Register(Counter,MoveTemp(Desk));
+    Collection.InitializeDependency<UTownDealSubsystem>()->Register(CafeDesk,MoveTemp(Desk));
 }
 
 FText UTownCafeSubsystem::Reason(ETownCafeResult Result)
@@ -212,7 +212,7 @@ ETownCafeResult UTownCafeSubsystem::Buy(ATownCharacterBase* User,FName Drink)
     if (CupsLeft()<=0) return E::NoStock;
     if (!User->IsVisitor()) return Place(*User,Drink,0);
     FTownDeal Deal;
-    Deal.Desk=Counter;
+    Deal.Desk=CafeDesk;
     Deal.Item=Drink;
     return GetWorld()->GetSubsystem<UTownDealSubsystem>()->Ask(*User,Deal) ? E::Ok : E::Asked;
 }
@@ -592,7 +592,7 @@ ETownCafeResult UTownCafeSubsystem::Sell(const FTownOrder& Order)
         auto* Deals=GetWorld()->GetSubsystem<UTownDealSubsystem>();
         FTownDeal Deal;
         Deal.Number=Order.Deal;
-        Deal.Desk=Counter;
+        Deal.Desk=CafeDesk;
         Deal.Item=Order.Drink;
         Deal.Quantity=1;
         Deal.Price=Drink->Price;

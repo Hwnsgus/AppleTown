@@ -5,6 +5,7 @@
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
 #include "Core/Interaction/TownFieldTools.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Engine/World.h"
@@ -62,6 +63,8 @@ void UTownShownStateComponent::PreReplication(IRepChangedPropertyTracker& Tracke
     for (int32 I=0;I<Tags().Num();++I)
         if (ASC->HasMatchingGameplayTag(Tags()[I])) Now|=1<<I;
     Shown=Now;
+    if (const auto* User=Cast<ATownCharacterBase>(GetOwner()); User && User->IsRemoteGuest())
+        Heard=GetWorld()->GetSubsystem<UTownGuestSubsystem>()->HeardFrom(*User);
     bSolid=GetOwner()->GetActorEnableCollision();
 }
 
@@ -69,24 +72,30 @@ void UTownShownStateComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProper
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(UTownShownStateComponent,Shown);
+    DOREPLIFETIME_CONDITION(UTownShownStateComponent,Heard,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UTownShownStateComponent,bSolid,COND_SkipOwner);
 }
 
-void UTownShownStateComponent::OnRep_Shown(uint16 Before)
+void UTownShownStateComponent::OnRep_Heard() { OnRep_Shown(); }
+
+void UTownShownStateComponent::OnRep_Shown()
 {
     auto* ASC=Abilities();
     if (!ASC) return;
+    const auto* Actions=UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld());
     const int32 Tools=TownFieldTools::List().Num();
     // Our own hands are already right, and what the host says about them is older.
     // What we are in the middle of comes with the answer to our own question. See UTownInteractionSubsystem::Mirror.
     const bool bOwn=GetOwnerRole()==ROLE_AutonomousProxy;
     const FGameplayTag Session[]={TownTags::Talking,TownTags::Preparing,TownTags::Fishing,TownTags::Finished};
+    // A swing we have already given up. The host says so itself once it has heard.
+    const bool bPast=bOwn && Actions && Actions->IsPast(Heard);
+    const uint16 Before=Applied;
+    Applied=bPast ? Shown&~(1<<Tools) : Shown;
     for (int32 I=bOwn ? Tools : 0;I<Tags().Num();++I)
-        if (!bOwn || !MakeArrayView(Session).Contains(Tags()[I])) ASC->SetLooseGameplayTagCount(Tags()[I],Shown>>I&1);
-    const auto Started=Shown&~Before;
-    if (Started>>Tools&1)
-        if (auto* Actions=UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld()))
-            Actions->OnToolSwung.Broadcast(Cast<ATownCharacterBase>(GetOwner()));
+        if (!bOwn || !MakeArrayView(Session).Contains(Tags()[I])) ASC->SetLooseGameplayTagCount(Tags()[I],Applied>>I&1);
+    if (Actions && (Applied&~Before)>>Tools&1)
+        Actions->OnToolSwung.Broadcast(Cast<ATownCharacterBase>(GetOwner()));
 }
 
 void UTownShownStateComponent::OnRep_Solid()

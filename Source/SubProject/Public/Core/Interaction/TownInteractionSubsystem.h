@@ -62,6 +62,8 @@ public:
     FTownTellHost SwungHost;
     void Mirror(ATownCharacterBase* User,FGuid Id,UTownInteractionPoint* Point,FGameplayTag State,bool bBite,int32 HeardSoFar);
     int32 Messages() const { return Sent; }
+    // The host said this before it knew that the guest here had changed their mind.
+    bool IsPast(int32 HeardSoFar) const { return HeardSoFar<Stopped; }
     // Whether a guest has to wait before starting anything new.
     FTownIsHeld IsHeld;
     UTownInteractionPoint* PointAt(ETownAction Action,const FVector& Place) const;

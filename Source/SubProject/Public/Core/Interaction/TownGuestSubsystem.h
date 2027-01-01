@@ -40,6 +40,8 @@ public:
 
     // On the host's computer.
     FTownActionNote Describe(const UTownHostLineComponent& Line) const;
+    // The number of the last message from a guest.
+    int32 HeardFrom(const ATownCharacterBase& Guest) const;
     void OnBag(UTownHostLineComponent& Line,const TArray<FTownStack>& Slots,int32 Received);
     void OnAdvance(UTownHostLineComponent& Line,const FTownPointNote& Point,bool bNamed,int32 Number);
     void OnStop(UTownHostLineComponent& Line,int32 Number);

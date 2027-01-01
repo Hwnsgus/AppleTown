@@ -32,6 +32,9 @@ public:
     // A message, a sound and a turn for the person who plays this character, on whichever computer they sit. Residents need none.
     void Tell(const FText& Message,FName Cue,FName Item=NAME_None) const;
     void Hear(FName Cue,float Pitch=1.f,float Gain=1.f) const;
+    // The same, and turning around, for what this person is doing right now. Dropped if a guest has given it up meanwhile.
+    void TellDoing(const FText& Message,FName Cue,FName Item=NAME_None) const;
+    void HearDoing(FName Cue) const;
     void Face(const FVector& Direction);
 
     // Somebody resting is attached to furniture that guests know only by its tile, so their place is sent instead.

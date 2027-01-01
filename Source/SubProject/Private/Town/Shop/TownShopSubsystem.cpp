@@ -19,7 +19,7 @@
 namespace
 {
 constexpr int32 Lines=8;
-const FName Stall(TEXT("Stall"));
+const FName StallDesk(TEXT("Stall"));
 
 void Shuffle(TArray<FName>& Items,FRandomStream& Random)
 {
@@ -76,7 +76,7 @@ void UTownShopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     {
         if (const FText Words=Reason(ETownTradeResult(Result)); !Words.IsEmpty()) Guest.Tell(Words,TEXT("Full"));
     };
-    Collection.InitializeDependency<UTownDealSubsystem>()->Register(Stall,MoveTemp(Desk));
+    Collection.InitializeDependency<UTownDealSubsystem>()->Register(StallDesk,MoveTemp(Desk));
 }
 
 FText UTownShopSubsystem::Reason(ETownTradeResult Result)
@@ -247,7 +247,7 @@ ETownTradeResult UTownShopSubsystem::Buy(ATownCharacterBase* User,int32 Index,FN
     if (User->IsVisitor())
     {
         FTownDeal Deal;
-        Deal.Desk=Stall;
+        Deal.Desk=StallDesk;
         Deal.Line=Index;
         Deal.Item=Expected;
         GetWorld()->GetSubsystem<UTownDealSubsystem>()->Ask(*User,Deal);

@@ -62,6 +62,8 @@ public:
     // What this computer shows: the player leaves a room, or has come into one.
     FTownVacateRoom OnVacateRoom;
     FTownRoomEntered OnEntered;
+    // The player on this computer is on the way through a door, which a guest hears a little after asking.
+    FTownVacateRoom OnSetOut;
     // Asked before a door opens. Unbound means every door is open.
     FTownAdmitVisitor Admit;
 

@@ -235,7 +235,7 @@ FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)
         return {};
     }
     const auto* Spec=TownItems::Find(Item);
-    User->Tell(FText::FromString(Spec->Name.ToString()+TEXT(" 발견!")),TEXT("Land"),Item);
+    User->TellDoing(FText::FromString(Spec->Name.ToString()+TEXT(" 발견!")),TEXT("Land"),Item);
     const auto Dust=Scatter(Cell);
     User->Face(Dust->Center-User->GetActorLocation());
     return {1.3f,[this,User,World,Layout,Dust,Cell,Item,Day=Record.Date](bool bFinish)

@@ -31,6 +31,8 @@ bool FTownGuestLagTest::RunTest(const FString& Parameters)
         int32 Before=0;
         double Walk=0;
         bool bOpened=false;
+        bool bLate=false;
+        int32 Dust=0;
     };
     const auto Scene=MakeShared<FScene>();
     auto& S=*Scene;
@@ -158,10 +160,20 @@ bool FTownGuestLagTest::RunTest(const FString& Parameters)
                     bThere=User->TeleportTo(FVector(Center.X+70,Center.Y,User->GetActorLocation().Z),FRotator::ZeroRotator,false,false);
             }
             Follow(P,1);
+            S.bLate=false;
+            S.Dust=0;
+            if (bBag) Actions(1)->OnToolSwung.AddLambda([Scene](ATownCharacterBase*){ ++Scene->Dust; });
             return TestTrue(TEXT("A magnifying glass"),bThere && (!bBag || Actions(1)->ToggleTool(User,2)));
         });
         Settle();
-        Step(TEXT("Starts to dig"),[Party,Scene,Actions,&P,&S]{ S.Sent=Actions(1)->Messages(); Tap(P[1],EKeys::E); return true; });
+        Step(TEXT("Starts to dig"),[Party,Scene,Actions,&P,&S]
+        {
+            // Away from the mark. The run before this has turned them towards it.
+            P[1].Player()->SetActorRotation(FRotator::ZeroRotator);
+            S.Sent=Actions(1)->Messages();
+            Tap(P[1],EKeys::E);
+            return true;
+        });
         Step(TEXT("And does something else"),[this,Party,Scene,Actions,Has,bBag,&P,&S]
         {
             if (Actions(1)->Messages()==S.Sent) return false;
@@ -172,8 +184,18 @@ bool FTownGuestLagTest::RunTest(const FString& Parameters)
         });
         Step(TEXT("Nothing is dug"),[this,Party,Scene,Actions,Has,Passed,bBag,&P,&S]
         {
+            // The host had already begun when it heard of the change. None of that may show here.
+            const bool bUsing=Has(1,TownTags::UsingTool),bFound=Said(P[1]).Contains(TEXT("발견"));
+            const double Yaw=P[1].Player()->GetActorRotation().Yaw;
+            if (!S.bLate && (bUsing || bFound || (bBag && FMath::Abs(Yaw)>5.)))
+            {
+                S.bLate=true;
+                AddInfo(FString::Printf(TEXT("After %.2f s: tool %d, find %d, turned to %.0f"),FPlatformTime::Seconds()-P.Since,bUsing,bFound,Yaw));
+            }
             if (Passed(.7)) Press(P[1],bBag ? EKeys::I : EKeys::S,false);
             if (!Passed(2.6)) return false;
+            TestFalse(TEXT("No late digging"),S.bLate);
+            TestEqual(TEXT("No dust"),S.Dust,0);
             TestTrue(TEXT("Still buried"),P[0].Get<UTownDigSubsystem>()->Snapshot().Taken.IsEmpty() && P[1].PC()->bBagOpen==bBag);
             TestTrue(TEXT("Hands free"),!Has(1,TownTags::UsingTool) && !See(P[0],P[1])->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::UsingTool));
             TestEqual(TEXT("Swung once, stopped once"),Actions(1)->Messages()-S.Sent,2);

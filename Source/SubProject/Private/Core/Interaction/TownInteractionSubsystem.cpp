@@ -169,7 +169,7 @@ FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTow
             if (!Sessions.Contains(Id)) return Id;
         }
     }
-    if (State == TownTags::Talking) User->Hear(TEXT("Chat"));
+    if (State == TownTags::Talking) User->HearDoing(TEXT("Chat"));
     Point->OnStarted.Broadcast(User, Point, Id);
     return Id;
 }
@@ -272,7 +272,7 @@ void UTownInteractionSubsystem::Mirror(ATownCharacterBase* User, FGuid Id, UTown
     if (!IsValid(User)) return;
     Heard = FMath::Max(Heard,HeardSoFar);
     // Said before the host knew that we had walked away.
-    if (HeardSoFar < Stopped) return;
+    if (IsPast(HeardSoFar)) return;
     const FGuid Before = ActiveId(User);
     const FGameplayTag Was = ActiveState(User);
     if (Before.IsValid() && Before != Id) Sessions.Remove(Before);
@@ -401,7 +401,7 @@ bool UTownInteractionSubsystem::AdvanceSession(ATownCharacterBase* User)
             {
                 const auto Hook = FTimerDelegate::CreateUObject(this,&UTownInteractionSubsystem::SignalBite,Id);
                 GetWorld()->GetTimerManager().SetTimer(Pair.Value.BiteTimer,Hook,FMath::Max(.1f,Point->BiteDelay),false);
-                User->Hear(TEXT("Cast"));
+                User->HearDoing(TEXT("Cast"));
             }
             const FGameplayTag Next = Old == TownTags::Preparing ? TownTags::Fishing : TownTags::Finished;
             auto* ASC = User->GetAbilitySystemComponent();
@@ -460,7 +460,7 @@ void UTownInteractionSubsystem::SignalBite(FGuid Id)
         return;
     }
     Session->bBite = true;
-    User->Hear(TEXT("Bite"));
+    User->HearDoing(TEXT("Bite"));
     OnFishingStage.Broadcast(Id, User, Session->Point.Get(), TownTags::Fishing);
 }
 
