@@ -59,7 +59,7 @@ struct SUBPROJECT_API FTownIslandLayout
 
 enum class ETownEditResult : uint8
 {
-    Ok, Outside, Terrain, Reserved, Occupied, Character, Pickup, Missing, NoSpace, Empty, Unavailable
+    Ok, Outside, Terrain, Reserved, Occupied, Character, Pickup, Missing, NoSpace, Empty, Unavailable, Planted
 };
 
 namespace TownDecoration

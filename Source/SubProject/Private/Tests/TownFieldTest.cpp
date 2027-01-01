@@ -23,6 +23,9 @@
 #include "Town/Save/TownOrchardSave.h"
 #include "Kismet/GameplayStatics.h"
 #include "Object/Collectible/TownAppleTree.h"
+#include "Object/Building/TownDoor.h"
+#include "Town/Housing/TownRoomSubsystem.h"
+#include "Town/Housing/TownStorageSubsystem.h"
 #include "Town/Museum/TownMuseumSubsystem.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/Catalog/TownCatalogView.h"
@@ -288,6 +291,8 @@ bool FTownGrowingTest::RunTest(const FString& Parameters)
 struct FTownFieldRun
 {
     int32 Step=0;
+    FString Prompt;
+    double Ready=0.;
     double Deadline=FPlatformTime::Seconds()+60.;
     FIntPoint Cell;
     FName Item;
@@ -300,7 +305,7 @@ bool FTownToolRoute::Update()
 {
     if (FPlatformTime::Seconds()>Run->Deadline) { Test->AddError(TEXT("Field timeout")); return true; }
     UWorld* World=GEditor->PlayWorld;
-    if (!World || !World->HasBegunPlay() || World->GetTimeSeconds()<.5f) return false;
+    if (!World || !World->HasBegunPlay() || World->GetTimeSeconds()<FMath::Max(.5,Run->Ready)) return false;
     auto* PC=TownFieldTest::Local(World);
     auto* Player=PC ? PC->GetPawn<ATownPlayerCharacter>() : nullptr;
     if (!Test->TestNotNull(TEXT("Player"),Player)) return true;
@@ -314,6 +319,17 @@ bool FTownToolRoute::Update()
     auto* ASC=Player->GetAbilitySystemComponent();
     auto Busy=[&]{ return ASC->HasMatchingGameplayTag(TownTags::UsingTool); };
     auto Use=[&]{ return ASC->TryActivateAbilityByClass(UTownFieldAbility::StaticClass()); };
+    auto RotateKey=[&](EInputEvent Event)
+    {
+        PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),EKeys::R,Event,FPlatformTime::Cycles64()));
+    };
+    auto PressR=[&]
+    {
+        Run->Prompt=Garden->Prompt();
+        RotateKey(IE_Pressed);
+        // Enhanced Input dispatches the binding on the following frame.
+        Run->Ready=World->GetTimeSeconds()+.12;
+    };
     auto& Cell=Run->Cell;
     if (Busy()) return false;
     switch (Run->Step++)
@@ -349,19 +365,36 @@ bool FTownToolRoute::Update()
     case 1:
         Test->TestTrue(TEXT("Movement aborts"),Garden->Snapshot().IsEmpty());
         TownFieldTest::Stand(Player,Cell);
+        {
+            const auto* Grid=Layout->IslandGrid();
+            const auto Next=Cell+FIntPoint(1,0);
+            auto* Other=World->SpawnActor<ACharacter>(Grid->CellCenter(Next)+FVector(0,0,100),FRotator::ZeroRotator);
+            if (!Test->TestNotNull(TEXT("Other character"),Other)) return true;
+            Test->TestFalse(TEXT("Other pawn still blocks planting"),Layout->FreeSoil(Next,false,Player));
+            Other->Destroy();
+            Player->AddActorWorldOffset(Player->GetActorForwardVector()*(Grid->TileCm*.5-3));
+            Test->TestTrue(TEXT("Own capsule overlaps next cell"),!Layout->FreeSoil(Next) && Layout->FreeSoil(Next,false,Player));
+        }
         Test->TestTrue(TEXT("Only one action"),Use() && Busy() && !Use());
         return false;
     case 2:
         Test->TestTrue(TEXT("One tree"),Garden->Snapshot().Num()==1 && Garden->Contains(Cell+FIntPoint(1,0)));
-        Test->TestTrue(TEXT("No paving"),Layout->CanPaint(Cell+FIntPoint(1,0),ETownPath::Earth)==ETownEditResult::Reserved);
+        Test->TestTrue(TEXT("No paving"),Layout->CanPaint(Cell+FIntPoint(1,0),ETownPath::Earth)==ETownEditResult::Planted);
+        Test->TestTrue(TEXT("Plant blocks chair"),Layout->CanPlace({TownItems::Chair,Cell+FIntPoint(1,0),0})==ETownEditResult::Planted);
         Use();
         Test->TestFalse(TEXT("Occupied"),Busy());
-        Garden->Cycle();
-        TownFieldTest::Stand(Player,Cell,-90);
-        Use();
+        PressR();
         return false;
     case 3:
-        Test->TestTrue(TEXT("Rose"),Garden->Contains(Cell-FIntPoint(1,0)));
+        RotateKey(IE_Released);
+        Test->TestTrue(TEXT("Outdoor R"),Garden->Prompt()!=Run->Prompt);
+        TownFieldTest::Stand(Player,Cell,-45);
+        Player->AddActorWorldOffset(-Player->GetActorForwardVector()*(Layout->IslandGrid()->TileCm*.55));
+        Use();
+        return false;
+    case 4:
+        Test->TestTrue(TEXT("Diagonal rose"),Garden->Contains(Cell-FIntPoint(1,1)) && !Garden->Contains(Cell) &&
+            Garden->Snapshot().ContainsByPredicate([](const FTownPlant& Plant){ return Plant.Kind==TEXT("Rose"); }));
         {
             auto Saved=Garden->Snapshot();
             const int32 Now=TownField::Today(World);
@@ -375,8 +408,8 @@ bool FTownToolRoute::Update()
         Garden->Cycle();
         Use();
         return false;
-    case 4:
-        Test->TestTrue(TEXT("Lift"),Garden->Snapshot().Num()==1 && Layout->FreeSoil(Cell-FIntPoint(1,0)));
+    case 5:
+        Test->TestTrue(TEXT("Lift"),Garden->Snapshot().Num()==1 && Layout->FreeSoil(Cell-FIntPoint(1,1)));
         Dig->Restore({});
         if (!Test->TestTrue(TEXT("Daily site"),TownFieldTest::FindSite(World,Player,Cell))) return true;
         Run->Item=Dig->Sites().FindRef(Cell);
@@ -389,14 +422,14 @@ bool FTownToolRoute::Update()
         Test->TestTrue(TEXT("Resume"),Use() && Busy());
         while (Bag->TryAdd(TownItems::Apple,10)) {}
         return false;
-    case 5:
+    case 6:
         Test->TestTrue(TEXT("Full at finish"),Dig->Snapshot().Taken.IsEmpty() && Bag->Count(Run->Item)==0);
         Use();
         Test->TestFalse(TEXT("Full at start"),Busy());
         Bag->Restore(Run->Before);
         Use();
         return false;
-    case 6:
+    case 7:
     {
         const auto Saved=Dig->Snapshot();
         Test->TestTrue(TEXT("Claim once"),Bag->Count(Run->Item)==1 && Saved.Taken.Contains(Cell));
@@ -423,7 +456,7 @@ bool FTownToolRoute::Update()
         Use();
         return false;
     }
-    case 7:
+    case 8:
     {
         const auto Record=Net->Snapshot();
         const auto Bug=TownItems::RhinoBeetle;
@@ -434,13 +467,13 @@ bool FTownToolRoute::Update()
         if (!Test->TestTrue(TEXT("Snow"),TownFieldTest::NearFlight(World,Player,TownItems::Snowflake))) return true;
         return false;
     }
-    case 8:
+    case 9:
     {
         Use();
         if (!Busy()) --Run->Step;
         return false;
     }
-    case 9:
+    case 10:
         Test->TestTrue(TEXT("Snowflake in book and museum"),Player->FurnitureBook->Knows(TownItems::Snowflake) &&
             Museum->Donate(Player,TownItems::Snowflake)==ETownDonation::Ok && Museum->Has(TownItems::Snowflake));
         {
@@ -500,8 +533,26 @@ bool FTownToolRoute::Update()
             PC->UnPossess();
             Test->TestTrue(TEXT("Possession lost"),!Busy() && Garden->Snapshot().IsEmpty());
             PC->Possess(Player);
+            for (TActorIterator<ATownDoor> It(World);It;++It)
+                if (It->Address==UTownStorageSubsystem::Home && !It->bExit)
+                    Player->SetActorLocation(It->Landing(),false,nullptr,ETeleportType::TeleportPhysics);
+            if (!Test->TestTrue(TEXT("Enter home"),ASC->TryActivateAbilityByClass(UTownInteractAbility::StaticClass()))) return true;
         }
+        return false;
+    case 11:
+    {
+        if (!Layout->IsAvailable() || !Layout->IsIndoors()) { --Run->Step; return false; }
+        if (TownFieldTools::Equipped(*ASC)!=1) Actions->ToggleTool(Player,1);
+        PressR();
+        return false;
+    }
+    case 12:
+    {
+        RotateKey(IE_Released);
+        Use();
+        Test->TestTrue(TEXT("No indoor use or rotation"),!Busy() && Garden->Prompt()==Run->Prompt);
         return true;
+    }
     }
     return true;
 }

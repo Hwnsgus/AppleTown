@@ -42,6 +42,7 @@ FText TownDecoration::Explain(ETownEditResult Result)
     case E::Outside: return LOCTEXT("Outside","모든 칸이 꾸미기 영역 안에 들어와야 해요.");
     case E::Terrain: return LOCTEXT("Terrain","다른 물체나 지형이 있는 칸이에요.");
     case E::Reserved: return LOCTEXT("Reserved","출입구와 시작 지점은 비워 주세요.");
+    case E::Planted: return LOCTEXT("Planted","심어 둔 식물이 있어요. 삽으로 먼저 뽑아 주세요.");
     case E::Occupied: return LOCTEXT("Occupied","다른 가구와 겹쳐요.");
     case E::Character: return LOCTEXT("Character","누군가 서 있는 자리예요.");
     case E::Pickup: return LOCTEXT("Pickup","바닥의 물건을 먼저 주워 주세요.");

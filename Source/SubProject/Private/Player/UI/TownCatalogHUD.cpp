@@ -291,7 +291,9 @@ void ATownHUD::DrawFinds(ATownController* PC,ATownCharacterBase* User,float X,fl
         Parcel(UI,CX,Y+257);
         UI.Text(TEXT("아직 만나지 못했어요"),CX,Y+356,25,Ink,246);
         UI.Text(Chapter==TEXT("Fruit") ? TEXT("섬의 과일나무를 흔들어 보세요.") : Chapter==TEXT("Fish") ? (TownItems::Find(Item)->bSea ? TEXT("해변에서 바다로 낚싯대를 던져 보세요.") : TEXT("연못가에서 낚싯대를 던져 보세요.")) :
-            Chapter==TEXT("Fossil") ? TEXT("섬 풀밭을 잘 살펴보세요.") : TEXT("섬에서 줍거나 가판대에서 구해요."),CX,Y+420,19,Fern,250);
+            Chapter==TEXT("Season") ? TEXT("계절마다 잠자리채로 잡아 보세요.") :
+            Chapter==TEXT("Insect") ? TEXT("잠자리채로 갑충을 잡아 보세요.") :
+            Chapter==TEXT("Fossil") ? TEXT("풀밭의 별자국을 돋보기로 살펴보세요.") : TEXT("섬에서 줍거나 가판대에서 구해요."),CX,Y+420,19,Fern,250);
         return;
     }
     UI.Icon(Icons.FindRef(Item),CX,Y+246,174);

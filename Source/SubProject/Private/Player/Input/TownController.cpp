@@ -304,7 +304,9 @@ void ATownController::DecorationKey(FKey Key)
     {
         if (Key==EKeys::Escape || Key==EKeys::B) StopTool(GetPawn());
         auto* User=Cast<ATownCharacterBase>(GetPawn());
-        if (Key==EKeys::R && User && !bBagOpen && !GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User) &&
+        if (Key==EKeys::R && User && !bBagOpen &&
+            GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone() &&
+            !GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User) &&
             TownFieldTools::Equipped(*User->GetAbilitySystemComponent())==1 &&
             !User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::UsingTool))
             GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Cycle();

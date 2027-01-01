@@ -1,13 +1,13 @@
 # 사과마을 협업 안내
 
-2027-01-01 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **10**
+2027-01-01 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **12**
 
 새 작업을 시작할 때 [AGENTS.md](AGENTS.md)의 컴포넌트와 GAS 규칙, [전체 인수인계](Docs/Handover.md)의 설계 결정, 수정할 경로의 하위 지침을 먼저 읽는다. 이 파일과 프로젝트 안의 문서로 Claude Code와 Codex가 작업 상태를 공유한다.
 
 ## 최신 작업
 
 - [SUBPJ 공동 작업표](Docs/SubPJ.md)에 Claude 프로젝트 5개 스레드의 결론, 적용된 작업과 미구현 요구를 구분했다. Claude는 주민의 실내 생활과 대화 합류, 새 섬·초기 직원, 문과 전시관을 맡는다. 공용 파일은 수정 직전에 다시 읽는다.
-- Codex 쪽은 [Pip의 관절과 달리기](Docs/OrchardArt.md#플레이어-관절과-손도구), [야외 우클릭 드래그](Docs/Interaction.md), [폰과 손도구](Docs/Phone.md), [게임 달력](Docs/Residents.md)을 적용했다. 새 도구는 장착 시험 단계다. 로컬 원본은 ArtSource/PipRig.blend와 FieldTools.blend다. 저장 필드 변경은 없다.
+- Codex 쪽은 [Pip의 관절과 달리기](Docs/OrchardArt.md#플레이어-관절과-손도구), [야외 우클릭 드래그](Docs/Interaction.md), [폰과 손도구](Docs/Phone.md), [게임 달력](Docs/Residents.md)을 적용했다. [삽·돋보기·잠자리채](Docs/FieldTools.md)는 야외에서 E로 쓴다. R로 심을 식물과 뽑기를 바꾼다. v12에서 기준일, 마지막 저장 UTC, 식물과 당일 발굴·채집 기록을 더했다. 새 섬은 윈도우 날짜와 시각으로 시작하고, 종료 중에는 실제 하루가 게임 하루다.
 
 - 기존 주민 9명은 블렌더와 언리얼에 [SD 얼굴](Docs/OrchardArt.md#주민-얼굴)을 반영했다. [곤충 주민 40명](ArtSource/InsectResidents.blend)은 블렌더와 [외형 도감](Docs/InsectResidents.html)에서 확인한다. 눈은 깜빡임용 `Eyes` 부품을 유지한다. 기본 외형에서 모자와 목도리만 뺐다.
 - `Docs/`와 `Tools/`는 현재 Git에서 제외된다. 다른 PC에서 모델을 다시 생성하려면 로컬 `Tools/Art/`도 필요하다.
@@ -24,6 +24,6 @@
 ## 이어서 작업할 때
 
 1. 이 프로젝트의 파일을 여러 편집기가 같이 쓸 수 있다. 저장, 아이템, 입력, HUD, 테스트, 임포트 스크립트는 수정 직전에 최신 내용을 다시 읽고 변경한 부분만 합친다. 같은 타깃의 빌드와 패키징을 겹쳐 실행하지 않는다.
-2. `TownOrchardSave`의 v8 대출·박물관과 v9 도감·당일 진열, v10 창고·수집품 기록을 모두 보존한다. 필드를 바꾸면 이전 버전 처리도 확인한다. 도감 발견 기록을 현재 보유 수량만으로 다시 만들면 판매한 물건의 기록을 잃는다.
+2. `TownOrchardSave`의 v8 대출·박물관과 v9 도감·당일 진열, v10 창고·수집품 기록, v11 카페 직원·금고·섬 시드와 v12 시계·식물·당일 기록을 모두 보존한다. 필드를 바꾸면 이전 버전 처리도 확인한다. 도감 발견 기록을 현재 보유 수량만으로 다시 만들면 판매한 물건의 기록을 잃는다.
 3. 사용자 원본 `Saved/SaveGames`를 테스트에 직접 사용하지 않는다. [검증 스크립트](Tools/Dev/check_catalog.ps1)는 `Saved/DecorQA` 아래에 새 시험 폴더를 만들고 이전 저장은 복사해서 연다. 주민 모델과 수동으로 수정한 맵은 보존한다.
 4. 마무리할 때 해당 기능 문서와 [전체 인수인계](Docs/Handover.md)에 변경 파일, 저장 버전, 실제 검증 결과, 확인하지 못한 항목을 기록한다. 다른 작업자의 미완료 사항은 남겨 둔다.

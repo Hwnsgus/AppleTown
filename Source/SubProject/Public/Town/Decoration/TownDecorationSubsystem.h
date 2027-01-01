@@ -28,7 +28,7 @@ public:
     bool IsIndoors() const { return !Room.Address.IsNone(); }
     UMaterialInterface* FurnitureFinish() const;
     bool IsAvailable() const;
-    bool FreeSoil(FIntPoint Cell,bool bRestore=false) const;
+    bool FreeSoil(FIntPoint Cell,bool bRestore=false,const APawn* Planter=nullptr) const;
     FTownFurnishing At(FIntPoint Cell) const;
     FTownFurnishing FromActor(const AActor* Actor) const;
     // Island queries keep working while the player is inside a house.
@@ -112,7 +112,7 @@ private:
     // Stages a saved room, moving pieces that a later fixture now covers.
     bool Settle(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
     void Clear(FFloor& Floor,bool bDestroy=true);
-    ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore) const;
+    ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore,const APawn* Planter=nullptr) const;
     ETownEditResult CheckPiece(const FFloor& Floor,const FTownFurnishing& Piece,bool bRotate,bool bRestore) const;
     bool ValidUser(const ATownCharacterBase* User) const;
     void Record(FFloor& Floor,const FTownFurnishing& Piece,ATownFurniture* Visual);

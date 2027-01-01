@@ -100,17 +100,19 @@ FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     auto* Grid=Layout->IslandGrid();
     if (!Grid || !Layout->IsAvailable() || Layout->IsIndoors()) return {};
-    FIntPoint Cell;
-    if (!Grid->WorldToCell(User->GetActorLocation()+User->GetActorForwardVector()*Grid->TileCm,Cell)) return {};
+    // Project from the current cell center so a diagonal step always leaves that cell.
+    FIntPoint Feet,Cell;
+    if (!Grid->WorldToCell(User->GetActorLocation(),Feet) ||
+        !Grid->WorldToCell(Grid->CellCenter(Feet)+User->GetActorForwardVector()*Grid->TileCm,Cell) || Cell==Feet) return {};
     const bool bRemove=Choice==2;
     auto* Feedback=GetWorld()->GetSubsystem<UTownFeedback>();
-    if (bRemove ? !Contains(Cell) : !Layout->FreeSoil(Cell))
+    if (bRemove ? !Contains(Cell) : !Layout->FreeSoil(Cell,false,User))
     {
         Feedback->Notify(FText::FromString(bRemove ? TEXT("앞에 직접 심은 식물이 없어요") : TEXT("한 칸 앞에 빈 풀밭이 필요해요")),TEXT("Full"));
         return {};
     }
     const FName Kind=Choice==0 ? TEXT("Linden") : TEXT("Rose");
-    return {.65f,[this,Layout,Feedback,Cell,Kind,bRemove](bool bFinish)
+    return {.65f,[this,Layout,Feedback,Cell,Kind,bRemove,User](bool bFinish)
     {
         if (!bFinish || !Layout->IsAvailable() || Layout->IsIndoors()) return false;
         if (bRemove)
@@ -121,7 +123,7 @@ FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
         }
         else
         {
-            if (!Layout->FreeSoil(Cell)) return false;
+            if (!Layout->FreeSoil(Cell,false,User)) return false;
             Plants.Add(Cell,FTownPlant{Cell,Kind,TownField::Today(GetWorld())});
             Refresh(0,ETownPhase::Any);
         }

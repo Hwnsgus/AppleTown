@@ -254,13 +254,13 @@ FTransform UTownDecorationSubsystem::Pose(const FTownFurnishing& Piece) const
     return ActiveGrid() ? TownLayout::Pose(*ActiveGrid(),Piece) : FTransform::Identity;
 }
 
-bool UTownDecorationSubsystem::FreeSoil(FIntPoint Cell,bool bRestore) const
+bool UTownDecorationSubsystem::FreeSoil(FIntPoint Cell,bool bRestore,const APawn* Planter) const
 {
     return (bRestore || (!Island.Occupants.Contains(Cell) && !Paths.Contains(Cell))) &&
-        CheckSpace(Island,Cell,{1,1},true,bRestore)==ETownEditResult::Ok;
+        CheckSpace(Island,Cell,{1,1},true,bRestore,Planter)==ETownEditResult::Ok;
 }
 
-ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore) const
+ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore,const APawn* Planter) const
 {
     using E=ETownEditResult;
     const auto* Grid=Floor.Grid.Get();
@@ -277,7 +277,7 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
                     (!bRestore && (Floor.Doorways.Contains(Tile) || (Fixture && Fixture->Contains(Tile))))) return E::Reserved;
                 continue;
             }
-            if (!bRestore && GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Contains(Tile)) return E::Reserved;
+            if (!bRestore && GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Contains(Tile)) return E::Planted;
             if (Water.Contains(Tile)) return E::Terrain;
             if (bFurniture && Entrances.Contains(Tile)) return E::Reserved;
         }
@@ -296,7 +296,7 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
         if (!IsValid(Actor) || Actor->IsA<ATownFurniture>()) continue;
         if (Actor->IsA<APawn>())
         {
-            if (bFurniture && !bRestore) return E::Character;
+            if (bFurniture && !bRestore && Actor!=Planter) return E::Character;
             continue;
         }
         if (Actor->IsA<ATownPickup>())
