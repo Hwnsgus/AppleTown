@@ -1,5 +1,4 @@
 #include "Town/Harvest/TownGardenSubsystem.h"
-#include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
@@ -103,6 +102,11 @@ void UTownGardenSubsystem::Refresh(int32 Day,ETownPhase Phase)
 
 FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
 {
+    if (User->IsVisitor())
+    {
+        User->Tell(FText::FromString(TEXT("친구 섬의 땅에는 심거나 뽑을 수 없어요")),TEXT("Full"));
+        return {};
+    }
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     auto* Grid=Layout->IslandGrid();
     if (!Grid || !Layout->IsAvailable() || Layout->IsIndoors()) return {};
@@ -111,14 +115,13 @@ FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
     if (!Grid->WorldToCell(User->GetActorLocation(),Feet) ||
         !Grid->WorldToCell(Grid->CellCenter(Feet)+User->GetActorForwardVector()*Grid->TileCm,Cell) || Cell==Feet) return {};
     const bool bRemove=Choice==2;
-    auto* Feedback=GetWorld()->GetSubsystem<UTownFeedback>();
     if (bRemove ? !Contains(Cell) : !Layout->FreeSoil(Cell,false,User))
     {
-        Feedback->Notify(FText::FromString(bRemove ? TEXT("앞에 직접 심은 식물이 없어요") : TEXT("한 칸 앞에 빈 풀밭이 필요해요")),TEXT("Full"));
+        User->Tell(FText::FromString(bRemove ? TEXT("앞에 직접 심은 식물이 없어요") : TEXT("한 칸 앞에 빈 풀밭이 필요해요")),TEXT("Full"));
         return {};
     }
     const FName Kind=Choice==0 ? TEXT("Linden") : TEXT("Rose");
-    return {.65f,[this,Layout,Feedback,Cell,Kind,bRemove,User](bool bFinish)
+    return {.65f,[this,Layout,Cell,Kind,bRemove,User](bool bFinish)
     {
         if (!bFinish || !Layout->IsAvailable() || Layout->IsIndoors()) return false;
         if (bRemove)
@@ -133,7 +136,7 @@ FTownFieldAction UTownGardenSubsystem::Begin(ATownCharacterBase* User)
             Plants.Add(Cell,FTownPlant{Cell,Kind,TownField::Today(GetWorld())});
             Refresh(0,ETownPhase::Any);
         }
-        Feedback->Notify(FText::FromString(bRemove ? TEXT("식물을 뽑았어요") :
+        User->Tell(FText::FromString(bRemove ? TEXT("식물을 뽑았어요") :
             Kind==TEXT("Rose") ? TEXT("장미를 심었어요") : TEXT("묘목을 심었어요")),TEXT("Leaves"));
         OnChanged.Broadcast();
         return true;

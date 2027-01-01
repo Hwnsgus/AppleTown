@@ -48,6 +48,16 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
     FGameplayTagContainer BlockedUserTags;
 
+    // For the people who live here, not for guests from another island.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
+    bool bHostOnly = false;
+
+    // What guests may use. Shops, doors, beds and workplaces still belong to the host alone.
+    bool IsShared() const
+    {
+        return !bHostOnly && (Action==ETownAction::Talk || Action==ETownAction::Tree || Action==ETownAction::Fish || Action==ETownAction::Pickup);
+    }
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
     bool bEnabled = true;
 

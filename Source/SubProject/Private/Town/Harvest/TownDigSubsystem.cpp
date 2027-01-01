@@ -1,6 +1,5 @@
 #include "Town/Harvest/TownDigSubsystem.h"
 #include "AbilitySystemComponent.h"
-#include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -208,45 +207,42 @@ FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)
     auto* World=GetWorld();
     auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
     auto* Grid=Layout->IslandGrid();
-    if (!Grid || !Layout->IsAvailable() || Layout->IsIndoors()) return {};
-    auto* Feedback=World->GetSubsystem<UTownFeedback>();
+    if (!Grid || !TownField::IsOutside(*User)) return {};
     FIntPoint Cell=FIntPoint::ZeroValue;
     FName Item;
     if (Target(*User,Cell)) Item=Buried.FindChecked(Cell);
     else
     {
-        Feedback->Notify(FText::FromString(TEXT("별 모양 흙자국에 더 가까이 가 보세요")),TEXT("Full"));
+        User->Tell(FText::FromString(TEXT("별 모양 흙자국에 더 가까이 가 보세요")),TEXT("Full"));
         return {};
     }
     if (!User->Inventory->CanAdd(Item))
     {
-        Feedback->Notify(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
+        User->Tell(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
         return {};
     }
     const auto* Spec=TownItems::Find(Item);
-    Feedback->Notify(FText::FromString(Spec->Name.ToString()+TEXT(" 발견!")),TEXT("Land"),Item);
+    User->Tell(FText::FromString(Spec->Name.ToString()+TEXT(" 발견!")),TEXT("Land"),Item);
     const auto Dust=Scatter(Cell);
-    const FVector Direction=(Dust->Center-User->GetActorLocation()).GetSafeNormal2D();
-    if (!Direction.IsNearlyZero()) User->SetActorRotation(Direction.Rotation());
+    User->Face(Dust->Center-User->GetActorLocation());
     return {1.3f,[this,User,World,Layout,Dust,Cell,Item,Day=Record.Date](bool bFinish)
     {
         Dust->Clear(World);
         if (!bFinish || Day!=TownField::Today(World) || Day!=Record.Date || Buried.FindRef(Cell)!=Item ||
-            !Layout->IsAvailable() || Layout->IsIndoors() || Record.Taken.Contains(Cell) || !TownDig::Exposed(*Layout,Cell))
+            !TownField::IsOutside(*User) || Record.Taken.Contains(Cell) || !TownDig::Exposed(*Layout,Cell))
         {
             Draw();
             return false;
         }
         Record.Taken.Add(Cell);
-        auto* FeedbackNow=World->GetSubsystem<UTownFeedback>();
         if (!User->Inventory->TryAdd(Item))
         {
             Record.Taken.Remove(Cell);
             Draw();
-            FeedbackNow->Notify(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
+            User->Tell(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
             return false;
         }
-        FeedbackNow->Notify(FText::FromString(TownItems::Find(Item)->Name.ToString()+TEXT(" 발굴 완료")),TEXT("Pickup"),Item);
+        User->Tell(FText::FromString(TownItems::Find(Item)->Name.ToString()+TEXT(" 발굴 완료")),TEXT("Pickup"),Item);
         OnChanged.Broadcast();
         return true;
     }};

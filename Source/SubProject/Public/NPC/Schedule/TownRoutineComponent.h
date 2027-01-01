@@ -30,6 +30,9 @@ public:
     void Reroute(TArray<FVector> Route);
     void Arrive(ETownStance Next,double Until,FName About);
     void Say(const FText& Words,double Until);
+    // The current line of a chat with another resident. Empty when they are not in one.
+    void Chat(const FText& Words) { Exchange=Words; }
+    const FText& Overheard() const { return Exchange; }
     void SetGuest(bool bPresent) { bGuest=bPresent; }
     // Forget the piece in use, for example after the player picked it up.
     void Release();
@@ -66,6 +69,8 @@ private:
     // What guests can see and hear. Everything else stays with the host.
     UPROPERTY(Replicated)
     FName Subject;
+    UPROPERTY(Replicated)
+    FText Exchange;
     UPROPERTY(Replicated)
     FText Speech;
     // In the host's world time.

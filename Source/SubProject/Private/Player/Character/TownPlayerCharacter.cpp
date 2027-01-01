@@ -14,6 +14,7 @@
 #include "Core/GAS/TownRunAbility.h"
 #include "Core/GAS/TownFieldAbility.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Interaction/TownHostLineComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -38,6 +39,7 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     Shelf = CreateDefaultSubobject<UTownCafeStockComponent>(TEXT("Shelf"));
     Loan = CreateDefaultSubobject<UTownLoanComponent>(TEXT("Loan"));
     Storage = CreateDefaultSubobject<UTownStorageComponent>(TEXT("Storage"));
+    HostLine = CreateDefaultSubobject<UTownHostLineComponent>(TEXT("HostLine"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);

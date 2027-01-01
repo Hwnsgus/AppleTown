@@ -1,4 +1,5 @@
 #include "Town/Session/TownSessionSubsystem.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -43,7 +44,11 @@ bool UTownSessionSubsystem::Open(int32 Number)
 
 void UTownSessionSubsystem::Close()
 {
-    if (IsOpen()) GEngine->ShutdownWorldNetDriver(GetWorld());
+    if (!IsOpen()) return;
+    auto* Guests=GetWorld()->GetSubsystem<UTownGuestSubsystem>();
+    Guests->SetClosing(true);
+    GEngine->ShutdownWorldNetDriver(GetWorld());
+    Guests->SetClosing(false);
 }
 
 bool UTownSessionSubsystem::IsOpen() const

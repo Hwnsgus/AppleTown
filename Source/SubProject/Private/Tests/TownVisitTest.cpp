@@ -133,15 +133,18 @@ bool FTownGuestTest::RunTest(const FString& Parameters)
             // Close to everything on the island, one thing after another.
             int32 Usable=0;
             for (TObjectIterator<UTownInteractionPoint> It;It;++It)
-                if (It->GetWorld()==In.World()) Usable+=In.Get<UTownInteractionSubsystem>()->CheckInteraction(Who,*It)==ETownInteractionResult::Available ||
+                if (It->GetWorld()==In.World() && !It->IsShared()) Usable+=In.Get<UTownInteractionSubsystem>()->CheckInteraction(Who,*It)==ETownInteractionResult::Available ||
                     In.Get<UTownInteractionSubsystem>()->StartInteraction(Who,*It).IsValid();
             return Usable;
         };
         TestTrue(TEXT("A visitor on both sides"),User->IsVisitor() && See(P[0],P[1])->IsVisitor() && !P[0].Player()->IsVisitor());
+        const float Reach=User->InteractionRange;
         User->InteractionRange=See(P[0],P[1])->InteractionRange=100000;
         TestEqual(TEXT("Nothing to use here"),Stand(Guest,User),0);
         TestEqual(TEXT("Nothing to use on the host"),Stand(P[0],See(P[0],P[1])),0);
-        TestTrue(TEXT("No prompt"),Actions->GetPrompt(User).IsEmpty() && !Actions->FindNearest(User));
+        const auto* Nearest=Actions->FindNearest(User);
+        TestTrue(TEXT("Offered only what is shared"),!Nearest || Nearest->IsShared());
+        User->InteractionRange=See(P[0],P[1])->InteractionRange=Reach;
         TestFalse(TEXT("Cannot drop"),Guest.Get<UTownHarvestSubsystem>()->PutDown(User,User->Inventory->FindSlot(TownItems::Apple)));
         TestTrue(TEXT("Cannot order"),Guest.Get<UTownShopSubsystem>()->Order(User,TownItems::Chair)==ETownTradeResult::Closed);
         TestTrue(TEXT("Cannot donate"),Guest.Get<UTownMuseumSubsystem>()->Donate(User,TownItems::Apple)!=ETownDonation::Ok);

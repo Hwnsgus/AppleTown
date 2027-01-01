@@ -43,12 +43,12 @@ bool IsArriving(const ATownController& PC)
         PC.GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving();
 }
 
-// Nothing is shared with a visited island yet. Say so instead of ignoring the key.
+// Guests leave nothing behind on a friend's island. Say so instead of ignoring the key.
 bool IsSightseeing(const ATownCharacterBase& User)
 {
     if (!User.IsVisitor()) return false;
     User.GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
-        NSLOCTEXT("TownVisit","LookOnly","친구 섬에서는 아직 구경만 할 수 있어요."),TEXT("Full"));
+        NSLOCTEXT("TownVisit","KeepIt","친구 섬에는 아직 물건을 내려놓을 수 없어요."),TEXT("Full"));
     return true;
 }
 
@@ -64,12 +64,7 @@ bool CanPanOutside(const ATownController& PC)
 void StopTool(APawn* Pawn)
 {
     if (auto* User=Cast<ATownCharacterBase>(Pawn))
-    {
-        auto* ASC=User->GetAbilitySystemComponent();
-        if (ASC->HasMatchingGameplayTag(TownTags::UsingTool))
-            if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass()))
-                ASC->CancelAbilityHandle(Spec->Handle);
-    }
+        if (auto* Actions=UWorld::GetSubsystem<UTownInteractionSubsystem>(User->GetWorld())) Actions->StopTool(User);
 }
 
 void SetRunning(APawn* Pawn, bool bRun)
@@ -360,7 +355,7 @@ void ATownController::UseTool()
     auto* User=Cast<ATownCharacterBase>(GetPawn());
     if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) ||
         GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->IsOpen() ||
-        !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone() || IsSightseeing(*User)) return;
+        !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone()) return;
     User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownFieldAbility::StaticClass());
 }
 
@@ -368,7 +363,7 @@ void ATownController::Interact()
 {
     SetRunning(GetPawn(),false);
     auto* User = Cast<ATownCharacterBase>(GetPawn());
-    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this) || IsSightseeing(*User)) return;
+    if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this)) return;
     if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;
     if (auto* Shift=GetLocalPlayer()->GetSubsystem<UTownCafeShift>(); Shift->IsOpen()) Shift->Primary();
     else User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());

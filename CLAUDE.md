@@ -6,7 +6,7 @@
 
 ## 최신 작업
 
-- [멀티플레이](Docs/Multiplayer.md) 1단계와 2단계를 마쳤다. 저장 파일 하나에 섬 기록(`Island`)과 개인 기록(`Personal`)이 따로 있다. 방장의 섬에 4명까지 들어와 이동과 시각을 함께 본다. 접속은 `Town/Session/TownSessionSubsystem`에서만 다룬다. 손님이 쓰는 기능을 새로 만들 때 방장과 나누기 전에는 `ATownCharacterBase::IsVisitor()`로 막는다.
+- [멀티플레이](Docs/Multiplayer.md) 1~3단계를 마쳤다. 저장 파일 하나에 섬 기록(`Island`)과 개인 기록(`Personal`)이 따로 있다. 방장의 섬에 4명까지 들어와 같은 마을을 보고, 손님도 줍고 잡고 낚시하고 대화한다. 접속은 `Town/Session/TownSessionSubsystem`에서만 다룬다. 손님에게 F 대상을 열 때는 `UTownInteractionPoint::IsShared`에 더하고, 나누기 전에는 `ATownCharacterBase::IsVisitor()`로 막는다. 한 사람에게 보일 글과 소리는 `User->Tell`, `Hear`로 보낸다.
 - 주민 한 명이 12~24시에 [몽글 카페](Docs/Cafe.md)에서 일하고, 집에 깨어 있는 주민은 [초대 없이 만난다](Docs/Residents.md). 마을 공통의 무작위는 `UTownIslandSubsystem::Stream(목적, 날짜)`로 뽑는다.
 - 새 섬은 [시드마다 강, 집, 시설의 자리가 다르다](Docs/Island.md#시드로-만드는-새-섬). 시드가 0인 기존 저장은 레벨 배치 그대로 연다. 배치 규칙을 바꾸면 이미 만든 섬이 움직이므로 `SubProject.Island.Plan`의 고정값을 고치지 않는다. 좌표를 고정해 쓰는 시험은 `-IslandSeed=0`으로 연다.
 - [현관문](Docs/Island.md#출입과-실내)은 드나드는 동안 `ATownDoorLeaf`가 대신 선다. 건물 모델을 고치면 `build_doors.py`도 다시 돌린다. [전시관](Docs/MuseumModels.md#방-구성)의 높은 벽과 시점은 `UTownGallerySubsystem`이 입장할 때 덧씌운다. 손님이 있는 집의 주민은 [집 안을 돌아다닌다](Docs/Residents.md).

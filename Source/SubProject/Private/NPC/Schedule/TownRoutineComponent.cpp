@@ -12,6 +12,7 @@ void UTownRoutineComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(UTownRoutineComponent,Subject);
+    DOREPLIFETIME(UTownRoutineComponent,Exchange);
     DOREPLIFETIME(UTownRoutineComponent,Speech);
     DOREPLIFETIME(UTownRoutineComponent,SpeechUntil);
 }

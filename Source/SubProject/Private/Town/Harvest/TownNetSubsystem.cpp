@@ -1,5 +1,4 @@
 #include "Town/Harvest/TownNetSubsystem.h"
-#include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -184,8 +183,7 @@ FTownFieldAction UTownNetSubsystem::Begin(ATownCharacterBase* User)
 {
     auto* World=GetWorld();
     auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
-    if (Layout->IsIndoors() || !Layout->IsAvailable()) return {};
-    auto* Feedback=World->GetSubsystem<UTownFeedback>();
+    if (!TownField::IsOutside(*User)) return {};
     const auto* Clock=World->GetSubsystem<UTownClockSubsystem>();
     const double Seconds=Clock->Elapsed();
     int32 Target=INDEX_NONE;
@@ -203,22 +201,22 @@ FTownFieldAction UTownNetSubsystem::Begin(ATownCharacterBase* User)
     }
     if (Target==INDEX_NONE)
     {
-        Feedback->Notify(FText::FromString(TEXT("갑충이나 떠다니는 물건에 가까이 가 보세요")),TEXT("Full"));
+        User->Tell(FText::FromString(TEXT("갑충이나 떠다니는 물건에 가까이 가 보세요")),TEXT("Full"));
         return {};
     }
     const auto Item=Flights.FindChecked(Target).Item;
     if (!User->Inventory->CanAdd(Item))
     {
-        Feedback->Notify(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
+        User->Tell(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
         return {};
     }
-    if (!Toward.GetSafeNormal2D().IsNearlyZero()) User->SetActorRotation(Toward.GetSafeNormal2D().Rotation());
-    Feedback->Play(TEXT("Cast"));
-    return {.65f,[this,User,Layout,Feedback,Target,Item,Clock,Day=Record.Date](bool bFinish)
+    User->Face(Toward);
+    User->Hear(TEXT("Cast"));
+    return {.65f,[this,User,Layout,Target,Item,Clock,Day=Record.Date](bool bFinish)
     {
         const auto* Flight=Flights.Find(Target);
         if (!bFinish || !Flight || Flight->Item!=Item || Record.Date!=Day || TownField::Date(Clock->Calendar())!=Day ||
-            !Layout->IsAvailable() || Layout->IsIndoors() || !Layout->IslandPiece(Flight->Cell).Item.IsNone() ||
+            !TownField::IsOutside(*User) || !Layout->IslandPiece(Flight->Cell).Item.IsNone() ||
             (Target>=TownNet::Beetles && !Season(Clock->Calendar()).Contains(Item)) ||
             FVector::Dist2D(User->GetActorLocation(),TownNet::Position(*Flight,Target,Clock->Elapsed()))>TownNet::Reach+18) return false;
         FFlight Taken;
@@ -228,11 +226,11 @@ FTownFieldAction UTownNetSubsystem::Begin(ATownCharacterBase* User)
         {
             Record.Caught.Remove(Target);
             Flights.Add(Target,Taken);
-            Feedback->Notify(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
+            User->Tell(FText::FromString(TEXT("가방에 빈칸이 필요해요")),TEXT("Full"));
             return false;
         }
         TownField::Hide(Taken.Model);
-        Feedback->Notify(FText::FromString(TownItems::Find(Item)->Name.ToString()+TEXT(" 채집 성공!")),TEXT("Catch"),Item);
+        User->Tell(FText::FromString(TownItems::Find(Item)->Name.ToString()+TEXT(" 채집 성공!")),TEXT("Catch"),Item);
         OnChanged.Broadcast();
         return true;
     }};

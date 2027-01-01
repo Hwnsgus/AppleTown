@@ -1,0 +1,85 @@
+#include "Core/Interaction/TownHostLineComponent.h"
+#include "Core/Audio/TownFeedback.h"
+#include "Core/Character/TownCharacterBase.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
+#include "Core/Interaction/TownInteractionPoint.h"
+#include "Engine/World.h"
+#include "Net/UnrealNetwork.h"
+
+UTownHostLineComponent::UTownHostLineComponent()
+{
+    PrimaryComponentTick.bCanEverTick=false;
+    SetIsReplicatedByDefault(true);
+}
+
+ATownCharacterBase* UTownHostLineComponent::User() const { return Cast<ATownCharacterBase>(GetOwner()); }
+UTownGuestSubsystem* UTownHostLineComponent::Desk() const { return UWorld::GetSubsystem<UTownGuestSubsystem>(GetWorld()); }
+
+void UTownHostLineComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    if (auto* Guests=Desk()) Guests->Join(*this);
+}
+
+void UTownHostLineComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (auto* Guests=Desk()) Guests->Leave(*this,Reason);
+    Super::EndPlay(Reason);
+}
+
+void UTownHostLineComponent::PreReplication(IRepChangedPropertyTracker& Tracker)
+{
+    Super::PreReplication(Tracker);
+    if (const auto* Guests=Desk(); Guests && User() && User()->IsRemoteGuest()) Action=Guests->Describe(*User());
+}
+
+void UTownHostLineComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(UTownHostLineComponent,Action,COND_OwnerOnly);
+}
+
+void UTownHostLineComponent::OnRep_Action()
+{
+    if (auto* Guests=Desk(); Guests && User()) Guests->OnAction(*User(),Action);
+}
+
+void UTownHostLineComponent::ServerShowBag_Implementation(const TArray<FTownStack>& Slots,int32 Received)
+{
+    if (auto* Guests=Desk()) Guests->OnBag(*this,Slots,Received);
+}
+
+void UTownHostLineComponent::ServerAdvance_Implementation(FTownPointNote Point,bool bNamed)
+{
+    if (auto* Guests=Desk(); Guests && User()) Guests->OnAdvance(*User(),Point,bNamed);
+}
+
+void UTownHostLineComponent::ServerStop_Implementation()
+{
+    if (auto* Guests=Desk(); Guests && User()) Guests->OnStop(*User());
+}
+
+void UTownHostLineComponent::ServerRefuse_Implementation(int32 Number)
+{
+    if (auto* Guests=Desk()) Guests->OnRefused(*this,Number);
+}
+
+void UTownHostLineComponent::ClientReceive_Implementation(int32 Number,FName Item,int32 Quantity)
+{
+    if (auto* Guests=Desk()) Guests->OnDelivery(*this,Number,Item,Quantity);
+}
+
+void UTownHostLineComponent::ClientTell_Implementation(const FText& Message,FName Cue,FName Item)
+{
+    if (User()) User()->Tell(Message,Cue,Item);
+}
+
+void UTownHostLineComponent::ClientHear_Implementation(FName Cue,float Pitch,float Gain)
+{
+    if (User()) User()->Hear(Cue,Pitch,Gain);
+}
+
+void UTownHostLineComponent::ClientFace_Implementation(float Yaw)
+{
+    GetOwner()->SetActorRotation(FRotator(0,Yaw,0));
+}

@@ -108,6 +108,33 @@ inline int32 People(const FWindow& Window)
     for (TActorIterator<ATownPlayerCharacter> It(Window.World());It;++It) ++Count;
     return Count;
 }
+
+template<typename T> T* Named(const FWindow& In,const FString& Name)
+{
+    for (TActorIterator<T> It(In.World());It;++It) if (It->GetName()==Name) return *It;
+    return nullptr;
+}
+
+// Puts somebody where they can use one thing of this kind. People with different sides do not stand in each other's way.
+inline UTownInteractionPoint* StandAt(const FWindow& In,ATownCharacterBase& User,ETownAction Action,TFunctionRef<bool(const AActor&)> Suits,int32 Side=0)
+{
+    auto* Actions=In.Get<UTownInteractionSubsystem>();
+    const double Height=User.GetActorLocation().Z;
+    for (TObjectIterator<UTownInteractionPoint> It;It;++It)
+    {
+        if (It->GetWorld()!=In.World() || It->Action!=Action || !It->GetOwner() || !Suits(*It->GetOwner())) continue;
+        for (int32 Turn=0;Turn<16;++Turn)
+        {
+            FVector Place=It->GetComponentLocation()+FRotator(0,(Turn+Side*5)*22.5,0).Vector()*(It->Radius+105.);
+            Place.Z=Height;
+            if (!User.TeleportTo(Place,FRotator::ZeroRotator,false,false)) continue;
+            FHitResult Floor;
+            if (In.World()->LineTraceSingleByChannel(Floor,Place,Place-FVector(0,0,130),ECC_Visibility) &&
+                Actions->CheckInteraction(&User,*It)==ETownInteractionResult::Available && Actions->FindNearest(&User)==*It) return *It;
+        }
+    }
+    return nullptr;
+}
 }
 
 // Repeats a step until it is done. Anything slower than the limit is a failure with that name.

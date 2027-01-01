@@ -11,6 +11,7 @@
 #include "Object/Collectible/TownPickup.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
+#include "Town/Environment/TownIslandSubsystem.h"
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Town/Museum/TownMuseumSubsystem.h"
 
@@ -30,7 +31,6 @@ void UTownForageSubsystem::Start()
     const auto* Grid=Layout->IslandGrid();
     if (bRunning || !Grid) return;
     bRunning=true;
-    Random.GenerateNewSeed();
     Map.Build(*GetWorld(),*Grid,*Layout);
     Trees.Reset();
     for (TActorIterator<ATownAppleTree> It(GetWorld());It;++It) Trees.Add(Map.CellAt(It->GetActorLocation()));
@@ -99,6 +99,7 @@ void UTownForageSubsystem::Fill()
     auto* Grid=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid();
     if (!bRunning || !Map.IsReady() || !Grid) return;
     Filled=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Quarter();
+    Random=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Stream(TEXT("Forage"),Filled);
     TMap<FName,int32> Lying;
     TArray<FVector> Taken;
     for (TActorIterator<ATownPickup> It(GetWorld());It;++It)
@@ -113,7 +114,8 @@ void UTownForageSubsystem::Fill()
         Taken.Append(It->StaffLane());
         for (int32 I=0;I<ATownCafe::Seats;++I) Taken.Add(It->CustomerSpot(I));
     }
-    if (const auto* PC=GetWorld()->GetFirstPlayerController(); PC && PC->GetPawn()) Taken.Add(PC->GetPawn()->GetActorLocation());
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if (const auto* PC=It->Get(); PC && PC->GetPawn()) Taken.Add(PC->GetPawn()->GetActorLocation());
     auto* Harvest=GetWorld()->GetSubsystem<UTownHarvestSubsystem>();
     const auto Lay=[&](FName Item)
     {

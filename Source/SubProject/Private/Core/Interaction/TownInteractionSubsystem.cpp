@@ -60,7 +60,7 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
     {
         return E::Invalid;
     }
-    if (!Point->bEnabled || User->IsVisitor()) return E::Disabled;
+    if (!Point->bEnabled || (User->IsVisitor() && !Point->IsShared())) return E::Disabled;
     if (Point->Action == ETownAction::Door && (!User->IsPlayerControlled() || !UseDoor.IsBound()))
         return E::Disabled;
     const float Reach = Point->ReachLimit>0 ? FMath::Min(User->InteractionRange,Point->ReachLimit) : User->InteractionRange;
@@ -76,8 +76,14 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
     Query.AddIgnoredActor(Point->GetOwner());
     // A bench must not hide the resident sitting on it.
     if (const auto* Seat=Point->GetOwner()->GetAttachParentActor()) Query.AddIgnoredActor(Seat);
-    if (GetWorld()->LineTraceTestByChannel(User->GetActorLocation(), Point->ClosestPoint(User->GetActorLocation()),
-        ECC_Visibility, Query)) return E::Obstructed;
+    FHitResult Hit;
+    if (GetWorld()->LineTraceSingleByChannel(Hit, User->GetActorLocation(), Point->ClosestPoint(User->GetActorLocation()),
+        ECC_Visibility, Query))
+    {
+        // A guest's computer does not know which seat it is. The host looks again.
+        const auto* Sitter=User->GetLocalRole()<ROLE_Authority ? Cast<ATownCharacterBase>(Point->GetOwner()) : nullptr;
+        if (!Sitter || !IsResting(Sitter) || FVector::Dist2D(Hit.ImpactPoint,Point->GetComponentLocation())>110.) return E::Obstructed;
+    }
     if (Point->Action == ETownAction::Fish && (!User->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod) ||
         User->Inventory->Count(TownItems::Rod) == 0)) return E::NeedsRod;
     return E::Available;
@@ -125,7 +131,8 @@ UTownInteractionPoint* UTownInteractionSubsystem::FindNearest(ATownCharacterBase
 
 FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTownInteractionPoint* Point)
 {
-    if (CheckInteraction(User, Point) != ETownInteractionResult::Available) return {};
+    // Guests ask. See Advance.
+    if (!IsValid(User) || User->GetLocalRole()<ROLE_Authority || CheckInteraction(User, Point) != ETownInteractionResult::Available) return {};
     const FGuid Id = FGuid::NewGuid();
     FGameplayTag State;
     if (Point->Action == ETownAction::Talk) State = TownTags::Talking;
@@ -137,8 +144,7 @@ FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTow
     if (State == TownTags::Preparing || State == TownTags::Talking || Point->Action == ETownAction::Tree ||
         Point->Action == ETownAction::Shop || Point->Action == ETownAction::Craft || Point->Action == ETownAction::Look)
     {
-        const FVector Direction=(Point->GetComponentLocation()-User->GetActorLocation()).GetSafeNormal2D();
-        if (!Direction.IsNearlyZero()) User->SetActorRotation(Direction.Rotation());
+        User->Face(Point->GetComponentLocation()-User->GetActorLocation());
     }
     if (State.IsValid()) User->GetAbilitySystemComponent()->AddLooseGameplayTag(State);
     if (!Sessions.Contains(Id)) return Id;
@@ -156,8 +162,7 @@ FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTow
             if (!Sessions.Contains(Id)) return Id;
         }
     }
-    if (User->IsPlayerControlled() && State == TownTags::Talking)
-        GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Chat"));
+    if (State == TownTags::Talking) User->Hear(TEXT("Chat"));
     Point->OnStarted.Broadcast(User, Point, Id);
     return Id;
 }
@@ -203,11 +208,15 @@ bool UTownInteractionSubsystem::EndSession(FGuid Id, bool bComplete)
 
 bool UTownInteractionSubsystem::CompleteInteraction(FGuid InteractionId)
 {
+    const auto* Session = Sessions.Find(InteractionId);
+    if (const auto* User = Session ? Session->User.Get() : nullptr; User && User->GetLocalRole()<ROLE_Authority) return false;
     return EndSession(InteractionId, true);
 }
 
 bool UTownInteractionSubsystem::CancelInteraction(FGuid InteractionId)
 {
+    const auto* Session = Sessions.Find(InteractionId);
+    if (auto* User = Session ? Session->User.Get() : nullptr; User && User->GetLocalRole()<ROLE_Authority) return CancelFor(User);
     return EndSession(InteractionId, false);
 }
 
@@ -229,58 +238,98 @@ bool UTownInteractionSubsystem::CancelFor(ATownCharacterBase* User)
 {
     if (!User) return false;
     for (const auto& Pair : Sessions)
-        if (Pair.Value.User == User || Pair.Value.Listener == User) return CancelInteraction(Pair.Key);
+    {
+        if (Pair.Value.User != User && Pair.Value.Listener != User) continue;
+        if (User->GetLocalRole()<ROLE_Authority)
+        {
+            // Gone here at once. Until the host has heard, its news about this one is out of date.
+            Dropped = Pair.Key;
+            Sessions.Remove(Dropped);
+            StopHost.ExecuteIfBound(User);
+            return true;
+        }
+        return CancelInteraction(Pair.Key);
+    }
     return false;
+}
+
+void UTownInteractionSubsystem::Mirror(ATownCharacterBase* User, FGuid Id, UTownInteractionPoint* Point, FGameplayTag State, bool bBite)
+{
+    const FGuid Before = ActiveId(User);
+    if (Before.IsValid() && Before != Id) Sessions.Remove(Before);
+    if (!Id.IsValid() || Id == Dropped || !IsValid(User) || !IsValid(Point)) return;
+    FSession& Session = Sessions.FindOrAdd(Id);
+    Session.User = User;
+    Session.Point = Point;
+    Session.State = State;
+    Session.bBite = bBite;
+    if (Before != Id) Point->OnStarted.Broadcast(User, Point, Id);
+}
+
+UTownInteractionPoint* UTownInteractionSubsystem::WaterAt(const FVector& Place) const
+{
+    for (const auto& Weak : Points)
+        if (auto* Point = Weak.Get(); Point && Point->Action == ETownAction::Fish && Point->GetComponentLocation().Equals(Place,20.)) return Point;
+    return nullptr;
+}
+
+FGameplayTag UTownInteractionSubsystem::ActiveState(ATownCharacterBase* User) const
+{
+    for (const auto& Pair : Sessions)
+        if (Pair.Value.User == User) return Pair.Value.State;
+    return {};
+}
+
+bool UTownInteractionSubsystem::TellBusy(ATownCharacterBase* User, const UTownInteractionPoint* Only) const
+{
+    for (const auto& Pair : Sessions)
+    {
+        const auto* Other = Pair.Value.User.Get();
+        auto* Point = Pair.Value.Point.Get();
+        if (!Other || Other == User || !Other->IsPlayerControlled() || !Point || Point->Action != ETownAction::Talk ||
+            (Only && Only != Point) || Validate(User,Point) != ETownInteractionResult::Available) continue;
+        User->Tell(FText::Format(NSLOCTEXT("Town","InTalk","{0}|hpp(은,는) 지금 다른 사람과 대화 중이에요."),Point->DisplayName),TEXT("Full"));
+        return true;
+    }
+    return false;
+}
+
+void UTownInteractionSubsystem::AdvanceTo(ATownCharacterBase* User, UTownInteractionPoint* Point)
+{
+    if (!IsValid(User) || AdvanceSession(User)) return;
+    const auto Result = CheckInteraction(User,Point);
+    if (Result == ETownInteractionResult::Available)
+    {
+        const FGuid Id = StartInteraction(User,Point);
+        if (Id.IsValid() && (Point->Action == ETownAction::Tree || Point->Action == ETownAction::Pickup)) CompleteInteraction(Id);
+    }
+    else if (Result == ETownInteractionResult::Invalid || (Result == ETownInteractionResult::Disabled && Point->Action == ETownAction::Pickup))
+        User->Tell(NSLOCTEXT("Town","TooLate","조금 늦었어요. 다른 사람이 먼저 가져갔어요."),TEXT("Full"));
+    else if (Result == ETownInteractionResult::Busy && !TellBusy(User,Point))
+        User->Tell(NSLOCTEXT("Town","Occupied","지금은 바빠 보여요."),TEXT("Full"));
 }
 
 void UTownInteractionSubsystem::Advance(ATownCharacterBase* User)
 {
     if (!IsValid(User)) return;
-    for (auto& Pair : Sessions)
+    if (User->GetLocalRole()<ROLE_Authority)
     {
-        if (Pair.Value.User != User) continue;
-        const FGuid Id = Pair.Key;
-        if (Validate(User, Pair.Value.Point.Get()) != ETownInteractionResult::Available)
+        auto* Point = ActivePoint(User) ? nullptr : FindNearest(User);
+        if (Point || ActivePoint(User))
         {
-            CancelInteraction(Id);
+            AskHost.ExecuteIfBound(User,Point);
             return;
         }
-        const FGameplayTag Old = Pair.Value.State;
-        if (Old == TownTags::Preparing || Old == TownTags::Fishing)
-        {
-            auto* Point = Pair.Value.Point.Get();
-            if (Pair.Value.bResolving) return;
-            if (Old == TownTags::Fishing)
+        for (const auto& Weak : Points)
+            if (const auto* Closed = Weak.Get(); Closed && Closed->bEnabled && !Closed->IsShared() &&
+                Closed->DistanceSquared(User->GetActorLocation()) < FMath::Square(User->InteractionRange))
             {
-                if (!Pair.Value.bBite) return;
-                Pair.Value.bResolving = true;
-                const bool bCaught = ResolveItem.IsBound() && ResolveItem.Execute(User, Point, Id);
-                FSession* Live = Sessions.Find(Id);
-                if (!Live) return;
-                Live->bResolving = false;
-                if (!bCaught || !IsValid(User) || !IsValid(Point))
-                {
-                    CancelInteraction(Id);
-                    return;
-                }
+                User->Tell(NSLOCTEXT("Town","NotForGuests","친구 섬에서는 아직 쓸 수 없어요."),TEXT("Full"));
+                return;
             }
-            else
-            {
-                const auto Hook = FTimerDelegate::CreateUObject(this,&UTownInteractionSubsystem::SignalBite,Id);
-                GetWorld()->GetTimerManager().SetTimer(Pair.Value.BiteTimer,Hook,FMath::Max(.1f,Point->BiteDelay),false);
-                if (User->IsPlayerControlled()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Cast"));
-            }
-            const FGameplayTag Next = Old == TownTags::Preparing ? TownTags::Fishing : TownTags::Finished;
-            auto* ASC = User->GetAbilitySystemComponent();
-            Sessions.FindChecked(Id).State = Next;
-            ASC->AddLooseGameplayTag(Next);
-            ASC->RemoveLooseGameplayTag(Old);
-            if (Sessions.Contains(Id)) OnFishingStage.Broadcast(Id, User, Point, Next);
-            return;
-        }
-        CompleteInteraction(Id);
         return;
     }
+    if (AdvanceSession(User)) return;
     if (auto* Point = FindNearest(User))
     {
         const bool bInstant = Point->Action == ETownAction::Tree || Point->Action == ETownAction::Pickup ||
@@ -288,6 +337,58 @@ void UTownInteractionSubsystem::Advance(ATownCharacterBase* User)
         const FGuid Id = StartInteraction(User, Point);
         if (bInstant && Id.IsValid()) CompleteInteraction(Id);
     }
+    else TellBusy(User,nullptr);
+}
+
+bool UTownInteractionSubsystem::AdvanceSession(ATownCharacterBase* User)
+{
+    if (!IsValid(User)) return false;
+    for (auto& Pair : Sessions)
+    {
+        if (Pair.Value.User != User) continue;
+        const FGuid Id = Pair.Key;
+        if (Validate(User, Pair.Value.Point.Get()) != ETownInteractionResult::Available)
+        {
+            CancelInteraction(Id);
+            return true;
+        }
+        const FGameplayTag Old = Pair.Value.State;
+        if (Old == TownTags::Preparing || Old == TownTags::Fishing)
+        {
+            auto* Point = Pair.Value.Point.Get();
+            if (Pair.Value.bResolving) return true;
+            if (Old == TownTags::Fishing)
+            {
+                if (!Pair.Value.bBite) return true;
+                Pair.Value.bResolving = true;
+                const bool bCaught = ResolveItem.IsBound() && ResolveItem.Execute(User, Point, Id);
+                FSession* Live = Sessions.Find(Id);
+                if (!Live) return true;
+                Live->bResolving = false;
+                if (!bCaught || !IsValid(User) || !IsValid(Point))
+                {
+                    CancelInteraction(Id);
+                    return true;
+                }
+            }
+            else
+            {
+                const auto Hook = FTimerDelegate::CreateUObject(this,&UTownInteractionSubsystem::SignalBite,Id);
+                GetWorld()->GetTimerManager().SetTimer(Pair.Value.BiteTimer,Hook,FMath::Max(.1f,Point->BiteDelay),false);
+                User->Hear(TEXT("Cast"));
+            }
+            const FGameplayTag Next = Old == TownTags::Preparing ? TownTags::Fishing : TownTags::Finished;
+            auto* ASC = User->GetAbilitySystemComponent();
+            Sessions.FindChecked(Id).State = Next;
+            ASC->AddLooseGameplayTag(Next);
+            ASC->RemoveLooseGameplayTag(Old);
+            if (Sessions.Contains(Id)) OnFishingStage.Broadcast(Id, User, Point, Next);
+            return true;
+        }
+        CompleteInteraction(Id);
+        return true;
+    }
+    return false;
 }
 
 FText UTownInteractionSubsystem::GetPrompt(ATownCharacterBase* User) const
@@ -333,7 +434,7 @@ void UTownInteractionSubsystem::SignalBite(FGuid Id)
         return;
     }
     Session->bBite = true;
-    if (User->IsPlayerControlled()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Bite"));
+    User->Hear(TEXT("Bite"));
     OnFishingStage.Broadcast(Id, User, Session->Point.Get(), TownTags::Fishing);
 }
 
@@ -349,6 +450,14 @@ bool UTownInteractionSubsystem::ToggleRod(ATownCharacterBase* User)
     return ToggleTool(User,0);
 }
 
+void UTownInteractionSubsystem::StopTool(ATownCharacterBase* User)
+{
+    auto* ASC = IsValid(User) ? User->GetAbilitySystemComponent() : nullptr;
+    if (!ASC || !ASC->HasMatchingGameplayTag(TownTags::UsingTool)) return;
+    if (User->GetLocalRole()<ROLE_Authority) StopHost.ExecuteIfBound(User);
+    else ASC->CancelAbility(UTownFieldAbility::StaticClass()->GetDefaultObject<UGameplayAbility>());
+}
+
 bool UTownInteractionSubsystem::ToggleTool(ATownCharacterBase* User,int32 Index)
 {
     const auto Tools=TownFieldTools::List();
@@ -357,7 +466,7 @@ bool UTownInteractionSubsystem::ToggleTool(ATownCharacterBase* User,int32 Index)
     const int32 Previous=TownFieldTools::Equipped(*ASC);
     const bool bEquip=Index!=Previous;
     if (bEquip && Tools[Index].Tag==TownTags::Rod && !User->Inventory->Count(TownItems::Rod)) return false;
-    if (ASC->HasMatchingGameplayTag(TownTags::UsingTool)) ASC->CancelAbility(UTownFieldAbility::StaticClass()->GetDefaultObject<UGameplayAbility>());
+    StopTool(User);
     if (Previous!=INDEX_NONE)
     {
         if (Tools[Previous].Tag==TownTags::Rod) CancelFor(User);

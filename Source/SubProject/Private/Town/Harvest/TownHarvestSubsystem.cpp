@@ -1,8 +1,8 @@
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -22,6 +22,11 @@ void UTownHarvestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     auto* Manager = Collection.InitializeDependency<UTownInteractionSubsystem>();
     Manager->ResolveItem.BindUObject(this,&ThisClass::Resolve);
     Manager->OnFishingStage.AddUObject(this,&ThisClass::OnFishingStage);
+    Collection.InitializeDependency<UTownGuestSubsystem>()->PutBack.BindWeakLambda(this,[this](ATownCharacterBase* User,FName Item)
+    {
+        if (!SpawnItem(Item,User->GetActorLocation(),Landing(User,User->GetActorForwardVector()*94,Item)))
+            UE_LOG(LogTemp,Error,TEXT("%s could not be put back"),*Item.ToString());
+    });
 }
 
 void UTownHarvestSubsystem::OnWorldBeginPlay(UWorld& World)
@@ -114,15 +119,14 @@ FVector UTownHarvestSubsystem::Landing(ATownCharacterBase* User, const FVector& 
 
 bool UTownHarvestSubsystem::Shake(ATownCharacterBase* User, ATownAppleTree* Tree)
 {
-    auto* Feedback = GetWorld()->GetSubsystem<UTownFeedback>();
-    if (User->IsPlayerControlled()) Feedback->Play(TEXT("Leaves"));
+    User->Hear(TEXT("Leaves"));
     if (!Tree) return true;
     const auto* Spec = TownItems::Find(Tree->Kind);
     if (!Spec || !TownItems::IsPickup(Tree->Kind)) return false;
     if (!Tree->IsRipe())
     {
-        if (User->IsPlayerControlled() && Tree->Remaining()<Tree->RegrowSeconds-1.5f)
-            Feedback->Notify(FText::Format(LOCTEXT("Growing","{0}|hpp(이,가) 다시 자라고 있어요."),Spec->Name),NAME_None,Tree->Kind);
+        if (Tree->Remaining()<Tree->RegrowSeconds-1.5f)
+            User->Tell(FText::Format(LOCTEXT("Growing","{0}|hpp(이,가) 다시 자라고 있어요."),Spec->Name),NAME_None,Tree->Kind);
         return true;
     }
     // The middle fruit rolls toward the camera so it stays visible in front of the shoes.
@@ -149,16 +153,11 @@ bool UTownHarvestSubsystem::Give(ATownCharacterBase* User, FName Item, bool bFis
 {
     const auto* Spec = TownItems::Find(Item);
     if (!Spec) return false;
-    auto* Feedback = GetWorld()->GetSubsystem<UTownFeedback>();
     if (User->Inventory->TryAdd(Item))
     {
         OnWorldItemsChanged.Broadcast();
-        if (User->IsPlayerControlled())
-        {
-            if (bFish) Feedback->Play(TEXT("Splash"),1.f,.6f);
-            Feedback->Notify(FText::Format(LOCTEXT("Added","{0}  +1"),Spec->Name),
-                bFish ? TEXT("Catch") : TEXT("Pickup"),Item);
-        }
+        if (bFish) User->Hear(TEXT("Splash"),1.f,.6f);
+        User->Tell(FText::Format(LOCTEXT("Added","{0}  +1"),Spec->Name),bFish ? TEXT("Catch") : TEXT("Pickup"),Item);
         return true;
     }
     // A full bag never deletes an apple or loses a fish.
@@ -168,9 +167,8 @@ bool UTownHarvestSubsystem::Give(ATownCharacterBase* User, FName Item, bool bFis
         const FVector End = Landing(User,-User->GetActorForwardVector()*94,Item);
         if (!SpawnItem(Item,Origin,End)) return false;
     }
-    if (User->IsPlayerControlled())
-        Feedback->Notify(bFish ? LOCTEXT("FishFull","가방이 가득 차서 물고기를 옆에 놓았어요.")
-                               : LOCTEXT("Full","가방이 가득 찼어요."),TEXT("Full"),Item);
+    User->Tell(bFish ? LOCTEXT("FishFull","가방이 가득 차서 물고기를 옆에 놓았어요.")
+                     : LOCTEXT("Full","가방이 가득 찼어요."),TEXT("Full"),Item);
     return bFish;
 }
 

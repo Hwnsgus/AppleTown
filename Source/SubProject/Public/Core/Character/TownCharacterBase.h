@@ -24,8 +24,15 @@ public:
 
     virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
-    // On somebody else's island, seen from either computer. What a visitor touches is not shared yet, so nothing may change hands.
+    // On somebody else's island, seen from either computer. Only what the host shares may be used. See UTownInteractionPoint::IsShared.
     bool IsVisitor() const;
+    // The host's copy of somebody who plays on another computer.
+    bool IsRemoteGuest() const { return HasAuthority() && IsPlayerControlled() && !IsLocallyControlled(); }
+
+    // A message, a sound and a turn for the person who plays this character, on whichever computer they sit. Residents need none.
+    void Tell(const FText& Message,FName Cue,FName Item=NAME_None) const;
+    void Hear(FName Cue,float Pitch=1.f,float Gain=1.f) const;
+    void Face(const FVector& Direction);
 
     // Somebody resting is attached to furniture that guests know only by its tile, so their place is sent instead.
     virtual void GatherCurrentMovement() override;
@@ -48,6 +55,10 @@ protected:
     virtual void PossessedBy(AController* NewController) override;
     virtual void UnPossessed() override;
     virtual void OnRep_Controller() override;
+
+    // Players only.
+    UPROPERTY()
+    TObjectPtr<class UTownHostLineComponent> HostLine;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GAS")
     TObjectPtr<UAbilitySystemComponent> AbilitySystem;

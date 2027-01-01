@@ -16,8 +16,8 @@ namespace TownTags
 UTownFieldAbility::UTownFieldAbility()
 {
     InstancingPolicy=EGameplayAbilityInstancingPolicy::InstancedPerActor;
-    // Guests cannot ask the host for this yet.
-    NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
+    // A guest's key press reaches the host, where the site, the bag and the time are checked.
+    NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::ServerOnly;
     ActivationOwnedTags.AddTag(TownTags::UsingTool);
     for (const auto Tag : TArray<FGameplayTag>{TownTags::Talking,TownTags::Decorating,TownTags::Running,
         TownTags::Resting,TownTags::Asleep,TownTags::Preparing,TownTags::Fishing,TownTags::Finished})
@@ -29,7 +29,9 @@ void UTownFieldAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const 
 {
     auto* User=Cast<ATownCharacterBase>(Info->AvatarActor.Get());
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
-    if (User && User->IsPlayerControlled() && User->GetVelocity().SizeSquared2D()<1. && !Actions->ActivePoint(User))
+    // The last steps of a guest arrive a little late.
+    const double Still=User && User->IsVisitor() ? 120. : 1.;
+    if (User && User->IsPlayerControlled() && User->GetVelocity().Size2D()<Still && !Actions->ActivePoint(User))
     {
         const int32 Index=TownFieldTools::Equipped(*User->GetAbilitySystemComponent());
         if (Index>0)
@@ -56,7 +58,7 @@ void UTownFieldAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const 
 void UTownFieldAbility::Check()
 {
     auto* User=Cast<ATownCharacterBase>(GetAvatarActorFromActorInfo());
-    if (!IsValid(User) || !User->IsPlayerControlled() || !User->GetActorLocation().Equals(Origin,3.) ||
+    if (!IsValid(User) || !User->IsPlayerControlled() || !User->GetActorLocation().Equals(Origin,User->IsVisitor() ? 25. : 3.) ||
         !User->GetAbilitySystemComponent()->HasMatchingGameplayTag(Equipment) ||
         User->GetAbilitySystemComponent()->HasAnyMatchingGameplayTags(ActivationBlockedTags) ||
         GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User))

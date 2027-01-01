@@ -1,7 +1,6 @@
 #include "NPC/TownNeighborSubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "Business/Employment/TownWorkRecordComponent.h"
-#include "Core/Audio/TownFeedback.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
 #include "Core/Interaction/TownInteractionPoint.h"
@@ -116,6 +115,7 @@ void UTownNeighborSubsystem::StartConversation(ATownNPCCharacter& Speaker,ATownN
         if (!Toward.IsNearlyZero()) Listener.SetActorRotation(Toward.Rotation());
     }
     Speaker.Routine->Say(Convo.Script[0],Convo.NextAt);
+    for (auto* N : {&Speaker,&Listener}) N->Routine->Chat(Convo.Script[0]);
     if (IsValid(Speaker.TalkPoint)) Speaker.TalkPoint->Dialogue=Convo.Script[0];
     if (IsValid(Listener.TalkPoint)) Listener.TalkPoint->Dialogue=Convo.Script[0];
     Conversations.Add(MoveTemp(Convo));
@@ -125,8 +125,12 @@ void UTownNeighborSubsystem::EndConversation(int32 Index)
 {
     const FTownConversation Convo=Conversations[Index];
     Conversations.RemoveAt(Index);
-    if (auto* N=Convo.A.Get()) N->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
-    if (auto* N=Convo.B.Get()) N->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
+    for (const auto& Weak : {Convo.A,Convo.B})
+        if (auto* N=Weak.Get())
+        {
+            N->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
+            N->Routine->Chat({});
+        }
 }
 
 void UTownNeighborSubsystem::TickConversations(double Now)
@@ -154,6 +158,7 @@ void UTownNeighborSubsystem::TickConversations(double Now)
         }
         auto* Speaker=Convo.Step%2==0 ? A : B;
         Speaker->Routine->Say(Convo.Script[Convo.Step],Now+4.5);
+        for (auto* N : {A,B}) N->Routine->Chat(Convo.Script[Convo.Step]);
         if (IsValid(A->TalkPoint)) A->TalkPoint->Dialogue=Convo.Script[Convo.Step];
         if (IsValid(B->TalkPoint)) B->TalkPoint->Dialogue=Convo.Script[Convo.Step];
         Convo.NextAt=Now+4.5;
@@ -224,14 +229,17 @@ FText UTownNeighborSubsystem::Line(const UTownResidentData& Speaker,const AActor
 void UTownNeighborSubsystem::Speak(AActor* User,UTownInteractionPoint* Point,FGuid Id)
 {
     auto* Resident=Cast<ATownNPCCharacter>(Point->GetOwner());
+    // A guest's friendships are on the guest's own computer, where this runs again.
+    const auto* Person=Cast<ATownCharacterBase>(User);
+    if (!Person || Person->IsRemoteGuest()) return;
     auto* Bond=User ? User->FindComponentByClass<UTownFriendshipComponent>() : nullptr;
     if (!Resident || !Resident->Resident || !Bond) return;
     const auto* Data=Resident->Resident.Get();
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
-    if (const auto* Convo=ConversationOf(*Resident))
+    if (const FText& Exchange=Resident->Routine->Overheard(); !Exchange.IsEmpty())
     {
         // Joining somebody else's chat: hear whatever line is current, not a line picked for this visit.
-        Point->Dialogue=Convo->Script[Convo->Step];
+        Point->Dialogue=Exchange;
         Bond->Talk(Data->Id,Clock->Quarter(),false);
         return;
     }
@@ -247,7 +255,7 @@ void UTownNeighborSubsystem::Speak(AActor* User,UTownInteractionPoint* Point,FGu
     if (bInvite)
     {
         Bond->Invite(Data->Id);
-        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(FText::Format(
+        Person->Tell(FText::Format(
             NSLOCTEXT("TownNeighbor","Invited","{0}의 집에 초대받았어요!"),Data->DisplayName),TEXT("Catch"));
     }
 }

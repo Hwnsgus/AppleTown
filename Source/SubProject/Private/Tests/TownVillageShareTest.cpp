@@ -20,33 +20,6 @@ namespace TownVillageTest
 {
 using namespace TownVisitTest;
 
-template<typename T> T* Named(const FWindow& In,const FString& Name)
-{
-    for (TActorIterator<T> It(In.World());It;++It) if (It->GetName()==Name) return *It;
-    return nullptr;
-}
-
-// Puts somebody where they can use one thing of this kind.
-UTownInteractionPoint* StandAt(const FWindow& In,ATownCharacterBase& User,ETownAction Action,TFunctionRef<bool(const AActor&)> Suits)
-{
-    auto* Actions=In.Get<UTownInteractionSubsystem>();
-    const double Height=User.GetActorLocation().Z;
-    for (TObjectIterator<UTownInteractionPoint> It;It;++It)
-    {
-        if (It->GetWorld()!=In.World() || It->Action!=Action || !It->GetOwner() || !Suits(*It->GetOwner())) continue;
-        for (int32 Turn=0;Turn<16;++Turn)
-        {
-            FVector Place=It->GetComponentLocation()+FRotator(0,Turn*22.5,0).Vector()*(It->Radius+105.);
-            Place.Z=Height;
-            if (!User.TeleportTo(Place,FRotator::ZeroRotator,false,false)) continue;
-            FHitResult Floor;
-            if (In.World()->LineTraceSingleByChannel(Floor,Place,Place-FVector(0,0,130),ECC_Visibility) &&
-                Actions->CheckInteraction(&User,*It)==ETownInteractionResult::Available && Actions->FindNearest(&User)==*It) return *It;
-        }
-    }
-    return nullptr;
-}
-
 FString Posture(const ATownCharacterBase& Who)
 {
     const auto* ASC=Who.GetAbilitySystemComponent();

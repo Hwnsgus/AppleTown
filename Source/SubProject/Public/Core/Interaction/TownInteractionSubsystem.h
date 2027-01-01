@@ -11,6 +11,8 @@ class ATownCharacterBase;
 // World-specific handlers perform inventory transactions without Core depending on concrete props.
 DECLARE_DELEGATE_RetVal_ThreeParams(bool, FTownResolveItem, ATownCharacterBase*, UTownInteractionPoint*, FGuid);
 DECLARE_DELEGATE_RetVal_TwoParams(bool, FTownUseDoor, ATownCharacterBase*, UTownInteractionPoint*);
+DECLARE_DELEGATE_TwoParams(FTownAskHost, ATownCharacterBase*, UTownInteractionPoint*);
+DECLARE_DELEGATE_OneParam(FTownStopHost, ATownCharacterBase*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTownToolSwung, ATownCharacterBase*);
 DECLARE_MULTICAST_DELEGATE_FourParams(FTownFishingStage, FGuid, ATownCharacterBase*, UTownInteractionPoint*, FGameplayTag);
 
@@ -28,6 +30,10 @@ class SUBPROJECT_API UTownInteractionSubsystem : public UWorldSubsystem
 public:
     UFUNCTION(BlueprintCallable, Category="Interaction")
     void Advance(ATownCharacterBase* User);
+    // The next step of what somebody is doing. False when they are doing nothing.
+    bool AdvanceSession(ATownCharacterBase* User);
+    // The same for a guest who has chosen this on their own computer. They are told why it did not work.
+    void AdvanceTo(ATownCharacterBase* User,UTownInteractionPoint* Point);
 
     UFUNCTION(BlueprintCallable, Category="Interaction")
     bool CancelFor(ATownCharacterBase* User);
@@ -45,11 +51,19 @@ public:
     FTownResolveItem ResolveItem;
     FTownUseDoor UseDoor;
     FTownFishingStage OnFishingStage;
+
+    // On a guest's computer every step is a question to the host, and the answer comes back through Mirror.
+    FTownAskHost AskHost;
+    FTownStopHost StopHost;
+    void Mirror(ATownCharacterBase* User,FGuid Id,UTownInteractionPoint* Point,FGameplayTag State,bool bBite);
+    UTownInteractionPoint* WaterAt(const FVector& Place) const;
+    FGameplayTag ActiveState(ATownCharacterBase* User) const;
     // A guest's computer learns here that somebody has started to use their tool.
     FTownToolSwung OnToolSwung;
     bool HasBite(ATownCharacterBase* User) const;
     bool ToggleRod(ATownCharacterBase* User);
     bool ToggleTool(ATownCharacterBase* User, int32 Index);
+    void StopTool(ATownCharacterBase* User);
     FText GetPrompt(ATownCharacterBase* User) const;
     bool NeedsRodHint(ATownCharacterBase* User) const;
 
@@ -92,5 +106,9 @@ private:
     TMap<FGuid, FSession> Sessions;
     ETownInteractionResult Validate(ATownCharacterBase* User, UTownInteractionPoint* Point) const;
     void SignalBite(FGuid Id);
+    // Somebody in reach who is taken up by another person.
+    bool TellBusy(ATownCharacterBase* User,const UTownInteractionPoint* Only) const;
+    // The guest has already walked away from this one.
+    FGuid Dropped;
     bool EndSession(FGuid Id, bool bComplete);
 };

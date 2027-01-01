@@ -2,7 +2,9 @@
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystemComponent.h"
 #include "Core/Character/TownShownStateComponent.h"
+#include "Core/Audio/TownFeedback.h"
 #include "Core/GAS/TownAttributeSet.h"
+#include "Core/Interaction/TownHostLineComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Engine/World.h"
@@ -29,6 +31,29 @@ UAbilitySystemComponent* ATownCharacterBase::GetAbilitySystemComponent() const
 bool ATownCharacterBase::IsVisitor() const
 {
     return GetLocalRole()<ROLE_Authority || (IsPlayerControlled() && !IsLocallyControlled());
+}
+
+void ATownCharacterBase::Tell(const FText& Message,FName Cue,FName Item) const
+{
+    if (!IsPlayerControlled()) return;
+    if (IsLocallyControlled()) GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Message,Cue,Item);
+    else if (HostLine && HasAuthority()) HostLine->ClientTell(Message,Cue,Item);
+}
+
+void ATownCharacterBase::Hear(FName Cue,float Pitch,float Gain) const
+{
+    if (!IsPlayerControlled()) return;
+    if (IsLocallyControlled()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(Cue,Pitch,Gain);
+    else if (HostLine && HasAuthority()) HostLine->ClientHear(Cue,Pitch,Gain);
+}
+
+void ATownCharacterBase::Face(const FVector& Direction)
+{
+    const FVector Flat=Direction.GetSafeNormal2D();
+    if (Flat.IsNearlyZero()) return;
+    SetActorRotation(Flat.Rotation());
+    // Guests turn themselves, so the host has to ask.
+    if (HostLine && IsRemoteGuest()) HostLine->ClientFace(Flat.Rotation().Yaw);
 }
 
 void ATownCharacterBase::GatherCurrentMovement()

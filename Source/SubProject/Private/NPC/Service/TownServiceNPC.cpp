@@ -6,6 +6,8 @@
 ATownServiceNPC::ATownServiceNPC()
 {
     Manager=CreateDefaultSubobject<UTownServiceManager>(TEXT("Manager"));
+    // Founding, paying back and giving away change the host's island.
+    TalkPoint->bHostOnly=true;
 }
 
 void ATownServiceNPC::BeginPlay()
