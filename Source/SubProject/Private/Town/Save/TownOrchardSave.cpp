@@ -94,6 +94,8 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
         bUpgradeGifts=Data->Version<9;
     }
     else GetWorld()->GetSubsystem<UTownClockSubsystem>()->StartNew();
+    // Nobody has lived here yet. The seed is written with the first save.
+    if (!UGameplayStatics::DoesSaveGameExist(Slot,0)) GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
     Owner = Player;
     GetWorld()->GetSubsystem<UTownNetSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
     GetWorld()->GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
@@ -225,6 +227,12 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
         if (!TownItems::IsPickup(Record.Item) || Record.Position.ContainsNaN()) return false;
     for (const auto& Entry : Save->FruitTimers)
         if (!FMath::IsFinite(Entry.Value) || Entry.Value<0.f) return false;
+    // Furniture, plants and drops are checked against the island they were left on.
+    auto* Ground=GetWorld()->GetSubsystem<UTownIslandSubsystem>();
+    const int32 Before=Ground->Seed();
+    if (!Ground->Restore(Save->IslandSeed)) return false;
+    bool bSettled=false;
+    ON_SCOPE_EXIT { if (!bSettled) Ground->Restore(Before); };
     using Time=UTownClockSubsystem;
     const bool bField=Save->Version>=12;
     const auto Epoch=bField ? Save->FirstDate : Time::LegacyDate();
@@ -243,8 +251,7 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     if (!UTownBusinessComponent::IsValidSnapshot(Save->Business) || !UTownStaffComponent::IsValidSnapshot(Save->Staff) ||
         !UTownLedgerComponent::IsValidSnapshot(Save->Ledger) || !UTownCafeStockComponent::IsValidSnapshot(Save->Shelf) ||
         !UTownLoanComponent::IsValidSnapshot(Save->Loan) || !UTownMuseumSubsystem::IsValidSnapshot(Save->Museum)) return false;
-    if (!UTownCafeStaffSubsystem::IsValidSnapshot(Save->CafeTill) ||
-        !UTownIslandSubsystem::IsValidSeed(Save->IslandSeed)) return false;
+    if (!UTownCafeStaffSubsystem::IsValidSnapshot(Save->CafeTill)) return false;
 
     const auto Known=FurnitureEvidence(*Save);
     if (!UTownStorageComponent::IsValidSnapshot(Save->Storage) || !UTownFurnitureBookComponent::IsValidSnapshot(Known)) return false;
@@ -307,7 +314,7 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     }
     if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->Restore(Save->Loan);
     GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(Save->Museum);
-    verify(GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Restore(Save->IslandSeed));
+    bSettled=true;
     Garden->Restore(bField ? Save->Plants : TArray<FTownPlant>{});
     Dig->Restore(bField ? Save->Buried : FTownDigRecord{});
     GetWorld()->GetSubsystem<UTownNetSubsystem>()->Restore(bField ? Save->Net : FTownNetRecord{});

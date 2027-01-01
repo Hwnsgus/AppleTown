@@ -64,6 +64,9 @@ public:
     // Cells of a room taken by something built in, such as a shop counter. Saved furniture is never refused for it.
     void SetFixture(FName Address,const TSet<FIntPoint>& Cells) { Fixtures.Add(Address,Cells); }
 
+    // Notes the doorsteps and the water of the island again, after the village moved.
+    void Survey();
+
     FTownLayoutChanged OnChanged;
     FTownIslandLayout Snapshot() const;
     bool Restore(const FTownIslandLayout& Layout);

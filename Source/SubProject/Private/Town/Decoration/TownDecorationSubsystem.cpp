@@ -21,6 +21,7 @@
 #include "Object/Furniture/TownFurniture.h"
 #include "Town/Decoration/TownPathLayer.h"
 #include "Town/Environment/TownGrid.h"
+#include "Town/Environment/TownIslandSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 
 namespace TownLayout
@@ -101,7 +102,20 @@ void UTownDecorationSubsystem::OnWorldBeginPlay(UWorld& World)
         return;
     }
     Island.Grid=Grid;
-    for (AActor* Actor : World.PersistentLevel->Actors)
+    Survey();
+    for (FName Art : {FName("PathEarth"),FName("PathEarthEnd"),FName("PathEarthTurn"),
+        FName("PathEarthFill"),FName("PathStone"),FName("PathDeck")})
+        Meshes.Add(Art,TownLayout::Mesh(TEXT("Town/Decoration"),Art));
+    Surface=World.SpawnActor<ATownPathLayer>();
+}
+
+void UTownDecorationSubsystem::Survey()
+{
+    auto* Grid=Island.Grid.Get();
+    if (!Grid) return;
+    Entrances.Reset();
+    Water.Reset();
+    for (AActor* Actor : GetWorld()->PersistentLevel->Actors)
     {
         if (auto* Door=Cast<ATownDoor>(Actor))
             TownLayout::Reserve(*Grid,Entrances,Door->Landing(),54.);
@@ -120,10 +134,15 @@ void UTownDecorationSubsystem::OnWorldBeginPlay(UWorld& World)
             TownLayout::Reserve(*Grid,Water,Pond->GetActorLocation(),
                 (Pond->Point->Radius+25.)*Pond->GetActorScale3D().GetAbsMax());
     }
-    for (FName Art : {FName("PathEarth"),FName("PathEarthEnd"),FName("PathEarthTurn"),
-        FName("PathEarthFill"),FName("PathStone"),FName("PathDeck")})
-        Meshes.Add(Art,TownLayout::Mesh(TEXT("Town/Decoration"),Art));
-    Surface=World.SpawnActor<ATownPathLayer>();
+    const auto& River=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Plan().River;
+    if (River.IsEmpty()) return;
+    for (int32 Y=0;Y<Grid->Dimensions.Y;++Y)
+        for (int32 X=0;X<Grid->Dimensions.X;++X)
+        {
+            const FIntPoint Cell(X,Y);
+            if (River.IsWet(Cell) || River.IsBridge(Cell)) Water.Add(Cell);
+            else if (River.IsBridgeEnd(Cell)) Entrances.Add(Cell);
+        }
 }
 
 void UTownDecorationSubsystem::Deinitialize()

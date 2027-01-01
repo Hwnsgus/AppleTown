@@ -1,0 +1,56 @@
+{
+  "SM_RiverReach0": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3034
+  },
+  "SM_RiverReach1": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4856
+  },
+  "SM_RiverReach2": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4598
+  },
+  "SM_RiverReach3": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4942
+  },
+  "SM_RiverMouth": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 816
+  },
+  "SM_Bridge": {
+    "folder": "Object/Landscape",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7288
+  }
+}
