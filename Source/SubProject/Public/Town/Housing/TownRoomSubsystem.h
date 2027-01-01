@@ -8,6 +8,7 @@ class ATownDoor;
 class ATownGrid;
 class ATownRoomCamera;
 class ULevelStreamingDynamic;
+class UStaticMesh;
 class UTownInteractionPoint;
 
 DECLARE_DELEGATE_RetVal_TwoParams(bool,FTownFurnishRoom,FName,ATownGrid*);
@@ -57,6 +58,10 @@ private:
     TWeakObjectPtr<ATownGrid> Room;
     TWeakObjectPtr<ATownCharacterBase> Visitor;
     TWeakObjectPtr<ATownDoor> Exit;
+    // The door on the island that leads back out.
+    TWeakObjectPtr<ATownDoor> Front;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMesh>> DoorArt;
     TWeakObjectPtr<ULevelStreamingDynamic> Stream;
     FName Inside;
     FText Title;
@@ -71,6 +76,7 @@ private:
     bool bInTransit = false;
 
     bool Use(ATownCharacterBase* Player, UTownInteractionPoint* Point);
+    void StartFade();
     void FinishTransfer();
     void LeaveToIsland(ATownCharacterBase* User,class APlayerController* PC);
     static void Close(TWeakObjectPtr<ULevelStreamingDynamic>& Level);

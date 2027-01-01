@@ -9,7 +9,7 @@ void UTownFeedback::Initialize(FSubsystemCollectionBase& Collection)
     if (!GetWorld()->IsGameWorld()) return;
     for (const TCHAR* Name : {TEXT("Bag"),TEXT("Bite"),TEXT("Cast"),TEXT("Catch"),TEXT("Chat"),
         TEXT("Equip"),TEXT("Full"),TEXT("Land"),TEXT("Leaves"),TEXT("Pickup"),TEXT("Sort"),TEXT("Splash"),TEXT("Step"),
-        TEXT("Coin"),TEXT("Craft"),TEXT("Pour"),TEXT("Serve")})
+        TEXT("Coin"),TEXT("Craft"),TEXT("Pour"),TEXT("Serve"),TEXT("Door")})
     {
         const FString Asset = FString::Printf(TEXT("/Game/SubProject/Core/Audio/S_%s.S_%s"),Name,Name);
         Sounds.Add(Name,LoadObject<USoundBase>(nullptr,*Asset));

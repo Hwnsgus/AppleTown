@@ -9,12 +9,14 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/Level.h"
 #include "Engine/LevelStreamingDynamic.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Object/Building/TownDoor.h"
+#include "Object/Building/TownDoorLeaf.h"
 #include "TimerManager.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Housing/TownRoomCamera.h"
@@ -22,6 +24,8 @@
 namespace
 {
 constexpr float FadeSeconds = .18f;
+// The front door swings open before the picture fades.
+constexpr float DoorSeconds = .34f;
 constexpr double RoomPitch = 6000.;
 constexpr FLinearColor FadeColor(.054f,.102f,.099f);
 
@@ -118,6 +122,7 @@ void UTownRoomSubsystem::OnWorldBeginPlay(UWorld& World)
             continue;
         }
         Origins.Add(It->Address,FVector(0,36000.+RoomPitch*Origins.Num(),0));
+        for (auto* Mesh : ATownDoorLeaf::Art(**It)) DoorArt.AddUnique(Mesh);
     }
     for (TActorIterator<ATownDoor> It(&World); It; ++It)
         for (const FName Wing : It->Wings)
@@ -176,6 +181,7 @@ bool UTownRoomSubsystem::Use(ATownCharacterBase* User, UTownInteractionPoint* Po
     auto* Door = Cast<ATownDoor>(Point->GetOwner());
     auto* Controller = Cast<APlayerController>(User->GetController());
     if (!Door || !Controller || bInTransit || Door->Point != Point) return false;
+    float Delay = 0.f;
     if (Door->bExit)
     {
         if (Door != Exit.Get() || Inside.IsNone()) return false;
@@ -193,6 +199,7 @@ bool UTownRoomSubsystem::Use(ATownCharacterBase* User, UTownInteractionPoint* Po
         if (!Door->bPassage && Admit.IsBound() && !Admit.Execute(User,Door->Address,Refusal))
         {
             GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Refusal,TEXT("Full"));
+            ATownDoorLeaf::Rattle(*Door);
             return false;
         }
         bool bStarted = false;
@@ -211,16 +218,30 @@ bool UTownRoomSubsystem::Use(ATownCharacterBase* User, UTownInteractionPoint* Po
         {
             ReturnPoint = Door->Landing();
             ReturnFacing = Door->GetActorRotation();
+            Front = Door;
+            // Held a little longer than the fade, so that nobody sees it close on the visitor.
+            if (auto* Leaf = ATownDoorLeaf::Hold(*Door,DoorSeconds+FadeSeconds+.1f))
+            {
+                Leaf->Usher(*User);
+                GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Door"));
+                Delay = DoorSeconds;
+            }
         }
     }
     Visitor = User;
     bInTransit = true;
     User->GetCharacterMovement()->StopMovementImmediately();
-    if (Controller->PlayerCameraManager)
-        Controller->PlayerCameraManager->StartCameraFade(0,1,FadeSeconds,FadeColor,false,true);
     Deadline = GetWorld()->GetTimeSeconds()+10.;
-    GetWorld()->GetTimerManager().SetTimer(Timer,this,&ThisClass::FinishTransfer,FadeSeconds,false);
+    if (Delay>0.f) GetWorld()->GetTimerManager().SetTimer(Timer,this,&ThisClass::StartFade,Delay,false);
+    else StartFade();
     return true;
+}
+
+void UTownRoomSubsystem::StartFade()
+{
+    const auto* PC = Visitor.IsValid() ? Cast<APlayerController>(Visitor->GetController()) : nullptr;
+    if (PC && PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0,1,FadeSeconds,FadeColor,false,true);
+    GetWorld()->GetTimerManager().SetTimer(Timer,this,&ThisClass::FinishTransfer,FadeSeconds,false);
 }
 
 void UTownRoomSubsystem::FinishTransfer()
@@ -296,6 +317,9 @@ void UTownRoomSubsystem::LeaveToIsland(ATownCharacterBase* User,APlayerControlle
         return;
     }
     PC->SetViewTarget(User);
+    // It falls shut behind whoever has just come out.
+    if (auto* Door = Front.Get(); Door && ATownDoorLeaf::Hold(*Door,FadeSeconds+.15f,true))
+        GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Door"),.92f);
     OnVacateRoom.Broadcast();
     Inside = NAME_None;
     Title = FText::GetEmpty();

@@ -1,0 +1,182 @@
+{
+  "SM_CottageOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17636
+  },
+  "SM_CottageDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_AcornOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14934
+  },
+  "SM_AcornDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_NariHouseOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17636
+  },
+  "SM_NariHouseDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_TotoHouseOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17636
+  },
+  "SM_TotoHouseDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_BomiHouseOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14934
+  },
+  "SM_BomiHouseDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_LumiHouseOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 14934
+  },
+  "SM_LumiHouseDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_HallFrontOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 7064
+  },
+  "SM_HallFrontDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_MuseumFrontOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 9864
+  },
+  "SM_MuseumFrontDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_BoutiqueFrontOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 28854
+  },
+  "SM_BoutiqueFrontDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  },
+  "SM_OfficeFrontOpen": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 17642
+  },
+  "SM_OfficeFrontDoor": {
+    "folder": "Object/Building",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 2484
+  }
+}

@@ -16,6 +16,7 @@
 #include "NPC/TownNeighborSubsystem.h"
 #include "Object/Building/TownCafe.h"
 #include "Object/Building/TownDoor.h"
+#include "Object/Building/TownDoorLeaf.h"
 #include "Object/Building/TownStall.h"
 #include "Object/Collectible/TownPond.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
@@ -232,6 +233,7 @@ void UTownRoutineSubsystem::Step(ATownNPCCharacter& Resident)
     const FVector Feet=Resident.GetActorLocation();
     if (!Routine.Next(Feet,Waypoint))
     {
+        if (Routine.Errand()==ETownErrand::Home && GoToDoor(Resident)) return;
         Reach(Resident);
         return;
     }
@@ -435,7 +437,7 @@ bool UTownRoutineSubsystem::SendTo(ATownNPCCharacter& Resident,ETownErrand Erran
 bool UTownRoutineSubsystem::Visit(ATownNPCCharacter& Resident,ETownErrand Errand,const FPlanStop& Stop,bool bCurious,bool bInstant)
 {
     auto& Routine=*Resident.Routine;
-    const auto* Door=Doors.FindRef(Resident.Resident->Address).Get();
+    auto* Door=Doors.FindRef(Resident.Resident->Address).Get();
     const bool bInside=Routine.Stance()==ETownStance::Indoors;
     if (bInside && !Door) return false;
     const FVector From=bInside ? Door->Landing() : StandingSpot(Resident);
@@ -447,6 +449,14 @@ bool UTownRoutineSubsystem::Visit(ATownNPCCharacter& Resident,ETownErrand Errand
         const FVector End=Route.Last();
         GetUp(Resident,End);
         Route={End};
+    }
+    else if (bInside && ATownDoorLeaf::Hold(*Door,.7f))
+    {
+        // Out through the door first, then on along the way.
+        const FVector Step=ATownDoorLeaf::Step(*Door);
+        Resident.SetActorLocation(FVector(Step.X,Step.Y,Resident.GetActorLocation().Z),false,nullptr,ETeleportType::TeleportPhysics);
+        Resident.SetActorRotation(Door->GetActorRotation());
+        Route.Insert(From,0);
     }
     Routine.SetOut(Errand,MoveTemp(Route),Stop.Piece,Stop.Seat,bCurious);
     if (bInstant) Reach(Resident);
@@ -610,6 +620,18 @@ void UTownRoutineSubsystem::RestOnGround(ATownNPCCharacter& Resident,bool bSleep
     ASC->SetLooseGameplayTagCount(TownTags::Asleep,bSleep ? 1 : 0);
     Resident.Routine->Release();
     Resident.Routine->Arrive(ETownStance::Resting,Soon(60,140),NAME_None);
+}
+
+bool UTownRoutineSubsystem::GoToDoor(ATownNPCCharacter& Resident)
+{
+    auto* Door=Doors.FindRef(Resident.Resident->Address).Get();
+    const auto* Leaf=Door ? ATownDoorLeaf::Hold(*Door,.3f) : nullptr;
+    if (!Leaf) return false;
+    const FVector Way=(ATownDoorLeaf::Step(*Door)-Resident.GetActorLocation())*FVector(1,1,0);
+    // Somebody may stand in the way. Nobody waits at their own door for long.
+    if ((Way.Size()<16. && Leaf->Opening()>=1.f) || Leaf->GetGameTimeSinceCreation()>1.1f) return false;
+    if (Way.Size()>=16.) Resident.AddMovementInput(Way.GetSafeNormal());
+    return true;
 }
 
 void UTownRoutineSubsystem::GoIndoors(ATownNPCCharacter& Resident)

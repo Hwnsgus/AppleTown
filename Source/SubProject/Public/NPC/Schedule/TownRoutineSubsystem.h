@@ -81,6 +81,8 @@ private:
     void RestOnGround(ATownNPCCharacter& Resident,bool bSleep);
     void Hold(ATownNPCCharacter& Resident,const FVector& Location,const FRotator& Facing);
     void GetUp(ATownNPCCharacter& Resident,const FVector& Ground);
+    // Up the doorstep while the door opens. False once they are in.
+    bool GoToDoor(ATownNPCCharacter& Resident);
     void GoIndoors(ATownNPCCharacter& Resident);
     void Welcome(ATownNPCCharacter& Resident);
     void TurnIn(ATownNPCCharacter& Resident);
