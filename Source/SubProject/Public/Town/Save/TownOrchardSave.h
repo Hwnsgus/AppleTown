@@ -39,7 +39,7 @@ class SUBPROJECT_API UTownOrchardSave : public USaveGame
 {
     GENERATED_BODY()
 public:
-    static constexpr int32 CurrentVersion=10;
+    static constexpr int32 CurrentVersion=11;
 
     UPROPERTY(SaveGame)
     int32 Version = 1;
@@ -120,6 +120,16 @@ public:
 
     UPROPERTY(SaveGame)
     TArray<FTownStack> Storage;
+
+    // Version 11. Older files have nobody at the cafe yet, an empty till there, and the original island (0).
+    UPROPERTY(SaveGame)
+    FName CafeEmployee;
+
+    UPROPERTY(SaveGame)
+    int32 CafeTill = 0;
+
+    UPROPERTY(SaveGame)
+    int32 IslandSeed = 0;
 };
 
 // A local snapshot for one orchard. The editor and standalone game have separate profiles.

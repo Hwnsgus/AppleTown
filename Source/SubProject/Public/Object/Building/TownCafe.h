@@ -16,6 +16,10 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Cafe")
     TObjectPtr<class UTownInteractionPoint> Point;
 
+    // Where the player orders a drink. Only enabled while a resident works the counter.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Cafe")
+    TObjectPtr<class UTownInteractionPoint> OrderPoint;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Cafe")
     TObjectPtr<class UTownCafeStockComponent> Stock;
 

@@ -20,6 +20,8 @@ struct FTownOrder
     int32 Id=0;
     TWeakObjectPtr<ATownNPCCharacter> Guest;
     TWeakObjectPtr<ATownCharacterBase> Server;
+    // The player, when they order instead of working. Such a ticket has no guest and no resident.
+    TWeakObjectPtr<ATownCharacterBase> Buyer;
     FName Resident;
     FText Name;
     // Which place at the counter, 0 to 2.
@@ -28,11 +30,13 @@ struct FTownOrder
     ETownOrderStage Stage=ETownOrderStage::Coming;
     FTownMix Made;
     float Fill=0;
+
+    bool IsInPerson() const { return Resident.IsNone(); }
 };
 
 enum class ETownCafeResult : uint8
 {
-    Ok, Closed, Busy, Unfinished, NoOrder, NoStock, PurseFull
+    Ok, Closed, Busy, Unfinished, NoOrder, NoStock, PurseFull, Poor
 };
 
 // One shift: customers arrive, the worker pours, the cup is handed over, and the pay is settled once per order.
@@ -52,7 +56,15 @@ public:
     bool IsVisiting(ATownCharacterBase* User) const;
     // Starts the shift of somebody who is visiting the counter.
     bool Begin(ATownCharacterBase* User);
+    // Serving and dropping change this list. Copy it before doing either in a loop.
     TConstArrayView<FTownOrder> Orders() const { return Tickets; }
+
+    ATownCharacterBase* Staff() const { return Worker.Get(); }
+    // The player in front of a counter a resident works at.
+    bool IsOrdering(ATownCharacterBase* User) const;
+    // One drink at a time. Paid once, when it is handed over. Walking away costs nothing.
+    ETownCafeResult Buy(ATownCharacterBase* User,FName Drink);
+    const FTownOrder* OrderOf(const ATownCharacterBase* User) const;
     const FTownOrder* Find(int32 Order) const;
     int32 CupsLeft() const;
     int32 ShiftCups() const { return Cups; }
@@ -97,6 +109,8 @@ private:
     void Say(const FTownOrder& Order,FName Topic);
     void Drop(int32 Order,float Rest);
     ETownCafeResult Settle(FTownOrder& Order);
+    ETownCafeResult Sell(const FTownOrder& Order);
+    void CloseDesk();
     void OnPourEnded(const FAbilityEndedData& Data);
 
     UFUNCTION()

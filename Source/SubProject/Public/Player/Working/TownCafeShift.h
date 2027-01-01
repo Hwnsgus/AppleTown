@@ -7,7 +7,8 @@
 class ATownCharacterBase;
 struct FTownOrder;
 
-// The cup this player is putting together, and the ticket it is for. Orders belong to the cafe subsystem.
+// This player's side of the cafe counter: the cup they put together and the ticket it is for, or the drink they ask for.
+// Orders belong to the cafe subsystem.
 UCLASS()
 class SUBPROJECT_API UTownCafeShift : public ULocalPlayerSubsystem
 {
@@ -17,6 +18,8 @@ public:
     bool IsOpen() const;
     // Reading the notice at the counter. The shift starts with a click.
     bool IsReading() const;
+    // In front of a resident at work, choosing a drink or waiting for it.
+    bool IsOrdering() const;
     // The chosen ticket, or the oldest one that needs something.
     const FTownOrder* Ticket() const;
     const FTownMix& Mix() const { return Cup; }

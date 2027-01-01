@@ -12,6 +12,7 @@
 #include "Core/Time/TownClockSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "NPC/Character/TownNPCCharacter.h"
 #include "NPC/Dialogue/TownDialogue.h"
 #include "NPC/Personality/TownResidentData.h"
@@ -25,6 +26,9 @@
 
 namespace
 {
+// A resident at work leaves these for the player, and is in no hurry to fill the seats.
+constexpr int32 KeptCups=4;
+
 FName Favourite(ETownPersonality Who)
 {
     switch (Who)
@@ -93,10 +97,64 @@ bool UTownCafeSubsystem::IsVisiting(ATownCharacterBase* User) const
     return Actions->ActivePoint(User)==Cafe->Point && Actions->CheckActive(User)==ETownInteractionResult::Available;
 }
 
+bool UTownCafeSubsystem::IsOrdering(ATownCharacterBase* User) const
+{
+    if (!IsValid(User) || User==Worker.Get() || !Cafe.IsValid() || !IsWorking(Worker.Get())) return false;
+    const auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    return Actions->ActivePoint(User)==Cafe->OrderPoint && Actions->CheckActive(User)==ETownInteractionResult::Available;
+}
+
+const FTownOrder* UTownCafeSubsystem::OrderOf(const ATownCharacterBase* User) const
+{
+    return Tickets.FindByPredicate([&](const FTownOrder& T){ return User && T.Buyer==User; });
+}
+
+ETownCafeResult UTownCafeSubsystem::Buy(ATownCharacterBase* User,FName Drink)
+{
+    using E=ETownCafeResult;
+    const auto* Wanted=TownCafe::Find(Drink);
+    const auto* Wallet=User ? User->FindComponentByClass<UTownWalletComponent>() : nullptr;
+    if (!Wanted || !Wallet || !IsOrdering(User)) return E::Closed;
+    if (OrderOf(User)) return E::Busy;
+    if (!Wallet->CanPay(Wanted->Price)) return E::Poor;
+    if (Cafe->Stock->Left()<=0) return E::NoStock;
+    // The free place closest to where the player happens to stand.
+    int32 Place=INDEX_NONE;
+    double Best=TNumericLimits<double>::Max();
+    for (int32 I=0;I<ATownCafe::Seats;++I)
+    {
+        const double Away=FVector::DistSquared2D(User->GetActorLocation(),Cafe->CustomerSpot(I));
+        if (Away>=Best || Tickets.ContainsByPredicate([&](const FTownOrder& T){ return T.Seat==I; })) continue;
+        Best=Away;
+        Place=I;
+    }
+    if (Place==INDEX_NONE) return E::Busy;
+    auto& Order=Tickets.AddDefaulted_GetRef();
+    Order.Id=++LastOrder;
+    Order.Buyer=User;
+    Order.Seat=Place;
+    Order.Drink=Drink;
+    Order.Stage=ETownOrderStage::Waiting;
+    return E::Ok;
+}
+
+void UTownCafeSubsystem::CloseDesk()
+{
+    if (!Cafe.IsValid() || !Cafe->OrderPoint->bEnabled) return;
+    Cafe->OrderPoint->bEnabled=false;
+    auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        auto* User=It->IsValid() ? (*It)->GetPawn<ATownCharacterBase>() : nullptr;
+        if (User && Actions->ActivePoint(User)==Cafe->OrderPoint) Actions->CancelFor(User);
+    }
+}
+
 bool UTownCafeSubsystem::Begin(ATownCharacterBase* Person)
 {
     if (!IsVisiting(Person)) return false;
     Worker=Person;
+    Cafe->OrderPoint->bEnabled=!Person->IsPlayerControlled();
     Cups=Earned=0;
     SpeakerName=Speech=FText::GetEmpty();
     FVector Place=Cafe->StaffSpot();
@@ -134,6 +192,7 @@ void UTownCafeSubsystem::OnLeft(AActor* User,UTownInteractionPoint* Point,FGuid 
             Guest->Routine->Say(LOCTEXT("Later","다음에 또 올게!"),Now()+4.);
         Drop(Order.Id,15.f);
     }
+    CloseDesk();
     if (Person && Person->IsPlayerControlled() && Cups>0)
         GetWorld()->GetSubsystem<UTownFeedback>()->Notify(FText::Format(LOCTEXT("Done","{0}잔을 만들고 {1}|hpp(을,를) 벌었어요!"),
             Cups,UTownWalletComponent::Format(Earned)),TEXT("Catch"),TEXT("DrinkLatte"));
@@ -269,6 +328,11 @@ void UTownCafeSubsystem::Look()
     for (auto& Order : Tickets)
     {
         if (Order.Stage==ETownOrderStage::Unpaid) continue;
+        if (Order.IsInPerson())
+        {
+            if (!IsOrdering(Order.Buyer.Get())) Gone.Add(Order.Id);
+            continue;
+        }
         auto* Guest=Order.Guest.Get();
         if (!Guest || Guest->Routine->Errand()!=ETownErrand::Cafe)
         {
@@ -290,8 +354,9 @@ void UTownCafeSubsystem::Look()
 
     int32 Open=0;
     for (const auto& Order : Tickets) Open+=Order.Stage==ETownOrderStage::Coming || Order.Stage==ETownOrderStage::Waiting;
-    if (Now()<NextInvite || Open>=ATownCafe::Seats || Cafe->Stock->Left()<=Open) return;
-    NextInvite=Now()+(Invite() ? Random.FRandRange(3.f,7.f) : 1.5);
+    const bool bPlayer=User->IsPlayerControlled();
+    if (Now()<NextInvite || Open>=ATownCafe::Seats || Cafe->Stock->Left()<=Open+(bPlayer ? 0 : KeptCups)) return;
+    NextInvite=Now()+(!Invite() ? 1.5 : bPlayer ? Random.FRandRange(3.f,7.f) : Random.FRandRange(25.f,50.f));
 }
 
 void UTownCafeSubsystem::Drop(int32 Id,float Rest)
@@ -306,7 +371,7 @@ void UTownCafeSubsystem::Drop(int32 Id,float Rest)
         Cafe->Stock->Release(Id);
         Cafe->SetCup(Order.Seat,NAME_None);
     }
-    Thirsty.Add(Order.Resident,Now()+Rest);
+    if (!Order.IsInPerson()) Thirsty.Add(Order.Resident,Now()+Rest);
     if (auto* Guest=Order.Guest.Get(); Guest && Guest->Routine->Errand()==ETownErrand::Cafe && Guest->Routine->Stance()==ETownStance::Idle)
         Guest->Routine->SetDeadline(Now()+Random.FRandRange(3.f,6.f));
     Tickets.RemoveAll([&](const FTownOrder& T){ return T.Id==Id; });
@@ -377,6 +442,7 @@ ETownCafeResult UTownCafeSubsystem::Serve(ATownCharacterBase* User,int32 Id)
     if (!Order) return ETownCafeResult::NoOrder;
     if (Order->Stage==ETownOrderStage::Unpaid) return Settle(*Order);
     if (Order->Stage!=ETownOrderStage::Ready) return ETownCafeResult::NoOrder;
+    if (Order->IsInPerson()) return Sell(FTownOrder(*Order));
 
     // From here on the cup is with the customer. Only the pay can be tried again.
     Order->Stage=ETownOrderStage::Unpaid;
@@ -396,6 +462,27 @@ ETownCafeResult UTownCafeSubsystem::Serve(ATownCharacterBase* User,int32 Id)
         Guest->Routine->SetDeadline(Now()+Random.FRandRange(4.f,7.f));
     }
     return Settle(*Order);
+}
+
+ETownCafeResult UTownCafeSubsystem::Sell(const FTownOrder& Order)
+{
+    auto* Buyer=Order.Buyer.Get();
+    auto* Wallet=Buyer ? Buyer->FindComponentByClass<UTownWalletComponent>() : nullptr;
+    const auto* Drink=TownCafe::Find(Order.Drink);
+    // Gone before any coin moves, so a listener of the purse cannot be charged twice for one cup.
+    Drop(Order.Id,0);
+    if (!IsOrdering(Buyer) || !Wallet || !Wallet->Pay(Drink->Price)) return ETownCafeResult::Poor;
+    ++Cups;
+    if (const auto* Staff=Cast<ATownNPCCharacter>(Worker.Get()))
+    {
+        if (auto* Bond=Buyer->FindComponentByClass<UTownFriendshipComponent>())
+            Bond->Talk(Staff->Resident->Id,GetWorld()->GetSubsystem<UTownClockSubsystem>()->Quarter(),false);
+        Staff->Routine->Say(LOCTEXT("Enjoy","맛있게 마셔!"),Now()+5.);
+    }
+    GetWorld()->GetSubsystem<UTownFeedback>()->Notify(FText::Format(LOCTEXT("Drunk","{0} 한 잔 마셨어요.  -{1}"),
+        Drink->Name,UTownWalletComponent::Format(Drink->Price)),TEXT("Serve"),TownCafe::Art(Order.Made));
+    GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(Buyer);
+    return ETownCafeResult::Ok;
 }
 
 ETownCafeResult UTownCafeSubsystem::Settle(FTownOrder& Order)

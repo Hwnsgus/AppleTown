@@ -312,7 +312,10 @@ bool FTownLiveADay::Update()
         for (const FName Id : {TEXT("Miso"),TEXT("Toto"),TEXT("Bomi"),TEXT("Lumi")})
             Test->TestTrue(TEXT("At home by night"),Who(Id)->Routine->Stance()==ETownStance::Indoors && Who(Id)->IsHidden());
         Test->TestTrue(TEXT("Night owl"),!Who(TEXT("Nari"))->IsHidden());
-        Test->TestTrue(TEXT("Invited guests may enter"),Door(TEXT("Miso")) && Press());
+        Test->TestTrue(TEXT("Not even an invited guest wakes a sleeper"),Door(TEXT("Miso")) && Press() && !Rooms->IsChangingRooms());
+        Clock->SkipTo(ETownPhase::Morning);
+        Test->TestTrue(TEXT("Home and awake"),Routines->Send(*Who(TEXT("Miso")),ETownErrand::Home,true));
+        Test->TestTrue(TEXT("Guests may enter"),Door(TEXT("Miso")) && Press());
         return Wait(1.f);
     }
     case 6:
@@ -322,7 +325,6 @@ bool FTownLiveADay::Update()
         if (!Test->TestEqual(TEXT("Inside"),Rooms->CurrentAddress(),FName(TEXT("Miso")))) return true;
         Test->TestTrue(TEXT("The host is in the room"),!Miso->IsHidden() && Miso->Routine->HasGuest() && Miso->TalkPoint->bEnabled &&
             FVector::Dist2D(Miso->GetActorLocation(),Rooms->CurrentGrid()->GetActorLocation())<400.);
-        Clock->SkipTo(ETownPhase::Morning);
         Test->TestTrue(TEXT("A new day"),Clock->Day()==2 && Miso->Routine->HasGuest() && !Miso->IsHidden());
         Test->TestTrue(TEXT("Leave"),Door(NAME_None) && Press());
         return Wait(1.f);
@@ -480,6 +482,131 @@ bool FTownConversationJoinTest::RunTest(const FString& Parameters)
     FAutomationEditorCommonUtils::LoadMap(FPaths::ProjectContentDir()/TEXT("SubProject/Town/Orchard/L_Orchard.umap"));
     ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
     ADD_LATENT_AUTOMATION_COMMAND(FTownLiveAConversation(this,MakeShared<TownConversationTest::FDay>()));
+    ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+    return true;
+}
+
+namespace TownVisitTest
+{
+struct FDay
+{
+    double Deadline=FPlatformTime::Seconds()+60;
+    double Next=.4;
+    int32 Phase=0;
+};
+}
+
+DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownVisitNeighbors,FAutomationTestBase*,Test,TSharedPtr<TownVisitTest::FDay>,Day);
+
+bool FTownVisitNeighbors::Update()
+{
+    if (FPlatformTime::Seconds()>Day->Deadline)
+    {
+        Test->AddError(FString::Printf(TEXT("Visits timed out in phase %d"),Day->Phase));
+        return true;
+    }
+    UWorld* World=GEditor->PlayWorld;
+    if (!World || !World->HasBegunPlay() || World->GetTimeSeconds()<Day->Next) return false;
+    auto* PC=World->GetFirstPlayerController();
+    auto* Player=PC ? PC->GetPawn<ATownPlayerCharacter>() : nullptr;
+    if (!Test->TestNotNull(TEXT("Player"),Player)) return true;
+    auto* Neighbors=World->GetSubsystem<UTownNeighborSubsystem>();
+    auto* Routines=World->GetSubsystem<UTownRoutineSubsystem>();
+    auto* Clock=World->GetSubsystem<UTownClockSubsystem>();
+    auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
+    auto* Actions=World->GetSubsystem<UTownInteractionSubsystem>();
+    auto* Bond=Player->Friendship.Get();
+    if (Rooms->IsChangingRooms()) return false;
+    const auto Who=[&](FName Id){ return Neighbors->ResidentAt(Id); };
+    const auto Asleep=[&](FName Id){ return Who(Id)->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Asleep); };
+    // None is the way out. Returns whether the door opened.
+    const auto Use=[&](FName Address)
+    {
+        for (TActorIterator<ATownDoor> It(World);It;++It)
+        {
+            if (It->bExit!=Address.IsNone() || (!It->bExit && It->Address!=Address)) continue;
+            FVector Place=It->bExit ? It->Point->GetComponentLocation()+FVector(79,0,0) : It->Landing();
+            if (!It->bExit) Place.Z=92;
+            Player->SetActorLocation(Place,false,nullptr,ETeleportType::TeleportPhysics);
+            Player->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
+            return Rooms->IsChangingRooms();
+        }
+        return false;
+    };
+    const auto Wait=[&](float Seconds)
+    {
+        ++Day->Phase;
+        Day->Next=World->GetTimeSeconds()+Seconds;
+        return false;
+    };
+    switch (Day->Phase)
+    {
+    case 0:
+        Routines->Start();
+        Test->TestTrue(TEXT("A late riser at home but awake"),Routines->IsHome(*Who(TEXT("Nari"))) && !Routines->IsAsleepAtHome(*Who(TEXT("Nari"))));
+        Test->TestTrue(TEXT("The sleepyhead is in bed"),Routines->IsAsleepAtHome(*Who(TEXT("Bomi"))));
+        Bond->Invite(TEXT("Bomi"));
+        Test->TestFalse(TEXT("No visit to a sleeper, invited or not"),Use(TEXT("Bomi")));
+        Routines->Send(*Who(TEXT("Toto")),ETownErrand::Stroll,true);
+        Test->TestFalse(TEXT("An empty house needs an invitation"),Use(TEXT("Toto")));
+        Bond->Invite(TEXT("Toto"));
+        Test->TestTrue(TEXT("With one it opens"),Use(TEXT("Toto")));
+        return Wait(.6f);
+    case 1:
+        Test->TestTrue(TEXT("Nobody is copied into an empty house"),Rooms->CurrentAddress()==TEXT("Toto") &&
+            !Who(TEXT("Toto"))->Routine->HasGuest() && !Routines->IsHome(*Who(TEXT("Toto"))));
+        Test->TestTrue(TEXT("Back out"),Use(NAME_None));
+        return Wait(.6f);
+    case 2:
+        Test->TestFalse(TEXT("Still a stranger to Miso"),Bond->IsInvited(TEXT("Miso")));
+        Test->TestTrue(TEXT("Miso stays in"),Routines->Send(*Who(TEXT("Miso")),ETownErrand::Home,true));
+        Test->TestTrue(TEXT("Anybody may drop in on somebody awake"),Use(TEXT("Miso")));
+        return Wait(.6f);
+    case 3:
+    {
+        auto* Miso=Who(TEXT("Miso"));
+        Test->TestTrue(TEXT("Miso is here and awake"),Rooms->CurrentAddress()==TEXT("Miso") && !Miso->IsHidden() && Miso->Routine->HasGuest() && !Asleep(TEXT("Miso")));
+        Player->SetActorLocation(Miso->GetActorLocation()+FVector(95,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+        Test->TestTrue(TEXT("And talks"),Actions->StartInteraction(Player,Miso->TalkPoint).IsValid() && !Miso->TalkPoint->Dialogue.IsEmpty());
+        Clock->SkipTo(ETownPhase::Night);
+        return Wait(.3f);
+    }
+    case 4:
+        Test->TestFalse(TEXT("Nobody falls asleep in the middle of a talk"),Asleep(TEXT("Miso")));
+        Actions->CancelFor(Player);
+        return Wait(4.5f);
+    case 5:
+        Test->TestTrue(TEXT("Asleep with the guest still inside"),Asleep(TEXT("Miso")) && Rooms->CurrentAddress()==TEXT("Miso") &&
+            Who(TEXT("Miso"))->Routine->HasGuest() && !Who(TEXT("Miso"))->IsHidden());
+        Test->TestTrue(TEXT("The way out is never locked"),Use(NAME_None));
+        return Wait(.6f);
+    case 6:
+    {
+        auto* Miso=Who(TEXT("Miso"));
+        Test->TestTrue(TEXT("Outside again"),Rooms->CurrentAddress().IsNone() && Miso->IsHidden() && !Miso->Routine->HasGuest());
+        Bond->Invite(TEXT("Miso"));
+        Test->TestFalse(TEXT("The door stays shut until morning"),Use(TEXT("Miso")));
+        Clock->SkipTo(ETownPhase::Morning);
+        Routines->Send(*Miso,ETownErrand::Home,true);
+        Test->TestTrue(TEXT("Morning"),Use(TEXT("Miso")));
+        return Wait(.6f);
+    }
+    case 7:
+        Test->TestTrue(TEXT("Up again, no tag left behind"),!Asleep(TEXT("Miso")) && !Who(TEXT("Miso"))->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Resting));
+        Routines->Stop();
+        return true;
+    default: return true;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownVisitTest,"SubProject.Residents.VisitPIE",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FTownVisitTest::RunTest(const FString& Parameters)
+{
+    FAutomationEditorCommonUtils::LoadMap(FPaths::ProjectContentDir()/TEXT("SubProject/Town/Orchard/L_Orchard.umap"));
+    ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
+    ADD_LATENT_AUTOMATION_COMMAND(FTownVisitNeighbors(this,MakeShared<TownVisitTest::FDay>()));
     ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
     return true;
 }

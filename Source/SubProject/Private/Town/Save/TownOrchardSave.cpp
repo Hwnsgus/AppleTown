@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "Business/Cafe/TownCafeStaffSubsystem.h"
 #include "Business/Cafe/TownCafeSubsystem.h"
 #include "Business/Startup/TownBusinessSubsystem.h"
 #include "NPC/TownNeighborSubsystem.h"
@@ -17,6 +18,7 @@
 #include "Object/Collectible/TownAppleTree.h"
 #include "Object/Collectible/TownPickup.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Environment/TownIslandSubsystem.h"
 #include "Town/Harvest/TownForageSubsystem.h"
 #include "Town/Harvest/TownHarvestSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
@@ -109,6 +111,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
     if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.AddUObject(this,&ThisClass::Schedule);
     GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->OnChanged.AddUObject(this,&ThisClass::Schedule);
     // Time passes without any other change. Lose at most a minute of it.
     GetWorld()->GetTimerManager().SetTimer(Heartbeat,this,&ThisClass::Schedule,60.f,true);
@@ -177,6 +180,10 @@ UTownOrchardSave* UTownOrchardSaveSubsystem::Capture(ATownCharacterBase* Player)
     if (const auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Data->Loan=Loan->Owed();
     Data->Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Snapshot();
     Data->Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Snapshot();
+    const auto* Barista=GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>();
+    Data->CafeEmployee=Barista->Employee();
+    Data->CafeTill=Barista->Till();
+    Data->IslandSeed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
     Data->StarterReceived=StarterReceived;
     Data->Bag = Player->Inventory->Snapshot();
     Data->bRodEquipped = Player->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
@@ -212,6 +219,8 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     if (!UTownBusinessComponent::IsValidSnapshot(Save->Business) || !UTownStaffComponent::IsValidSnapshot(Save->Staff) ||
         !UTownLedgerComponent::IsValidSnapshot(Save->Ledger) || !UTownCafeStockComponent::IsValidSnapshot(Save->Shelf) ||
         !UTownLoanComponent::IsValidSnapshot(Save->Loan) || !UTownMuseumSubsystem::IsValidSnapshot(Save->Museum)) return false;
+    if (!UTownCafeStaffSubsystem::IsValidSnapshot(Save->CafeTill) ||
+        !UTownIslandSubsystem::IsValidSeed(Save->IslandSeed)) return false;
 
     const auto Known=FurnitureEvidence(*Save);
     if (!UTownStorageComponent::IsValidSnapshot(Save->Storage) || !UTownFurnitureBookComponent::IsValidSnapshot(Known)) return false;
@@ -272,6 +281,8 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
     }
     if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->Restore(Save->Loan);
     GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(Save->Museum);
+    verify(GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Restore(Save->IslandSeed));
+    verify(GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->Restore(Save->CafeEmployee,Save->CafeTill));
     if (Save->Version<4)
     {
         // Doors were open to everyone before invitations. Never lock the player's own belongings inside.
@@ -337,6 +348,7 @@ void UTownOrchardSaveSubsystem::Deinitialize()
     if (auto* Business=GetWorld()->GetSubsystem<UTownCafeSubsystem>(); Business && Business->Building())
         Business->Building()->Stock->OnChanged.RemoveAll(this);
     if (auto* Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>()) Museum->OnChanged.RemoveAll(this);
+    if (auto* Barista=GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()) Barista->OnChanged.RemoveAll(this);
     if (auto* Harvest=GetWorld()->GetSubsystem<UTownHarvestSubsystem>())
         Harvest->OnWorldItemsChanged.RemoveAll(this);
     if (auto* Decoration=GetWorld()->GetSubsystem<UTownDecorationSubsystem>())

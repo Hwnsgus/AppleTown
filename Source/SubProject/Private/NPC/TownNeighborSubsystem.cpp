@@ -10,7 +10,7 @@
 #include "Engine/World.h"
 #include "NPC/Character/TownNPCCharacter.h"
 #include "NPC/Dialogue/TownDialogue.h"
-#include "NPC/Schedule/TownRoutineComponent.h"
+#include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
@@ -164,11 +164,20 @@ bool UTownNeighborSubsystem::Admit(ATownCharacterBase* User,FName Address,FText&
 {
     // Only a resident's own house is private. The player's home and the empty shop have no resident.
     const auto* Resident=ResidentAt(Address);
+    if (!Resident) return true;
+    // Awake at home, anybody may drop in. Asleep, nobody may. An empty house opens only to somebody invited.
+    const auto* Routines=GetWorld()->GetSubsystem<UTownRoutineSubsystem>();
+    if (Routines->IsAsleepAtHome(*Resident))
+    {
+        Refusal=FText::Format(NSLOCTEXT("TownNeighbor","Sleeping","{0}|hpp(은,는) 자고 있어요. 일어나면 다시 와요."),Resident->Resident->DisplayName);
+        return false;
+    }
+    if (Routines->IsHome(*Resident)) return true;
     const auto* Bond=User ? User->FindComponentByClass<UTownFriendshipComponent>() : nullptr;
-    if (!Resident || !Bond || Bond->IsInvited(Resident->Resident->Id)) return true;
-    Refusal=FText::Format(Bond->Tier(Resident->Resident->Id)>=ETownFriendTier::Friend ?
-        NSLOCTEXT("TownNeighbor","Ask","문이 잠겨 있어요. {0}에게 말을 걸어 볼까요?") :
-        NSLOCTEXT("TownNeighbor","Locked","문이 잠겨 있어요. {0}|hpp(과,와) 친구가 되면 초대받아요."),Resident->Resident->DisplayName);
+    if (Bond && Bond->IsInvited(Resident->Resident->Id)) return true;
+    Refusal=FText::Format(Bond && Bond->Tier(Resident->Resident->Id)>=ETownFriendTier::Friend ?
+        NSLOCTEXT("TownNeighbor","Ask","지금은 집이 비었어요. {0}에게 말을 걸어 볼까요?") :
+        NSLOCTEXT("TownNeighbor","Locked","지금은 집이 비었어요. 집에 있을 때 들러 봐요."),Resident->Resident->DisplayName);
     return false;
 }
 

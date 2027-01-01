@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "AbilitySystemComponent.h"
 #include "Business/Cafe/TownBrewAbility.h"
+#include "Business/Cafe/TownCafeStaffSubsystem.h"
 #include "Business/Cafe/TownCafeStockComponent.h"
 #include "Business/Cafe/TownCafeSubsystem.h"
 #include "Core/GAS/TownInteractAbility.h"
@@ -67,6 +68,8 @@ void Stage(UWorld* World,int32 Step)
     switch (Step)
     {
     case 0:
+        // The employee would take the counter in the afternoon. Their own shift comes last.
+        World->GetSubsystem<UTownCafeStaffSubsystem>()->Stop();
         World->GetSubsystem<UTownClockSubsystem>()->SkipTo(ETownPhase::Afternoon);
         Stand(Building->CustomerSpot(1)+FVector(-330,40,0));
         Routines->Send(*Who(TEXT("Lumi")),ETownErrand::Cafe,true);
@@ -106,6 +109,32 @@ void Stage(UWorld* World,int32 Step)
     case 15: Snap(TEXT("Wrong")); break;
     case 16: PC->LeaveVisit(); Later(.5f); break;
     case 17: Snap(TEXT("Done")); break;
+    case 18:
+    {
+        auto* Staff=World->GetSubsystem<UTownCafeStaffSubsystem>();
+        for (auto* Resident : World->GetSubsystem<UTownNeighborSubsystem>()->Residents()) Routines->Send(*Resident,ETownErrand::Home,true);
+        Stand(Building->CustomerSpot(1)+FVector(-330,40,0));
+        Staff->Restore(TEXT("Miso"),0);
+        Staff->Start();
+        Later(2.5f); break;
+    }
+    case 19: Snap(TEXT("Commute")); break;
+    case 20:
+        if (!World->GetSubsystem<UTownCafeStaffSubsystem>()->IsOnShift()) { Later(.3f,true); return; }
+        Cafe->Seat(*Who(TEXT("Toto")),TEXT("Coffee"));
+        Stand(Building->CustomerSpot(0));
+        Press();
+        Later(.3f); break;
+    case 21: Snap(TEXT("StaffMenu")); break;
+    case 22: PC->ClickBag(FName(TEXT("CafeBuy"),2)); Later(1.f); break;
+    case 23:
+        if (const auto* Mine=Cafe->OrderOf(User); Mine && Mine->Stage!=ETownOrderStage::Pouring) { Later(.3f,true); return; }
+        Later(1.2f); break;
+    case 24: Snap(TEXT("StaffPour")); break;
+    case 25:
+        if (Cafe->OrderOf(User)) { Later(.3f,true); return; }
+        Later(.2f); break;
+    case 26: Snap(TEXT("StaffServed")); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("CafeGallery finished"));
         FPlatformMisc::RequestExit(false);

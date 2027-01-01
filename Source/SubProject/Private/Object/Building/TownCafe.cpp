@@ -25,15 +25,22 @@ ATownCafe::ATownCafe()
     };
     Counter=Block(TEXT("CounterBlock"),FVector(96,0,110),FVector(40,246,110));
     BackShelf=Block(TEXT("ShelfBlock"),FVector(-110,0,130),FVector(38,246,130));
-    Point=CreateDefaultSubobject<UTownInteractionPoint>(TEXT("Work"));
-    Point->SetupAttachment(GetRootComponent());
-    Point->SetMobility(EComponentMobility::Static);
-    Point->SetRelativeLocation(FVector(96,0,90));
-    Point->Radius=90.f;
-    Point->ReachLimit=100.f;
-    Point->Action=ETownAction::Work;
-    Point->DisplayName=NSLOCTEXT("Town","Cafe","몽글 카페");
-    Point->Prompt=NSLOCTEXT("Town","CafeWork","카페 들르기");
+    const auto Desk=[&](const TCHAR* Name,const FText& Prompt)
+    {
+        auto* Spot=CreateDefaultSubobject<UTownInteractionPoint>(Name);
+        Spot->SetupAttachment(GetRootComponent());
+        Spot->SetMobility(EComponentMobility::Static);
+        Spot->SetRelativeLocation(FVector(96,0,90));
+        Spot->Radius=90.f;
+        Spot->ReachLimit=100.f;
+        Spot->Action=ETownAction::Work;
+        Spot->DisplayName=NSLOCTEXT("Town","Cafe","몽글 카페");
+        Spot->Prompt=Prompt;
+        return Spot;
+    };
+    Point=Desk(TEXT("Work"),NSLOCTEXT("Town","CafeWork","카페 들르기"));
+    OrderPoint=Desk(TEXT("Order"),NSLOCTEXT("Town","CafeOrder","음료 주문하기"));
+    OrderPoint->bEnabled=false;
     Stock=CreateDefaultSubobject<UTownCafeStockComponent>(TEXT("Stock"));
     for (int32 I=0;I<Seats;++I)
     {

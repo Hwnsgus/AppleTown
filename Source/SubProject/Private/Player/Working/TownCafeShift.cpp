@@ -1,4 +1,5 @@
 #include "Player/Working/TownCafeShift.h"
+#include "Business/Cafe/TownCafeStaffSubsystem.h"
 #include "Business/Cafe/TownCafeSubsystem.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
@@ -22,6 +23,12 @@ bool UTownCafeShift::IsReading() const
 {
     auto* User=Worker();
     return User && User->GetWorld()->GetSubsystem<UTownCafeSubsystem>()->IsVisiting(User);
+}
+
+bool UTownCafeShift::IsOrdering() const
+{
+    auto* User=Worker();
+    return User && User->GetWorld()->GetSubsystem<UTownCafeSubsystem>()->IsOrdering(User);
 }
 
 const FTownOrder* UTownCafeShift::Ticket() const
@@ -79,9 +86,25 @@ void UTownCafeShift::Click(FName Button)
         }
         return;
     }
-    if (!IsOpen()) return;
     const int32 Index=Button.GetNumber()-1;
     const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
+    if (IsOrdering())
+    {
+        auto* User=Worker();
+        if (Is(TEXT("CafeSwap"))) User->GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->HandOver(User);
+        if (!Is(TEXT("CafeBuy")) || !TownCafe::Menu().IsValidIndex(Index)) return;
+        auto* Feedback=User->GetWorld()->GetSubsystem<UTownFeedback>();
+        switch (User->GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Buy(User,TownCafe::Menu()[Index].Id))
+        {
+        case ETownCafeResult::Ok: Feedback->Play(TEXT("Chat")); break;
+        case ETownCafeResult::Poor: Feedback->Notify(NSLOCTEXT("TownShift","Poor","가진 돈으로는 조금 모자라요."),TEXT("Full")); break;
+        case ETownCafeResult::NoStock: Feedback->Notify(NSLOCTEXT("TownShift","NoStock","재료가 다 떨어졌어요."),TEXT("Full")); break;
+        case ETownCafeResult::Busy: Feedback->Notify(NSLOCTEXT("TownShift","NoSeat","앞 손님이 있어요. 조금만 기다려요."),TEXT("Full")); break;
+        default: break;
+        }
+        return;
+    }
+    if (!IsOpen()) return;
     if (Is(TEXT("CafeMain")))
     {
         Primary();

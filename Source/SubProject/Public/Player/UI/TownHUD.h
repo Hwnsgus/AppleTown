@@ -33,6 +33,8 @@ private:
     void DrawCafe(ATownController* PC, ATownCharacterBase* User);
     // Reading the notice at the cafe, before the shift has started.
     void DrawCafeNotice(ATownController* PC, ATownCharacterBase* User);
+    // Ordering a drink from the resident at work.
+    void DrawCafeOrder(ATownController* PC, ATownCharacterBase* User);
     // Buttons and orders in the player's shop, drawn over the room.
     void DrawOwner(ATownController* PC, ATownCharacterBase* User);
     // The shop's papers. Returns false while none are open.

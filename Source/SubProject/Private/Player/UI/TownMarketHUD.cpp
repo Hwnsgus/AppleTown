@@ -44,6 +44,7 @@ bool ATownHUD::DrawVisit(ATownController* PC,ATownCharacterBase* User)
     else if (Player->GetSubsystem<UTownCraftTable>()->IsOpen()) DrawCraft(PC,User);
     else if (Player->GetSubsystem<UTownCafeShift>()->IsOpen()) DrawCafe(PC,User);
     else if (Player->GetSubsystem<UTownCafeShift>()->IsReading()) DrawCafeNotice(PC,User);
+    else if (Player->GetSubsystem<UTownCafeShift>()->IsOrdering()) DrawCafeOrder(PC,User);
     else return DrawDesk(PC,User);
     return true;
 }

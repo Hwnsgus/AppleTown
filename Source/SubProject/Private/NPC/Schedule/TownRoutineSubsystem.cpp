@@ -100,6 +100,25 @@ TConstArrayView<ETownErrand> UTownRoutineSubsystem::Plan(ETownPersonality Person
     }
 }
 
+bool UTownRoutineSubsystem::IsBedtime(ETownPersonality Personality,ETownPhase Phase)
+{
+    return Phase==ETownPhase::Night ? !IsAwake(Personality,Phase) :
+        Phase==ETownPhase::Morning && Personality==ETownPersonality::Lazy;
+}
+
+bool UTownRoutineSubsystem::IsHome(const ATownNPCCharacter& Resident) const
+{
+    return Resident.Routine->Stance()==ETownStance::Indoors;
+}
+
+bool UTownRoutineSubsystem::IsAsleepAtHome(const ATownNPCCharacter& Resident) const
+{
+    if (!IsHome(Resident)) return false;
+    // With a guest in the room their own state is the truth. Otherwise nobody sees them, and the hour decides.
+    return Resident.Routine->HasGuest() ? Resident.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Asleep) :
+        IsBedtime(Resident.Resident->Personality,GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase());
+}
+
 float UTownRoutineSubsystem::Pace(ETownPersonality Personality)
 {
     switch (Personality)
@@ -204,7 +223,9 @@ void UTownRoutineSubsystem::Step(ATownNPCCharacter& Resident)
     if (Routine.Stance()==ETownStance::Away) return;
     if (Routine.Stance()!=ETownStance::Walking)
     {
-        if (Now()>=Routine.Deadline() && !Routine.HasGuest()) Decide(Resident,false);
+        if (Now()<Routine.Deadline()) return;
+        if (Routine.HasGuest()) TurnIn(Resident);
+        else Decide(Resident,false);
         return;
     }
     FVector Waypoint;
@@ -609,8 +630,7 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
     const auto* Grid=Rooms->CurrentGrid();
     if (!Grid) return;
     const auto Phase=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase();
-    const bool bSleepy=Phase==ETownPhase::Night ||
-        (Phase==ETownPhase::Morning && Resident.Resident->Personality==ETownPersonality::Lazy);
+    const bool bSleepy=IsBedtime(Resident.Resident->Personality,Phase);
     Resident.SetActorHiddenInGame(false);
     Resident.TalkPoint->bEnabled=true;
     Resident.Routine->SetGuest(true);
@@ -675,8 +695,19 @@ void UTownRoutineSubsystem::StepOut(ATownNPCCharacter& Resident,FName Address)
     Resident.Routine->Arrive(ETownStance::Idle,Soon(1,3),NAME_None);
 }
 
+void UTownRoutineSubsystem::TurnIn(ATownNPCCharacter& Resident)
+{
+    // A host goes to bed, or gets up, with the guest still in the room. The way out never asks for permission.
+    Resident.Routine->SetDeadline(Now()+30.);
+    const auto Phase=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase();
+    if (Resident.IsHidden() || IsAsleepAtHome(Resident)==IsBedtime(Resident.Resident->Personality,Phase)) return;
+    GetUp(Resident,Resident.GetActorLocation());
+    Welcome(Resident);
+}
+
 void UTownRoutineSubsystem::OnPhase(int32 Day,ETownPhase Phase)
 {
+    for (auto* Resident : Residents()) if (Resident->Routine->HasGuest()) Resident->Routine->SetDeadline(Now());
     // A skip has already moved everybody to the new quarter.
     if (bSettled)
     {

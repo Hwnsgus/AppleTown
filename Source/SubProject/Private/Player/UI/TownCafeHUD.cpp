@@ -6,6 +6,8 @@
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "NPC/Character/TownNPCCharacter.h"
+#include "NPC/Personality/TownResidentData.h"
 #include "Player/UI/TownCanvas.h"
 #include "Player/Working/TownCafeShift.h"
 
@@ -167,4 +169,46 @@ void ATownHUD::DrawCafeNotice(ATownController* PC,ATownCharacterBase* User)
     UI.Text(FString::Printf(TEXT("남은 재료 %d잔      언제든 그만둘 수 있어요"),Cafe->CupsLeft()),X+300,Y+210,18,Teal,540);
     UI.Button(TEXT("CafeBegin"),TEXT("알바 시작"),X+76,Y+250,270,54,Teal);
     UI.Button(TEXT("Leave"),TEXT("F   다음에"),X+364,Y+250,160,54,Pale);
+}
+
+void ATownHUD::DrawCafeOrder(ATownController* PC,ATownCharacterBase* User)
+{
+    FBagCanvas UI(*this,Canvas,PC);
+    const auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>();
+    const auto* Wallet=User->FindComponentByClass<UTownWalletComponent>();
+    const auto* Staff=Cast<ATownNPCCharacter>(Cafe->Staff());
+    if (Wallet) UI.Coins(UTownWalletComponent::Format(Wallet->Balance()).ToString(),UI.Width-188,28,158);
+    // The counter stays in view, like the panel for work.
+    const float X=(UI.Width-960)*.5f,Y=UI.Height-262;
+    UI.Box(X-3,Y+6,966,246,38,Ink);
+    UI.Box(X,Y,960,244,36,Cream);
+    const FString Name=Staff ? Staff->Resident->DisplayName.ToString() : FString();
+    if (const auto* Mine=Cafe->OrderOf(User))
+    {
+        const auto* Drink=TownCafe::Find(Mine->Drink);
+        UI.Icon(Icons.FindRef(TownCafe::Art(Drink->Mix)),X+150,Y+118,140);
+        UI.Text(FText::Format(NSLOCTEXT("TownShift","Making","{0}|hpp(이,가) {1}|hpp(을,를) 만들고 있어요"),FText::FromString(Name),Drink->Name).ToString(),X+540,Y+78,25,Ink,620);
+        const float Fill=Mine->Stage==ETownOrderStage::Waiting ? 0.f : Mine->Stage==ETownOrderStage::Pouring ? Cafe->Fill(Cafe->Staff()) : 1.f;
+        UI.Box(X+300,Y+108,480,24,12,Mist);
+        if (480*Fill>=24) UI.Box(X+300,Y+108,480*Fill,24,12,Honey);
+        UI.Text(TEXT("받을 때 값을 내요. 그만두면 돈은 그대로예요."),X+540,Y+158,18,Teal,620);
+        UI.Button(TEXT("Leave"),TEXT("F   그만두기"),X+450,Y+182,180,44,Pale);
+        return;
+    }
+    UI.Text(FString::Printf(TEXT("%s    어떤 음료로 줄까?"),*Name),X+300,Y+36,25,Ink,500);
+    UI.Text(FString::Printf(TEXT("남은 재료 %d잔"),Cafe->CupsLeft()),X+842,Y+36,18,Teal,180);
+    const auto Drinks=TownCafe::Menu();
+    for (int32 I=0;I<Drinks.Num();++I)
+    {
+        const float L=X+24+I*153,T=Y+62;
+        const bool bCan=Cafe->CupsLeft()>0 && Wallet && Wallet->CanPay(Drinks[I].Price),bHover=UI.Hover(L,T,147,122);
+        UI.Box(L,T,147,122,24,bHover ? Honey : bCan ? Mint : Mist);
+        UI.Box(L+4,T+4,139,114,21,Cream);
+        UI.Icon(Icons.FindRef(TownCafe::Art(Drinks[I].Mix)),L+73,T+40,68);
+        UI.Text(Drinks[I].Name.ToString(),L+73,T+82,18,Ink,130);
+        UI.Text(Money(Drinks[I].Price),L+73,T+104,17,Teal,130);
+        UI.Hit(FName(TEXT("CafeBuy"),I+1),L,T,147,122);
+    }
+    UI.Button(TEXT("CafeSwap"),TEXT("교대하고 알바하기"),X+282,Y+192,210,42,Mint);
+    UI.Button(TEXT("Leave"),TEXT("F   다음에"),X+508,Y+192,170,42,Pale);
 }

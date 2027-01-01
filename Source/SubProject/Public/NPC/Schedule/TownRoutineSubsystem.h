@@ -41,6 +41,11 @@ public:
     void StepOut(ATownNPCCharacter& Resident,FName Address);
     // Whether this personality is up and about in this quarter.
     static bool IsAwake(ETownPersonality Personality,ETownPhase Phase) { return Plan(Personality,Phase)[0]!=ETownErrand::Home; }
+    // Whoever is at home in this quarter is in bed. The night owl is never one of them.
+    static bool IsBedtime(ETownPersonality Personality,ETownPhase Phase);
+    // At home right now, and whether they can open the door.
+    bool IsHome(const ATownNPCCharacter& Resident) const;
+    bool IsAsleepAtHome(const ATownNPCCharacter& Resident) const;
 
 private:
     struct FPlanStop
@@ -78,6 +83,7 @@ private:
     void GetUp(ATownNPCCharacter& Resident,const FVector& Ground);
     void GoIndoors(ATownNPCCharacter& Resident);
     void Welcome(ATownNPCCharacter& Resident);
+    void TurnIn(ATownNPCCharacter& Resident);
     void FaceTo(ATownNPCCharacter& Resident,const FVector& Point) const;
     FVector StandingSpot(const ATownNPCCharacter& Resident) const;
 

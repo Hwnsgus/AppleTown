@@ -1,4 +1,5 @@
 #include "Town/TownGameMode.h"
+#include "Business/Cafe/TownCafeStaffSubsystem.h"
 #include "Player/Input/TownController.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Player/UI/TownHUD.h"
@@ -23,4 +24,5 @@ void ATownGameMode::StartPlay()
     if (GIsAutomationTesting) return;
     GetWorld()->GetSubsystem<UTownForageSubsystem>()->Start();
     GetWorld()->GetSubsystem<UTownRoutineSubsystem>()->Start();
+    GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->Start();
 }
