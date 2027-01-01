@@ -1,6 +1,7 @@
 #include "Town/Museum/TownGallerySubsystem.h"
 #include "Algo/Find.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/CollisionProfile.h"
 #include "Engine/Level.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -72,7 +73,8 @@ void UTownGallerySubsystem::Dress(FName Address)
     auto* Model=Walls->GetStaticMeshComponent();
     Model->SetMobility(EComponentMobility::Movable);
     Model->SetStaticMesh(Mesh);
-    Model->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    // Setting only the collision type is undone: a static mesh actor takes it from its mesh again.
+    Model->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
     // The room is lit from above and by the sun. Walls this tall would put half of the exhibits in the dark.
     Model->SetCastShadow(false);
     if (Room->View==ERoomView::Fixed)
