@@ -35,6 +35,30 @@ void ATownRoomCamera::Exhibit(const FVector& RoomCenter)
     if (Target.IsValid()) SetActorLocation(Home+Offset());
 }
 
+void ATownRoomCamera::FrameRoom(const FVector& RoomCenter)
+{
+    bFollow=false;
+    Target.Reset();
+    SetActorTickEnabled(false);
+    SetActorLocationAndRotation(RoomCenter+FVector(-1240,0,775),FRotator(-28,0,0));
+    auto* Lens=GetCameraComponent();
+    Lens->SetFieldOfView(55.f);
+    Lens->SetAspectRatio(16.f/9.f);
+    Lens->SetConstraintAspectRatio(false);
+    auto& Light=Lens->PostProcessSettings;
+    Light.bOverride_AutoExposureBias=true;
+    Light.AutoExposureBias=.75f;
+    Light.bOverride_VignetteIntensity=true;
+    Light.VignetteIntensity=.06f;
+    // Soften the island sun's contrast and lift the shop's shaded corners locally.
+    Light.bOverride_ColorContrast=true;
+    Light.ColorContrast=FVector4(1,1,1,.82);
+    Light.bOverride_ColorGamma=true;
+    Light.ColorGamma=FVector4(1.08,1,.98,1);
+    Light.bOverride_ColorSaturation=true;
+    Light.ColorSaturation=FVector4(1,1,1,.87);
+}
+
 FVector ATownRoomCamera::Offset() const
 {
     const FVector Away=Target->GetActorLocation()-Center;

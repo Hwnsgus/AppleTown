@@ -3,7 +3,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "TownGallerySubsystem.generated.h"
 
-// Turns a museum wing into a place to look at things: tall walls and a foyer around the room, and a low view along it.
+// Pairs each full-screen interior with the camera its walls and foreground were built for.
 // Everything is added to the streamed room while the screen is dark, so the edited levels stay as they are.
 UCLASS()
 class SUBPROJECT_API UTownGallerySubsystem : public UWorldSubsystem

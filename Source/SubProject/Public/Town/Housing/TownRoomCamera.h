@@ -32,6 +32,8 @@ public:
     void Follow(const AActor* Visitor,const FVector& RoomCenter);
     // Looks along a hall from behind the visitor instead of down on its floor plan. Needs tall walls around the room.
     void Exhibit(const FVector& RoomCenter);
+    // The front floor extension and exit mat are projected for this exact eye position.
+    void FrameRoom(const FVector& RoomCenter);
 
 private:
     TWeakObjectPtr<const AActor> Target;

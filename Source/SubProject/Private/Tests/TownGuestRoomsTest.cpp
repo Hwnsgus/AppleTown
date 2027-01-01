@@ -5,6 +5,7 @@
 #include "Business/Startup/TownTrades.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/GAS/TownRestAbility.h"
+#include "Engine/Level.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "NPC/TownNeighborSubsystem.h"
@@ -54,6 +55,18 @@ void CheckPlace(FAutomationTestBase& Test,FParty& P,int32 Who,FName Address)
     Test.TestTrue(At(TEXT("On the floor")),Me->GetCharacterMovement()->IsMovingOnGround() && Copy->GetCharacterMovement()->IsMovingOnGround());
     const auto* View=P[Who].PC()->GetViewTarget();
     Test.TestTrue(At(TEXT("View")),Address.IsNone() ? View==Me : View->IsA<ATownRoomCamera>() && View->GetLevel()==P[Who].Get<UTownRoomSubsystem>()->CurrentGrid()->GetLevel());
+    if (Address==UTownMuseumSubsystem::Hall || Address==TEXT("Boutique"))
+    {
+        const auto* Camera=Cast<ATownRoomCamera>(View);
+        const auto Center=P[Who].Get<UTownRoomSubsystem>()->CurrentGrid()->GetActorLocation();
+        Test.TestTrue(At(TEXT("Same fixed interior framing")),Camera && !Camera->bFollow &&
+            Camera->GetActorLocation().Equals(Center+FVector(-1240,0,775),.1) &&
+            Camera->GetActorRotation().Equals(FRotator(-28,0,0),.01) && Camera->GetCameraComponent()->FieldOfView==55.f);
+        int32 Shells=0;
+        for (const AActor* Actor : View->GetLevel()->Actors)
+            if (IsValid(Actor) && Actor->ActorHasTag(TEXT("Gallery"))) ++Shells;
+        Test.TestEqual(At(TEXT("One interior shell")),Shells,1);
+    }
 }
 
 int32 Furniture(const FWindow& In,FName Address)
@@ -400,6 +413,8 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
     Step(TEXT("One stays"),[this,Party,&P]{ CheckPlace(*this,P,1,TEXT("Miso")); return TestTrue(TEXT("The room stays too"),P[0].Get<UTownRoomSubsystem>()->IsOccupied(TEXT("Miso"))); });
     Go({1},NAME_None);
 
+    Go({1,2},TEXT("Boutique"));
+    Go({1,2},NAME_None);
     // The museum and its galleries.
     Step(TEXT("Something to see"),[this,Party,&P]
     {
