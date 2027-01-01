@@ -88,6 +88,14 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
                 UI.Box(L+13+13*J,T+Tall*.5f+3*J,20,14,7,Tint);
             }
         }
+        else if (App==ETownPhoneApp::Invite)
+        {
+            // A friend and a plus.
+            UI.Box(L+17,T+Tall*.5f-15,13,13,6,Honey);
+            UI.Box(L+13,T+Tall*.5f,21,14,7,Honey);
+            UI.Box(L+33,T+Tall*.5f-8,15,5,2,Mint);
+            UI.Box(L+38,T+Tall*.5f-13,5,15,2,Mint);
+        }
         else UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+Tall*.5f,FMath::Min(42.f,Tall-5));
         UI.Text(View->AppName(App),X+W*.5f,T+Tall*.5f,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
         if (App==ETownPhoneApp::Gifts)

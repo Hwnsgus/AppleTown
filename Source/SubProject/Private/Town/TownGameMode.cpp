@@ -33,7 +33,7 @@ void ATownGameMode::InitGame(const FString& MapName,const FString& Options,FStri
 void ATownGameMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
 {
     Super::PreLogin(Options,Address,UniqueId,ErrorMessage);
-    if (ErrorMessage.IsEmpty() && !GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->MayEnter(Options)) ErrorMessage=TEXT("Not welcome");
+    if (ErrorMessage.IsEmpty()) ErrorMessage=GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Refusal(Options);
 }
 
 FString ATownGameMode::InitNewPlayer(APlayerController* NewPlayer,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal)

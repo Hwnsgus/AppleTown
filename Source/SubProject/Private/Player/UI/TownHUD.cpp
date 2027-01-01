@@ -56,7 +56,11 @@ void ATownHUD::BeginPlay()
         for (const auto& Good : Trade.Goods) if (!Icons.Contains(Good.Icon)) AddIcon(Good.Icon,Good.Icon);
     for (const FName Art : {TEXT("DrinkOdd"),TEXT("CafeMug"),TEXT("CafeGlass"),TEXT("CafeCoffee"),TEXT("CafeTea"),
         TEXT("CafeApple"),TEXT("CafeMilk"),TEXT("CafeHoney"),TEXT("CafePetal")}) AddIcon(Art,Art);
-    for (int32 I=0;I<int32(ETownPhoneApp::Count);++I) AddIcon(UTownPhoneView::AppArt(ETownPhoneApp(I)),UTownPhoneView::AppArt(ETownPhoneApp(I)));
+    for (int32 I=0;I<int32(ETownPhoneApp::Count);++I)
+    {
+        // Some apps are drawn by hand.
+        if (const FName Art=UTownPhoneView::AppArt(ETownPhoneApp(I));!Art.IsNone()) AddIcon(Art,Art);
+    }
     for (auto Type : {ETownPath::Earth,ETownPath::Stone,ETownPath::Deck})
         AddIcon(TownDecoration::PathArt(Type),TownDecoration::PathArt(Type));
 }

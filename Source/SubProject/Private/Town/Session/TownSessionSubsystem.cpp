@@ -1,4 +1,5 @@
 #include "Town/Session/TownSessionSubsystem.h"
+#include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Trade/TownDealSubsystem.h"
@@ -13,16 +14,31 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "IPAddress.h"
+#include "Misc/NetworkVersion.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
+#include "Town/Session/TownNameSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "TownSession"
 
 namespace
 {
 const TCHAR* const CallerOption=TEXT("Visitor");
+const TCHAR* const VersionOption=TEXT("Build");
+const TCHAR* const KeyOption=TEXT("Door");
+const TCHAR* const GameTitle=TEXT("AppleTown");
+// Raise this when two games with the same save version no longer understand each other.
+constexpr int32 TalkVersion=1;
+const TCHAR* const AddressDriver=TEXT("/Script/OnlineSubsystemUtils.IpNetDriver");
+
+// Which kind of connection the next world opens or joins with.
+void UseDriver(const TCHAR* Driver)
+{
+    auto* Entry=GEngine->NetDriverDefinitions.FindByPredicate([](const FNetDriverDefinition& Each){ return Each.DefName==NAME_GameNetDriver; });
+    if (Entry) Entry->DriverClassName=Entry->DriverClassNameFallback=FName(Driver);
+}
 }
 
 void UTownSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -30,6 +46,8 @@ void UTownSessionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
     GEngine->OnNetworkFailure().AddUObject(this,&ThisClass::OnNetworkFailure);
     GEngine->OnTravelFailure().AddUObject(this,&ThisClass::OnTravelFailure);
+    FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this,&ThisClass::OnArrived);
+    UseLine(MakeTownSteamLine());
 }
 
 void UTownSessionSubsystem::Deinitialize()
@@ -39,19 +57,139 @@ void UTownSessionSubsystem::Deinitialize()
         GEngine->OnNetworkFailure().RemoveAll(this);
         GEngine->OnTravelFailure().RemoveAll(this);
     }
+    FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
+    FTSTicker::RemoveTicker(Packing);
+    Line.Reset();
     Super::Deinitialize();
 }
 
 bool UTownSessionSubsystem::Open(int32 Number)
+{
+    return Listen(Number,AddressDriver);
+}
+
+bool UTownSessionSubsystem::Listen(int32 Number,const TCHAR* Driver)
 {
     auto* World=GetWorld();
     if (!World || World->GetNetMode()!=NM_Standalone || Number<0 || Number>MAX_uint16 ||
         !World->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid()) return false;
     FURL Url;
     Url.Port=Number;
+    UseDriver(Driver);
     if (!World->Listen(Url)) return false;
     UE_LOG(LogTemp,Display,TEXT("The island is open on port %d"),Port());
     return true;
+}
+
+void UTownSessionSubsystem::UseLine(TUniquePtr<ITownFriendLine> New)
+{
+    Line=MoveTemp(New);
+    if (!Line) return;
+    Line->OnRoom=[this](bool bMade){ OnRoom(bMade); };
+    Line->OnWindow=[this]{ if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(Patience); };
+    Line->OnInvited=[this](const FTownRoomSign* Sign){ OnInvited(Sign); };
+    Line->OnWay=[this](const FString& Address){ OnWay(Address); };
+}
+
+void UTownSessionSubsystem::Tell(const FText& Words) const
+{
+    if (GetWorld()) GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Words,TEXT("Bag"));
+}
+
+FString UTownSessionSubsystem::Version()
+{
+    return FString::Printf(TEXT("%s-%d-%d"),*FNetworkVersion::GetProjectVersion(),UTownOrchardSave::CurrentVersion,TalkVersion);
+}
+
+bool UTownSessionSubsystem::CanInvite() const
+{
+    return GetWorld() && GetWorld()->GetNetMode()!=NM_Client;
+}
+
+void UTownSessionSubsystem::Invite()
+{
+    if (!CanInvite()) return;
+    if (!Line || !Line->IsReady()) { Tell(LOCTEXT("NoSteam","스팀을 먼저 켜고 게임을 다시 시작해 주세요.")); return; }
+    if (IsOpen())
+    {
+        if (bHasRoom) AskFriends();
+        else if (OurKey.IsEmpty()) Tell(LOCTEXT("ByAddress","지금은 주소로 들어오는 섬이라 초대할 수 없어요."));
+        return;
+    }
+    if (!Listen(DefaultPort,Line->Driver())) { Tell(LOCTEXT("NotOpen","섬을 열지 못했어요. 잠시 뒤에 다시 해 주세요.")); return; }
+    OurKey=FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    Tell(LOCTEXT("Opening","친구를 부를 준비를 하고 있어요."));
+    Line->MakeRoom({GameTitle,Version(),OurKey},MaxPeople);
+}
+
+void UTownSessionSubsystem::OnRoom(bool bMade)
+{
+    // Closed again in the meantime.
+    if (!IsOpen() || OurKey.IsEmpty()) { Line->Depart(); return; }
+    bHasRoom=bMade;
+    if (bMade) { AskFriends(); return; }
+    Close();
+    Tell(LOCTEXT("NoRoom","스팀에 방을 만들지 못했어요. 잠시 뒤에 다시 해 주세요."));
+}
+
+void UTownSessionSubsystem::AskFriends()
+{
+    const auto Help=[this]{ Tell(LOCTEXT("NoWindow","초대 창이 안 보이면 스팀 친구 목록에서 친구를 골라 초대해 주세요.")); };
+    if (!Line->AskFriends()) { Help(); return; }
+    // Steam does not say when its window cannot be shown over the game.
+    GetWorld()->GetTimerManager().SetTimer(Patience,FTimerDelegate::CreateWeakLambda(this,Help),3.f,false);
+}
+
+void UTownSessionSubsystem::OnInvited(const FTownRoomSign* Sign)
+{
+    auto* World=GetWorld();
+    if (!World) return;
+    if (!Sign || Sign->Game!=GameTitle || Sign->Key.IsEmpty()) { Tell(LOCTEXT("BadInvitation","끝난 초대이거나 이 게임의 초대가 아니에요.")); return; }
+    if (Sign->Version!=Version()) { Tell(LOCTEXT("Version","친구와 게임 버전이 달라요.")); return; }
+    // Nobody is sent home because their host went out.
+    if (IsOpen() && World->GetNetDriver()->ClientConnections.Num()) { Tell(LOCTEXT("HasGuests","지금 친구가 놀러 와 있어요. 친구가 돌아간 뒤에 다시 수락해 주세요.")); return; }
+    TheirKey=Sign->Key;
+    FTSTicker::RemoveTicker(Packing);
+    Packing=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,[this](float){ return SetOut(); }),.25f);
+}
+
+bool UTownSessionSubsystem::SetOut()
+{
+    auto* World=GetWorld();
+    const auto* Context=GetGameInstance()->GetWorldContext();
+    if (!World || World->bIsTearingDown || !World->HasBegunPlay() || !Context || !Context->TravelURL.IsEmpty() || Context->PendingNetGame) return true;
+    // Home first, from wherever we are.
+    if (World->GetNetMode()==NM_Client)
+    {
+        if (!World->GetTimerManager().IsTimerActive(Leaving)) Leave();
+        return true;
+    }
+    if (IsOpen()) { Close(); return true; }
+    const auto* PC=GetGameInstance()->GetFirstLocalPlayerController(World);
+    const auto* User=PC ? PC->GetPawn<ATownCharacterBase>() : nullptr;
+    // Nobody leaves before their own island is there and they have a name.
+    if (!User || World->GetTimeSeconds()<2. ||
+        (World->GetSubsystem<UTownOrchardSaveSubsystem>()->IsKeeping() && UTownNameSubsystem::Chosen(User).IsEmpty())) return true;
+    Packing.Reset();
+    Tell(LOCTEXT("SetOut","친구의 섬으로 가고 있어요."));
+    Line->Follow();
+    return false;
+}
+
+void UTownSessionSubsystem::OnWay(const FString& Address)
+{
+    if (!Address.IsEmpty() && !TheirKey.IsEmpty() && Go(Address,Line->Driver())) return;
+    TheirKey.Reset();
+    Line->Depart();
+    Tell(LOCTEXT("NoAnswer","친구의 섬에 연결하지 못했어요."));
+}
+
+void UTownSessionSubsystem::OnArrived(UWorld* World)
+{
+    // At home again, for whatever reason. The friend's room is not ours any more.
+    if (!World || World->GetGameInstance()!=GetGameInstance() || World->GetNetMode()!=NM_Standalone || !Line || Packing.IsValid()) return;
+    TheirKey.Reset();
+    Line->Depart();
 }
 
 void UTownSessionSubsystem::Close()
@@ -73,6 +211,10 @@ void UTownSessionSubsystem::Finish()
         return;
     }
     if (IsOpen()) GEngine->ShutdownWorldNetDriver(World);
+    if (!OurKey.IsEmpty() && Line) Line->Depart();
+    OurKey.Reset();
+    bHasRoom=false;
+    World->GetTimerManager().ClearTimer(Patience);
     Guests->SetClosing(false);
 }
 
@@ -123,13 +265,16 @@ void UTownSessionSubsystem::SeeOff()
 
 FString UTownSessionSubsystem::LoginOptions() const
 {
-    return FString::Printf(TEXT("%s=%s"),CallerOption,*Me.ToString(EGuidFormats::Digits));
+    return FString::Printf(TEXT("%s=%s?%s=%s?%s=%s"),CallerOption,*Me.ToString(EGuidFormats::Digits),VersionOption,*Version(),KeyOption,*TheirKey);
 }
 
-bool UTownSessionSubsystem::MayEnter(const FString& Options) const
+FString UTownSessionSubsystem::Refusal(const FString& Options) const
 {
     const FString Id=UGameplayStatics::ParseOption(Options,CallerOption);
-    return !Id.IsEmpty() && !Unwelcome.Contains(Id);
+    if (UGameplayStatics::ParseOption(Options,VersionOption)!=Version()) return TEXT("Other version");
+    // Without the key somebody knows our Steam number but has not been in our room.
+    if (Id.IsEmpty() || Unwelcome.Contains(Id) || UGameplayStatics::ParseOption(Options,KeyOption)!=OurKey) return TEXT("Not welcome");
+    return FString();
 }
 
 void UTownSessionSubsystem::Remember(const APlayerController& Guest,const FString& Options)
@@ -159,11 +304,20 @@ bool UTownSessionSubsystem::Join(const FString& Address)
     for (const TCHAR C : Clean)
         if (!FChar::IsAlnum(C) && C!=TEXT('.') && C!=TEXT(':') && C!=TEXT('-')) return false;
     if (!PC || Clean.IsEmpty() || World->GetNetMode()!=NM_Standalone) return false;
-    const FURL Url(nullptr,*Clean,TRAVEL_Absolute);
-    if (!Url.Valid || Url.Host.IsEmpty()) return false;
+    TheirKey.Reset();
+    return Go(Clean,AddressDriver);
+}
+
+bool UTownSessionSubsystem::Go(const FString& Address,const TCHAR* Driver)
+{
+    auto* World=GetWorld();
+    auto* PC=World ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr;
+    const FURL Url(nullptr,*Address,TRAVEL_Absolute);
+    if (!PC || World->GetNetMode()!=NM_Standalone || !Url.Valid || Url.Host.IsEmpty()) return false;
+    UseDriver(Driver);
     Pending=FText::GetEmpty();
     if (!Me.IsValid()) Me=World->GetSubsystem<UTownOrchardSaveSubsystem>()->VisitorId();
-    PC->ClientTravel(Clean,TRAVEL_Absolute);
+    PC->ClientTravel(Address,TRAVEL_Absolute);
     return true;
 }
 
@@ -204,12 +358,14 @@ void UTownSessionSubsystem::OnNetworkFailure(UWorld* World,UNetDriver* Driver,EN
 {
     // Several windows can share one engine. While still knocking, the engine names only the connection.
     if (World ? World->GetGameInstance()!=GetGameInstance() : !IsKnocking(Driver)) return;
+    // Turned away at the door, so no map is loaded that would tell us.
+    if (!World && Line && !TheirKey.IsEmpty()) { TheirKey.Reset(); Line->Depart(); }
     // A host hears about every guest who drops out.
     if (!Pending.IsEmpty() || IsOpen()) return;
     UE_LOG(LogTemp,Display,TEXT("Connection ended: %s %s"),ENetworkFailure::ToString(Type),*Error);
     if (Error.Contains(TEXT("Server full"))) Pending=LOCTEXT("Full","친구의 섬이 꽉 찼어요.");
     else if (Error.Contains(TEXT("Not welcome"))) Pending=LOCTEXT("NotNow","지금은 이 섬에 놀러 갈 수 없어요.");
-    else if (Type==ENetworkFailure::OutdatedClient || Type==ENetworkFailure::OutdatedServer)
+    else if (Error.Contains(TEXT("Other version")) || Type==ENetworkFailure::OutdatedClient || Type==ENetworkFailure::OutdatedServer)
         Pending=LOCTEXT("Version","친구와 게임 버전이 달라요.");
     else if (World && World->GetNetMode()==NM_Client) Pending=LOCTEXT("Lost","친구의 섬과 연결이 끊겨 돌아왔어요.");
     else Pending=LOCTEXT("NoAnswer","친구의 섬에 연결하지 못했어요.");

@@ -77,6 +77,7 @@ TArray<ETownPhoneApp> UTownPhoneView::Apps() const
     // Only the host looks after guests, and only while the island is open.
     if (const auto* Player=User(); Player && !Player->IsVisitor() &&
         GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->IsOpen()) All.Add(ETownPhoneApp::Visitors);
+    if (GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->CanInvite()) All.Add(ETownPhoneApp::Invite);
     return All;
 }
 
@@ -94,6 +95,7 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
     case ETownPhoneApp::Storage: return TEXT("창고");
     case ETownPhoneApp::Gifts: return TEXT("이사 선물 받기");
     case ETownPhoneApp::Visitors: return TEXT("놀러 온 친구");
+    case ETownPhoneApp::Invite: return TEXT("친구 초대");
     default: break;
     }
     // Homes, the shop, public rooms and the island each have their own word.
@@ -107,7 +109,7 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
 
 FName UTownPhoneView::AppArt(ETownPhoneApp App)
 {
-    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts"),NAME_None};
+    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts"),NAME_None,NAME_None};
     static_assert(UE_ARRAY_COUNT(Art)==int32(ETownPhoneApp::Count));
     return Art[int32(App)];
 }
@@ -142,6 +144,8 @@ void UTownPhoneView::Launch(ETownPhoneApp App)
         Asked=INDEX_NONE;
         GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Bag"));
         break;
+    // Steam's own window comes over the game.
+    case ETownPhoneApp::Invite: Close(); GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Invite(); break;
     default: break;
     }
 }

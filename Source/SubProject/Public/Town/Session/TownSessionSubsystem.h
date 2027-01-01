@@ -1,14 +1,16 @@
 #pragma once
 
+#include "Containers/Ticker.h"
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/TimerHandle.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Town/Session/TownFriendLine.h"
 #include "TownSessionSubsystem.generated.h"
 
 class APlayerController;
 class UNetDriver;
 
-// The only place that opens, joins and leaves connections. Another way to find friends replaces just this.
+// The only place that opens, joins and leaves connections. Friends find each other through ITownFriendLine.
 // For development: the console commands Town.Open [port], Town.Join <address[:port]>, Town.Leave and Town.Close.
 UCLASS()
 class SUBPROJECT_API UTownSessionSubsystem : public UGameInstanceSubsystem
@@ -27,6 +29,12 @@ public:
     // Sends the guests home and keeps playing. Waits a moment while something is still being handed over.
     void Close();
     bool Join(const FString& Address);
+    // Opens the island for friends and shows the window for choosing them. Says so when that is not possible.
+    bool CanInvite() const;
+    void Invite();
+    // Another way to find friends. Tests bring their own.
+    void UseLine(TUniquePtr<ITownFriendLine> New);
+
     // Goes back to our own island. The reason is shown there.
     void Leave(const FText& Reason=FText::GetEmpty());
 
@@ -36,7 +44,10 @@ public:
     bool IsSendingHome(const APlayerController* Guest) const;
     // A random number for each player's own save. It says nothing about the person, the account or the computer.
     FString LoginOptions() const;
-    bool MayEnter(const FString& Options) const;
+    // Why this caller stays outside. Empty for somebody who is welcome.
+    FString Refusal(const FString& Options) const;
+    // Both games must be the same to understand each other.
+    static FString Version();
     void Remember(const APlayerController& Guest,const FString& Options);
 
     bool IsOpen() const;
@@ -47,6 +58,26 @@ public:
     FText TakeNotice();
 
 private:
+    bool Listen(int32 Number,const TCHAR* Driver);
+    bool Go(const FString& Address,const TCHAR* Driver);
+    void Tell(const FText& Words) const;
+
+    TUniquePtr<ITownFriendLine> Line;
+    // Lets in only those who have seen our room. Empty while the island is open by address, or closed.
+    FString OurKey;
+    bool bHasRoom = false;
+    FTimerHandle Patience;
+    void AskFriends();
+    void OnRoom(bool bMade);
+    void OnInvited(const FTownRoomSign* Sign);
+
+    // The friend's island we are on the way to.
+    FString TheirKey;
+    FTSTicker::FDelegateHandle Packing;
+    bool SetOut();
+    void OnWay(const FString& Address);
+    void OnArrived(UWorld* World);
+
     FTimerHandle Closing;
     double CloseBy = 0;
     void Finish();
