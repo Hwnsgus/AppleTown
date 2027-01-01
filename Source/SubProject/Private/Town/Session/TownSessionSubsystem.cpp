@@ -1,5 +1,6 @@
 #include "Town/Session/TownSessionSubsystem.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -56,7 +57,7 @@ void UTownSessionSubsystem::Finish()
 {
     auto* World=GetWorld();
     auto* Guests=World->GetSubsystem<UTownGuestSubsystem>();
-    if (IsOpen() && Guests->Underway() && World->GetTimeSeconds()<CloseBy)
+    if (IsOpen() && (Guests->Underway() || World->GetSubsystem<UTownDealSubsystem>()->Underway()) && World->GetTimeSeconds()<CloseBy)
     {
         World->GetTimerManager().SetTimer(Closing,this,&ThisClass::Finish,.05f,false);
         return;
@@ -98,6 +99,20 @@ void UTownSessionSubsystem::Leave(const FText& Reason)
     auto* World=GetWorld();
     if (!World || World->GetNetMode()!=NM_Client) return;
     Pending=Reason;
+    LeaveBy=World->GetTimeSeconds()+1.5;
+    Part();
+}
+
+void UTownSessionSubsystem::Part()
+{
+    auto* World=GetWorld();
+    if (!World || World->GetNetMode()!=NM_Client) return;
+    // What we have paid for should reach the host's till.
+    if (World->GetSubsystem<UTownDealSubsystem>()->IsTelling() && World->GetTimeSeconds()<LeaveBy)
+    {
+        World->GetTimerManager().SetTimer(Leaving,this,&ThisClass::Part,.05f,false);
+        return;
+    }
     GEngine->HandleDisconnect(World,World->GetNetDriver());
 }
 

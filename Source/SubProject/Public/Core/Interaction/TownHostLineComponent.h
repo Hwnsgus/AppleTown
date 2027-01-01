@@ -3,6 +3,7 @@
 #include "Components/ActorComponent.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownItems.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "GameplayTagContainer.h"
 #include "TownHostLineComponent.generated.h"
 
@@ -45,7 +46,8 @@ struct FTownActionNote
     int32 Heard = 0;
 };
 
-// The connection between one guest and the host. It only carries messages. UTownGuestSubsystem reads them on both sides.
+// The connection between one guest and the host. It only carries messages.
+// UTownGuestSubsystem and, for purchases, UTownDealSubsystem read them on both sides.
 UCLASS()
 class SUBPROJECT_API UTownHostLineComponent : public UActorComponent
 {
@@ -72,10 +74,21 @@ public:
     // There was no room after all.
     UFUNCTION(Server,Reliable)
     void ServerRefuse(int32 Number);
+    UFUNCTION(Server,Reliable)
+    void ServerBuy(FTownDeal Deal);
+    // The answer to a bill.
+    UFUNCTION(Server,Reliable)
+    void ServerPaid(int32 Number,bool bPaid);
 
     // To the guest.
     UFUNCTION(Client,Reliable)
     void ClientReceive(int32 Number,FName Item,int32 Quantity);
+    UFUNCTION(Client,Reliable)
+    void ClientBill(const FTownDeal& Deal);
+    UFUNCTION(Client,Reliable)
+    void ClientDecline(int32 Number,uint8 Reason);
+    UFUNCTION(Client,Reliable)
+    void ClientSettled(int32 Number);
     UFUNCTION(Client,Reliable)
     void ClientTell(const FText& Message,FName Cue,FName Item);
     UFUNCTION(Client,Unreliable)
@@ -89,4 +102,5 @@ private:
     UFUNCTION()
     void OnRep_Action();
     class UTownGuestSubsystem* Desk() const;
+    UTownDealSubsystem* Deals() const;
 };

@@ -8,6 +8,7 @@ ATownServiceNPC::ATownServiceNPC()
     Manager=CreateDefaultSubobject<UTownServiceManager>(TEXT("Manager"));
     // Founding, paying back and giving away change the host's island.
     TalkPoint->bHostOnly=true;
+    TalkPoint->HostOnlyReason=NSLOCTEXT("TownService","HostOnly","마을 일은 섬 주인하고만 이야기해요.");
 }
 
 void ATownServiceNPC::BeginPlay()
@@ -17,6 +18,8 @@ void ATownServiceNPC::BeginPlay()
         TalkPoint->DisplayName=Profile->DisplayName;
         if (!Profile->Look.IsNull()) Look=Profile->Look;
     }
+    if (Services.Contains(ETownService::Museum))
+        TalkPoint->HostOnlyReason=NSLOCTEXT("TownService","HostGives","기증은 섬 주인만 할 수 있어요. 전시는 마음껏 구경하세요!");
     TalkPoint->OnStarted.AddUniqueDynamic(this,&ThisClass::Greet);
     Super::BeginPlay();
 }

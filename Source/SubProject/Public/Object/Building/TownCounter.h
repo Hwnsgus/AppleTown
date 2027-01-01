@@ -11,6 +11,9 @@ class SUBPROJECT_API ATownCounter : public ATownScenery
 public:
     ATownCounter();
     static constexpr int32 Seats = 3;
+    // Where guests from other islands buy. The owner works behind it instead.
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Shop")
+    TObjectPtr<class UTownInteractionPoint> Point;
     // Index 0 is the owner in the middle, then one place on each side for staff.
     FVector StaffSpot(int32 Index) const;
     FVector CustomerSpot(int32 Index) const;

@@ -5,21 +5,11 @@
 #include "Core/GAS/TownRunAbility.h"
 #include "Core/Interaction/TownFieldTools.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
-#include "Engine/NetDriver.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "NPC/TownNeighborSubsystem.h"
 #include "Town/Harvest/TownDigSubsystem.h"
 #include "Town/Harvest/TownField.h"
 #include "Town/Harvest/TownForageSubsystem.h"
-
-// Everything this window sends takes this many milliseconds, and some of it is lost.
-static void Slow(const TownVisitTest::FWindow& In,int32 Lag,int32 Loss=0)
-{
-    FPacketSimulationSettings Settings;
-    Settings.PktLag=Lag;
-    Settings.PktLoss=Loss;
-    In.World()->GetNetDriver()->SetPacketSimulationSettings(Settings);
-}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownGuestLagTest,"SubProject.Multiplayer.LagPIE",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

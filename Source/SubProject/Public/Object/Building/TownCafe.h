@@ -34,6 +34,7 @@ public:
 
     // Shows a cup in front of one customer. None clears it.
     void SetCup(int32 Index,FName Art);
+    FName Cup(int32 Index) const { return Shown.IsValidIndex(Index) ? Shown[Index] : NAME_None; }
 
 protected:
     virtual void BeginPlay() override;
@@ -46,4 +47,5 @@ private:
     TObjectPtr<class UBoxComponent> BackShelf;
     UPROPERTY(VisibleAnywhere)
     TArray<TObjectPtr<class UStaticMeshComponent>> Cups;
+    TArray<FName> Shown;
 };

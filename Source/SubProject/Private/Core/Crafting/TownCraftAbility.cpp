@@ -12,6 +12,8 @@ namespace TownTags
 UTownCraftAbility::UTownCraftAbility()
 {
     InstancingPolicy=EGameplayAbilityInstancingPolicy::InstancedPerActor;
+    // The bag and the board are on the computer of whoever works.
+    NetExecutionPolicy=EGameplayAbilityNetExecutionPolicy::LocalOnly;
     ActivationOwnedTags.AddTag(TownTags::Crafting);
     ActivationBlockedTags.AddTag(TownTags::Crafting);
     ActivationBlockedTags.AddTag(TownTags::Resting);

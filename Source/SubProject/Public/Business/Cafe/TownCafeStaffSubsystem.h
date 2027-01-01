@@ -45,5 +45,6 @@ private:
     void Look();
     void GoToWork(ATownNPCCharacter& Resident);
     void Work(ATownNPCCharacter& Resident);
+    void Receive(int32 Pay);
     void Finish();
 };

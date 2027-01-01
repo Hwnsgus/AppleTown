@@ -41,6 +41,8 @@ ATownCafe::ATownCafe()
     Point=Desk(TEXT("Work"),NSLOCTEXT("Town","CafeWork","카페 들르기"));
     OrderPoint=Desk(TEXT("Order"),NSLOCTEXT("Town","CafeOrder","음료 주문하기"));
     OrderPoint->bEnabled=false;
+    Point->bHostOnly=true;
+    Point->HostOnlyReason=NSLOCTEXT("Town","CafeHost","카페 알바는 섬 주인만 할 수 있어요. 직원이 있을 때 음료를 주문해 보세요.");
     Stock=CreateDefaultSubobject<UTownCafeStockComponent>(TEXT("Stock"));
     for (int32 I=0;I<Seats;++I)
     {
@@ -71,6 +73,8 @@ TArray<FVector> ATownCafe::StaffLane() const
 void ATownCafe::SetCup(int32 Index,FName Art)
 {
     if (!Cups.IsValidIndex(Index)) return;
+    Shown.SetNum(Seats);
+    Shown[Index]=Art;
     const FString Name=Art.ToString();
     Cups[Index]->SetStaticMesh(Art.IsNone() ? nullptr :
         LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/Business/Cafe/SM_%s.SM_%s"),*Name,*Name)));

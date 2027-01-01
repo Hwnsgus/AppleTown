@@ -3,11 +3,21 @@
 #include "TownVisitParty.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+#include "Engine/NetDriver.h"
 #include "Object/Collectible/TownPickup.h"
 
 // Things on the ground that guests can take, and where each of them has gone.
 namespace TownVisitTest
 {
+// Everything this window sends takes this many milliseconds, and some of it is lost.
+inline void Slow(const FWindow& In,int32 Lag,int32 Loss=0)
+{
+    FPacketSimulationSettings Settings;
+    Settings.PktLag=Lag;
+    Settings.PktLoss=Loss;
+    In.World()->GetNetDriver()->SetPacketSimulationSettings(Settings);
+}
+
 inline int32 Held(const FWindow& In,FName Item) { return In.Player()->Inventory->Count(Item); }
 
 inline int32 Lying(const FWindow& In,FName Item)

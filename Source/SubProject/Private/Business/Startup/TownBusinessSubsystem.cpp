@@ -14,6 +14,7 @@
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownItems.h"
 #include "Core/Time/TownClockSubsystem.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -39,6 +40,7 @@ namespace
 {
 constexpr float Patience=40.f;
 constexpr float Farewell=2.6f;
+const FName Store(TEXT("Store"));
 
 template<typename T>
 T* Part(const ATownCharacterBase* User) { return User ? User->FindComponentByClass<T>() : nullptr; }
@@ -65,6 +67,121 @@ void UTownBusinessSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     // Customers soon notice that the owner has come in.
     Rooms->OnEntered.AddWeakLambda(this,[this](FName Address){ if (Address==Hall) NextInvite=FMath::Min(NextInvite,Now()+3.); });
     Random.GenerateNewSeed();
+    OpenDesk(Collection);
+}
+
+// ---- Guests from other islands
+
+void UTownBusinessSubsystem::OpenDesk(FSubsystemCollectionBase& Collection)
+{
+    FTownDesk Desk;
+    Desk.Hold=[this](ATownCharacterBase& Guest,FTownDeal& Deal,uint8& Reason)
+    {
+        using E=ETownBusinessResult;
+        const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
+        auto* Shelf=Part<UTownCafeStockComponent>(Owner.Get());
+        const auto* Good=Business && Business->Sells(Deal.Item) ? TownTrades::FindGood(Business->Get().Trade,Deal.Item) : nullptr;
+        if (!bOpen || !Shelf || !IsBrowsing(&Guest)) Reason=uint8(E::Closed);
+        else if (!Good || !Shelf->Reserve(LastSale+1)) Reason=uint8(E::NoStock);
+        else
+        {
+            Deal.Ticket=++LastSale;
+            Deal.Quantity=1;
+            Deal.Price=Good->Price;
+            return ETownDealAnswer::Ready;
+        }
+        return ETownDealAnswer::No;
+    };
+    Desk.Settle=[this](ATownCharacterBase* Guest,const FTownDeal& Deal,bool bPaid)
+    {
+        auto* Shelf=Part<UTownCafeStockComponent>(Owner.Get());
+        auto* Ledger=Part<UTownLedgerComponent>(Owner.Get());
+        if (!Shelf || !Ledger) return;
+        if (!bPaid)
+        {
+            Shelf->Release(Deal.Ticket);
+            return;
+        }
+        Shelf->Commit(Deal.Ticket);
+        // Even when the shop has closed since. What is in the till waits there for the owner.
+        const int32 Cost=TownTrades::Cost(Deal.Price);
+        ++Settlement.Sold;
+        Settlement.Sales+=Deal.Price;
+        Settlement.Cost+=Cost;
+        if (IsWatched()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Coin"));
+        Ledger->Sell(Deal.Price,Cost);
+    };
+    Desk.Take=[this](ATownCharacterBase& Guest,const FTownDeal& Deal)
+    {
+        auto* Wallet=Part<UTownWalletComponent>(&Guest);
+        const auto* Good=TownTrades::FindGood(Window.Trade,Deal.Item);
+        if (!Wallet || !Good || !IsBrowsing(&Guest)) return false;
+        if (!Wallet->Pay(Deal.Price))
+        {
+            Guest.Tell(NSLOCTEXT("TownVisit","Poor","가진 돈으로는 조금 모자라요."),TEXT("Full"));
+            return false;
+        }
+        Guest.Tell(FText::Format(LOCTEXT("Enjoyed","{0}|hpp(을,를) 샀어요. 정말 마음에 들어요!  -{1}"),Good->Name,
+            UTownWalletComponent::Format(Deal.Price)),TEXT("Coin"),Good->Icon);
+        return true;
+    };
+    Desk.Declined=[](ATownCharacterBase& Guest,uint8 Result)
+    {
+        Guest.Tell(ETownBusinessResult(Result)==ETownBusinessResult::NoStock ? LOCTEXT("SoldOut","준비한 물건이 다 팔렸어요.") :
+            LOCTEXT("NotOpen","지금은 장사를 쉬고 있어요."),TEXT("Full"));
+    };
+    Collection.InitializeDependency<UTownDealSubsystem>()->Register(Store,MoveTemp(Desk));
+}
+
+bool UTownBusinessSubsystem::IsBrowsing(ATownCharacterBase* User) const
+{
+    if (!IsValid(User) || !Stand.IsValid() || !User->IsVisitor()) return false;
+    const auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
+    return Actions->ActivePoint(User)==Stand->Point && Actions->CheckActive(User)==ETownInteractionResult::Available;
+}
+
+ETownBusinessResult UTownBusinessSubsystem::Buy(ATownCharacterBase* User,FName Good)
+{
+    using E=ETownBusinessResult;
+    const auto* Wallet=Part<UTownWalletComponent>(User);
+    const auto* Spec=TownTrades::FindGood(Window.Trade,Good);
+    if (!Wallet || !Spec || !IsBrowsing(User)) return E::NotHere;
+    if (!Window.bOpen) return E::Closed;
+    if (Window.Left<=0 || !Window.Menu.Contains(Good)) return E::NoStock;
+    if (!Wallet->CanPay(Spec->Price)) return E::Poor;
+    FTownDeal Deal;
+    Deal.Desk=Store;
+    Deal.Item=Good;
+    return GetWorld()->GetSubsystem<UTownDealSubsystem>()->Ask(*User,Deal) ? E::Ok : E::Asked;
+}
+
+FTownStoreView UTownBusinessSubsystem::View() const
+{
+    FTownStoreView Result;
+    const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
+    if (!Business || !Business->IsFounded()) return Result;
+    Result.Trade=Business->Get().Trade;
+    Result.Menu=Business->Get().Menu;
+    Result.bOpen=bOpen;
+    Result.Left=StockLeft();
+    Result.Goods=OnCounter;
+    return Result;
+}
+
+void UTownBusinessSubsystem::Show(const FTownStoreView& View)
+{
+    Window=View;
+    for (int32 I=0;I<ATownCounter::Seats;++I)
+    {
+        const FName Good=View.Goods.IsValidIndex(I) ? View.Goods[I] : NAME_None;
+        if (!OnCounter.IsValidIndex(I) || OnCounter[I]!=Good) ShowGood(I,Good);
+    }
+}
+
+FName UTownBusinessSubsystem::TradeHere() const
+{
+    const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
+    return Business ? Business->Get().Trade : Window.Trade;
 }
 
 void UTownBusinessSubsystem::Deinitialize()
@@ -102,7 +219,7 @@ bool UTownBusinessSubsystem::IsWatched() const
 FText UTownBusinessSubsystem::Sign() const
 {
     const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
-    return Business && Business->IsFounded() ? FText::FromString(Business->Get().Name) : FText::GetEmpty();
+    return Business && Business->IsFounded() ? FText::FromString(Business->Get().Name) : Shown;
 }
 
 void UTownBusinessSubsystem::Show(const FText& Name)
@@ -212,6 +329,9 @@ void UTownBusinessSubsystem::Build()
     Stand=GetWorld()->SpawnActor<ATownCounter>(Middle,FRotator(0,180,0),Params);
     if (Stand.IsValid())
         if (auto* Finish=Layout->RoomFinish()) Stand->Model->SetMaterial(0,Finish);
+    // Whatever guests already know to be there.
+    if (Stand.IsValid() && !Owner.IsValid())
+        for (int32 I=0;I<OnCounter.Num();++I) ShowGood(I,OnCounter[I]);
 }
 
 // ---- Opening hours
@@ -482,9 +602,10 @@ void UTownBusinessSubsystem::Say(const FTownSale& Sale,FName Topic)
 
 void UTownBusinessSubsystem::ShowGood(int32 Seat,FName Good)
 {
+    OnCounter.SetNum(ATownCounter::Seats);
+    if (OnCounter.IsValidIndex(Seat)) OnCounter[Seat]=Good;
     if (!Stand.IsValid()) return;
-    const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
-    const auto* Spec=Business ? TownTrades::FindGood(Business->Get().Trade,Good) : nullptr;
+    const auto* Spec=TownTrades::FindGood(TradeHere(),Good);
     UStaticMesh* Mesh=nullptr;
     if (Spec)
     {

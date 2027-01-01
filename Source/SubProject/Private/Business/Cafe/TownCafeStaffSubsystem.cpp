@@ -35,6 +35,9 @@ bool UTownCafeStaffSubsystem::Restore(FName Id,int32 SavedTill)
 
 void UTownCafeStaffSubsystem::Start()
 {
+    auto& Guests=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->OnGuestPaid;
+    Guests.RemoveAll(this);
+    Guests.AddUObject(this,&ThisClass::Receive);
     if (EmployeeId.IsNone())
     {
         TArray<FName> Names;
@@ -93,7 +96,7 @@ bool UTownCafeStaffSubsystem::IsPlayerAtCounter() const
 bool UTownCafeStaffSubsystem::HandOver(ATownCharacterBase* User)
 {
     auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>();
-    if (!bOnShift || !Cafe->IsOrdering(User)) return false;
+    if (!bOnShift || !Cafe->IsOrdering(User) || User->IsVisitor()) return false;
     // Ending the shift also closes the order panel, so the player may open the notice right away.
     Finish();
     return GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->StartInteraction(User,Cafe->Building()->Point).IsValid();
@@ -158,6 +161,12 @@ void UTownCafeStaffSubsystem::GoToWork(ATownNPCCharacter& Resident)
     Routines->StepIn(Resident,&Spot,Building->GetActorRotation(),TownTopics::StaffWork);
 }
 
+void UTownCafeStaffSubsystem::Receive(int32 Pay)
+{
+    Coins=int32(FMath::Min<int64>(int64(Coins)+Pay,MAX_int32));
+    OnChanged.Broadcast();
+}
+
 void UTownCafeStaffSubsystem::Work(ATownNPCCharacter& Resident)
 {
     auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>();
@@ -169,8 +178,7 @@ void UTownCafeStaffSubsystem::Work(ATownNPCCharacter& Resident)
         if (Order.Stage!=ETownOrderStage::Ready) continue;
         const int32 Pay=TownCafe::Pay(*TownCafe::Find(Order.Drink),Order.Made,Order.Fill);
         if (Cafe->Serve(&Resident,Order.Id)!=ETownCafeResult::Ok) continue;
-        Coins=int32(FMath::Min<int64>(int64(Coins)+Pay,MAX_int32));
-        OnChanged.Broadcast();
+        Receive(Pay);
     }
     for (const auto& Order : Orders)
         if (Order.Stage==ETownOrderStage::Waiting &&

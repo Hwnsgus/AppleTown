@@ -8,17 +8,24 @@ class ATownCharacterBase;
 
 enum class ETownTradeResult : uint8
 {
-    Ok, Closed, SoldOut, Poor, NoSpace, Known, Unsellable
+    Ok, Closed, SoldOut, Poor, NoSpace, Known, Unsellable, Asked
 };
 
-// One line on today's counter.
+// One line on today's counter. Guests get it from the host.
+USTRUCT()
 struct FTownOffer
 {
+    GENERATED_BODY()
+    UPROPERTY()
     FName Item;
+    UPROPERTY()
     int32 Quantity = 1;
+    UPROPERTY()
     int32 Price = 0;
+    UPROPERTY()
     int32 Stock = 0;
     // A recipe card teaches the shape for Item instead of handing it over.
+    UPROPERTY()
     bool bRecipe = false;
 };
 
@@ -53,14 +60,21 @@ class SUBPROJECT_API UTownShopSubsystem : public UWorldSubsystem
 public:
     static constexpr int32 DailyFurniture = 4;
     FSimpleMulticastDelegate OnChanged;
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
     bool IsTrading(ATownCharacterBase* User) const;
     // Rolls over by itself when the village day changes.
     const TArray<FTownOffer>& Offers(ATownCharacterBase* User);
+    // On a guest's computer: the host's counter. It is the same for everybody.
+    void Show(const TArray<FTownOffer>& Offers);
+    // Why a trade did not happen, for the customer.
+    static FText Reason(ETownTradeResult Result);
 
     // The expected item protects a click made just as the day changes.
     ETownTradeResult CheckBuy(ATownCharacterBase* User,int32 Index,FName Expected);
+    // A guest asks the host for it and pays when the answer comes.
     ETownTradeResult Buy(ATownCharacterBase* User,int32 Index,FName Expected);
+    // Changes nothing on the island, so guests do it on their own.
     ETownTradeResult Sell(ATownCharacterBase* User,int32 Slot,int32 Quantity);
     ETownTradeResult CheckOrder(ATownCharacterBase* User,FName Item) const;
     ETownTradeResult Order(ATownCharacterBase* User,FName Item);
@@ -75,5 +89,7 @@ public:
 private:
     FTownShopRecord Record;
     bool bOrdering=false;
+    bool bShown=false;
+    bool Receive(ATownCharacterBase& User,FName Item,int32 Quantity,int32 Price,bool bRecipe);
     TArray<FTownOffer> Today;
 };

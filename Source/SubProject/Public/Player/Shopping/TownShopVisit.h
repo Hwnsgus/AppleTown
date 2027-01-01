@@ -13,6 +13,8 @@ class SUBPROJECT_API UTownShopVisit : public ULocalPlayerSubsystem
 public:
     ATownCharacterBase* Customer() const;
     bool IsOpen() const;
+    // At the counter of a friend's own shop.
+    bool IsBrowsing() const;
     bool IsSelling() const { return bSelling; }
     int32 Slot() const { return Selected; }
     void Click(FName Button);

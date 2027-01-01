@@ -1,5 +1,6 @@
 #include "Object/Building/TownCounter.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/Interaction/TownInteractionPoint.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -8,6 +9,14 @@ ATownCounter::ATownCounter()
     static ConstructorHelpers::FObjectFinderOptional<UStaticMesh> Mesh(TEXT("/Game/SubProject/Object/Building/SM_ShopCounter.SM_ShopCounter"));
     Model->SetStaticMesh(Mesh.Get());
     HalfSize=FVector(36,146,75);
+    Point=CreateDefaultSubobject<UTownInteractionPoint>(TEXT("Counter"));
+    Point->SetupAttachment(GetRootComponent());
+    Point->SetRelativeLocation(FVector(30,0,80));
+    Point->Radius=70.f;
+    Point->ReachLimit=130.f;
+    Point->Action=ETownAction::Counter;
+    Point->DisplayName=NSLOCTEXT("Town","Counter","계산대");
+    Point->Prompt=NSLOCTEXT("Town","BrowseCounter","가게 둘러보기");
     for (int32 I=0;I<Seats;++I)
     {
         auto* Item=CreateDefaultSubobject<UStaticMeshComponent>(FName(TEXT("Good"),I+1));

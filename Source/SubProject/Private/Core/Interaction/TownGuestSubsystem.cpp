@@ -21,9 +21,10 @@ FTownPointNote Note(UTownInteractionPoint* Point)
     FTownPointNote Result;
     if (!Point) return Result;
     Result.Action=Point->Action;
-    // Everything in a streamed room has another name on every computer.
+    // Furniture, and everything in a streamed room, has another name on every computer.
     const auto* Owner=Point->GetOwner();
-    Result.bByPlace=Point->Action==ETownAction::Fish || (!Owner->GetIsReplicated() && !Owner->GetLevel()->IsPersistentLevel());
+    Result.bByPlace=Point->Action==ETownAction::Fish || (!Owner->GetIsReplicated() &&
+        !(Owner->GetLevel()->IsPersistentLevel() && Owner->IsNameStableForNetworking()));
     if (Result.bByPlace) Result.Place=Point->GetComponentLocation();
     else Result.Point=Point;
     return Result;

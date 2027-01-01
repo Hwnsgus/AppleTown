@@ -10,6 +10,7 @@
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Core/Character/TownWalkComponent.h"
+#include "Core/Crafting/TownCraftAbility.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/GAS/TownRunAbility.h"
 #include "Core/GAS/TownFieldAbility.h"
@@ -48,6 +49,8 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     GetCharacterMovement()->MaxWalkSpeed = 340;
     StartupAbilities.Add(UTownFieldAbility::StaticClass());
     StartupAbilities.Add(UTownRunAbility::StaticClass());
+    // Guests cannot give themselves an ability at the bench.
+    StartupAbilities.Add(UTownCraftAbility::StaticClass());
     Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("FixedBoom"));
     Boom->SetupAttachment(GetRootComponent());
     Boom->SetUsingAbsoluteRotation(true);

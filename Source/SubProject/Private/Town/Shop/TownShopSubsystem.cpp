@@ -8,8 +8,10 @@
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Time/TownClockSubsystem.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 
 #define LOCTEXT_NAMESPACE "TownShop"
@@ -17,11 +19,83 @@
 namespace
 {
 constexpr int32 Lines=8;
+const FName Stall(TEXT("Stall"));
 
 void Shuffle(TArray<FName>& Items,FRandomStream& Random)
 {
     for (int32 I=Items.Num()-1;I>0;--I) Items.Swap(I,Random.RandRange(0,I));
 }
+}
+
+void UTownShopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    FTownDesk Desk;
+    Desk.Hold=[this](ATownCharacterBase& Guest,FTownDeal& Deal,uint8& Reason)
+    {
+        const auto& List=Offers(&Guest);
+        const bool bSame=List.IsValidIndex(Deal.Line) && List[Deal.Line].Item==Deal.Item;
+        // The guest's computer knows their purse and has looked for room already.
+        if (!IsTrading(&Guest) || !bSame || List[Deal.Line].Stock<=0)
+        {
+            Reason=uint8(IsTrading(&Guest) ? ETownTradeResult::SoldOut : ETownTradeResult::Closed);
+            return ETownDealAnswer::No;
+        }
+        auto& Offer=Today[Deal.Line];
+        Deal.Quantity=Offer.Quantity;
+        Deal.Price=Offer.Price;
+        Deal.bLesson=Offer.bRecipe;
+        Deal.Ticket=Record.Day;
+        --Offer.Stock;
+        ++Record.Sold[Deal.Line];
+        return ETownDealAnswer::Ready;
+    };
+    Desk.Settle=[this](ATownCharacterBase* Guest,const FTownDeal& Deal,bool bPaid)
+    {
+        // Yesterday's goods are gone from the counter anyway.
+        if (!bPaid && Deal.Ticket==Record.Day && Today.IsValidIndex(Deal.Line) && Record.Sold.IsValidIndex(Deal.Line))
+        {
+            ++Today[Deal.Line].Stock;
+            --Record.Sold[Deal.Line];
+        }
+        OnChanged.Broadcast();
+    };
+    Desk.Take=[this](ATownCharacterBase& Guest,const FTownDeal& Deal)
+    {
+        auto Result=ETownTradeResult::Ok;
+        const auto* Book=Guest.FindComponentByClass<UTownRecipeBookComponent>();
+        const auto* Wallet=Guest.FindComponentByClass<UTownWalletComponent>();
+        if (!TownItems::Find(Deal.Item) || !Wallet || !Wallet->CanPay(Deal.Price)) Result=ETownTradeResult::Poor;
+        else if (Deal.bLesson && (!Book || Book->Knows(Deal.Item))) Result=ETownTradeResult::Known;
+        else if (!Deal.bLesson && !Guest.Inventory->CanAdd(Deal.Item,Deal.Quantity)) Result=ETownTradeResult::NoSpace;
+        if (Result==ETownTradeResult::Ok && !Receive(Guest,Deal.Item,Deal.Quantity,Deal.Price,Deal.bLesson)) Result=ETownTradeResult::NoSpace;
+        if (Result!=ETownTradeResult::Ok) Guest.Tell(Reason(Result),TEXT("Full"));
+        return Result==ETownTradeResult::Ok;
+    };
+    Desk.Declined=[](ATownCharacterBase& Guest,uint8 Result)
+    {
+        if (const FText Words=Reason(ETownTradeResult(Result)); !Words.IsEmpty()) Guest.Tell(Words,TEXT("Full"));
+    };
+    Collection.InitializeDependency<UTownDealSubsystem>()->Register(Stall,MoveTemp(Desk));
+}
+
+FText UTownShopSubsystem::Reason(ETownTradeResult Result)
+{
+    switch (Result)
+    {
+    case ETownTradeResult::SoldOut: return NSLOCTEXT("TownVisit","SoldOut","오늘은 다 팔렸어요.");
+    case ETownTradeResult::Poor: return NSLOCTEXT("TownVisit","Poor","가진 돈으로는 조금 모자라요.");
+    case ETownTradeResult::NoSpace: return NSLOCTEXT("TownVisit","NoSpace","더 담을 자리가 없어요.");
+    case ETownTradeResult::Known: return NSLOCTEXT("TownVisit","Known","이미 알고 있는 제작법이에요.");
+    case ETownTradeResult::Unsellable: return NSLOCTEXT("TownVisit","Keep","이건 팔 수 없어요.");
+    default: return {};
+    }
+}
+
+void UTownShopSubsystem::Show(const TArray<FTownOffer>& Offers)
+{
+    bShown=true;
+    Today=Offers;
 }
 
 bool UTownShopSubsystem::IsTrading(ATownCharacterBase* User) const
@@ -79,6 +153,13 @@ TArray<FName> UTownShopSubsystem::FurnitureFor(int32 Seed,int32 Day)
 
 const TArray<FTownOffer>& UTownShopSubsystem::Offers(ATownCharacterBase* User)
 {
+    if (bShown) return Today;
+    // The card is chosen for whoever lives here.
+    if (User && User->IsVisitor())
+    {
+        const auto* PC=GetWorld()->GetFirstPlayerController();
+        User=PC && PC->IsLocalController() ? PC->GetPawn<ATownCharacterBase>() : nullptr;
+    }
     const int32 Day=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Day();
     if (Record.Day==Day && !Today.IsEmpty()) return Today;
     if (!Record.Seed) Record.Seed=FMath::RandRange(1,MAX_int32-1);
@@ -138,42 +219,51 @@ ETownTradeResult UTownShopSubsystem::CheckBuy(ATownCharacterBase* User,int32 Ind
     return Offer.bRecipe || User->Inventory->CanAdd(Offer.Item,Offer.Quantity) ? E::Ok : E::NoSpace;
 }
 
+// Pays and receives, or changes nothing.
+bool UTownShopSubsystem::Receive(ATownCharacterBase& User,FName Item,int32 Quantity,int32 Price,bool bRecipe)
+{
+    auto* Wallet=User.FindComponentByClass<UTownWalletComponent>();
+    if (!Wallet->Pay(Price)) return false;
+    if (!(bRecipe ? User.FindComponentByClass<UTownRecipeBookComponent>()->Learn(Item) : User.Inventory->TryAdd(Item,Quantity)))
+    {
+        verify(Wallet->Earn(Price));
+        return false;
+    }
+    if (User.IsPlayerControlled())
+    {
+        const FText Name=TownItems::Find(Item)->Name;
+        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(bRecipe ?
+            FText::Format(LOCTEXT("Learned","{0} 제작법을 배웠어요!"),Name) :
+            FText::Format(LOCTEXT("Bought","{0}  +{1}"),Name,Quantity),TEXT("Coin"),Item);
+    }
+    return true;
+}
+
 ETownTradeResult UTownShopSubsystem::Buy(ATownCharacterBase* User,int32 Index,FName Expected)
 {
     using E=ETownTradeResult;
     const auto Result=CheckBuy(User,Index,Expected);
     if (Result!=E::Ok) return Result;
-    auto* Wallet=User->FindComponentByClass<UTownWalletComponent>();
+    if (User->IsVisitor())
+    {
+        FTownDeal Deal;
+        Deal.Desk=Stall;
+        Deal.Line=Index;
+        Deal.Item=Expected;
+        GetWorld()->GetSubsystem<UTownDealSubsystem>()->Ask(*User,Deal);
+        return E::Asked;
+    }
     const FTownOffer Offer=Today[Index];
     // Take the unit off the counter first, so a listener can never buy it twice.
     --Today[Index].Stock;
     ++Record.Sold[Index];
-    const auto PutBack=[&]
+    if (!Receive(*User,Offer.Item,Offer.Quantity,Offer.Price,Offer.bRecipe))
     {
         ++Today[Index].Stock;
         --Record.Sold[Index];
-    };
-    if (!Wallet->Pay(Offer.Price))
-    {
-        PutBack();
-        return E::Poor;
-    }
-    const bool bReceived=Offer.bRecipe ? User->FindComponentByClass<UTownRecipeBookComponent>()->Learn(Offer.Item) :
-        User->Inventory->TryAdd(Offer.Item,Offer.Quantity);
-    if (!bReceived)
-    {
-        verify(Wallet->Earn(Offer.Price));
-        PutBack();
         return E::NoSpace;
     }
     OnChanged.Broadcast();
-    if (User->IsPlayerControlled())
-    {
-        const FText Name=TownItems::Find(Offer.Item)->Name;
-        GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Offer.bRecipe ?
-            FText::Format(LOCTEXT("Learned","{0} 제작법을 배웠어요!"),Name) :
-            FText::Format(LOCTEXT("Bought","{0}  +{1}"),Name,Offer.Quantity),TEXT("Coin"),Offer.Item);
-    }
     return E::Ok;
 }
 

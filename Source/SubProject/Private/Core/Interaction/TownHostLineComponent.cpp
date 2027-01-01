@@ -14,15 +14,18 @@ UTownHostLineComponent::UTownHostLineComponent()
 
 ATownCharacterBase* UTownHostLineComponent::User() const { return Cast<ATownCharacterBase>(GetOwner()); }
 UTownGuestSubsystem* UTownHostLineComponent::Desk() const { return UWorld::GetSubsystem<UTownGuestSubsystem>(GetWorld()); }
+UTownDealSubsystem* UTownHostLineComponent::Deals() const { return UWorld::GetSubsystem<UTownDealSubsystem>(GetWorld()); }
 
 void UTownHostLineComponent::BeginPlay()
 {
     Super::BeginPlay();
     if (auto* Guests=Desk()) Guests->Join(*this);
+    if (auto* Trade=Deals()) Trade->Join(*this);
 }
 
 void UTownHostLineComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (auto* Trade=Deals()) Trade->Leave(*this);
     if (auto* Guests=Desk()) Guests->Leave(*this,Reason);
     Super::EndPlay(Reason);
 }
@@ -67,6 +70,31 @@ void UTownHostLineComponent::ServerSwung_Implementation(int32 Number)
 void UTownHostLineComponent::ServerRefuse_Implementation(int32 Number)
 {
     if (auto* Guests=Desk()) Guests->OnRefused(*this,Number);
+}
+
+void UTownHostLineComponent::ServerBuy_Implementation(FTownDeal Deal)
+{
+    if (auto* Trade=Deals()) Trade->OnAsked(*this,Deal);
+}
+
+void UTownHostLineComponent::ServerPaid_Implementation(int32 Number,bool bPaid)
+{
+    if (auto* Trade=Deals()) Trade->OnPaid(*this,Number,bPaid);
+}
+
+void UTownHostLineComponent::ClientBill_Implementation(const FTownDeal& Deal)
+{
+    if (auto* Trade=Deals()) Trade->OnBill(*this,Deal);
+}
+
+void UTownHostLineComponent::ClientDecline_Implementation(int32 Number,uint8 Reason)
+{
+    if (auto* Trade=Deals()) Trade->OnDeclined(*this,Number,Reason);
+}
+
+void UTownHostLineComponent::ClientSettled_Implementation(int32 Number)
+{
+    if (auto* Trade=Deals()) Trade->OnSettled(Number);
 }
 
 void UTownHostLineComponent::ClientReceive_Implementation(int32 Number,FName Item,int32 Quantity)

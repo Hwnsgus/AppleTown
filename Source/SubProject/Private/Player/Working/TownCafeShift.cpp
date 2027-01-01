@@ -94,14 +94,9 @@ void UTownCafeShift::Click(FName Button)
         if (Is(TEXT("CafeSwap"))) User->GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->HandOver(User);
         if (!Is(TEXT("CafeBuy")) || !TownCafe::Menu().IsValidIndex(Index)) return;
         auto* Feedback=User->GetWorld()->GetSubsystem<UTownFeedback>();
-        switch (User->GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Buy(User,TownCafe::Menu()[Index].Id))
-        {
-        case ETownCafeResult::Ok: Feedback->Play(TEXT("Chat")); break;
-        case ETownCafeResult::Poor: Feedback->Notify(NSLOCTEXT("TownShift","Poor","가진 돈으로는 조금 모자라요."),TEXT("Full")); break;
-        case ETownCafeResult::NoStock: Feedback->Notify(NSLOCTEXT("TownShift","NoStock","재료가 다 떨어졌어요."),TEXT("Full")); break;
-        case ETownCafeResult::Busy: Feedback->Notify(NSLOCTEXT("TownShift","NoSeat","앞 손님이 있어요. 조금만 기다려요."),TEXT("Full")); break;
-        default: break;
-        }
+        const auto Result=User->GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Buy(User,TownCafe::Menu()[Index].Id);
+        if (Result==ETownCafeResult::Ok) Feedback->Play(TEXT("Chat"));
+        else if (const FText Reason=UTownCafeSubsystem::Reason(Result); !Reason.IsEmpty()) Feedback->Notify(Reason,TEXT("Full"));
         return;
     }
     if (!IsOpen()) return;

@@ -475,7 +475,7 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
             auto* Actions=P[Side].Get<UTownInteractionSubsystem>();
             TestFalse(It->GetOwner() ? It->GetOwner()->GetName() : TEXT("Point"),Actions->CheckInteraction(Who,*It)==ETownInteractionResult::Available || Actions->StartInteraction(Who,*It).IsValid());
         }
-        TestTrue(FString::Printf(TEXT("%d shops and services"),Closed),Closed>6);
+        TestTrue(FString::Printf(TEXT("%d beds and services"),Closed),Closed>=4);
         User->InteractionRange=Copy->InteractionRange=Reach;
         for (TActorIterator<ATownServiceNPC> It(P[0].World());It;++It) TestFalse(TEXT("Services are the host's"),It->TalkPoint->IsShared());
         // Too far away.
@@ -507,7 +507,7 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
         if (!Said(P[1]).Contains(TEXT("심거나 뽑을 수 없어요"))) return false;
         TestTrue(TEXT("Nothing planted"),P[0].Get<UTownGardenSubsystem>()->Snapshot().IsEmpty() && P[1].Get<UTownGardenSubsystem>()->Snapshot().IsEmpty());
         P[1].Get<UTownInteractionSubsystem>()->ToggleTool(P[1].Player(),1);
-        // In front of a shop, with nothing else around.
+        // In front of somebody who works for the host, with nothing else around.
         auto* User=P[2].Player();
         auto* Actions=P[2].Get<UTownInteractionSubsystem>();
         bool bThere=false;
@@ -515,19 +515,19 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
             for (int32 Turn=0;Turn<16 && !bThere;++Turn)
             {
                 const auto* Point=*It;
-                if (Point->GetWorld()!=P[2].World() || Point->Action!=ETownAction::Shop || !Point->bEnabled) continue;
+                if (Point->GetWorld()!=P[2].World() || !Point->bHostOnly || !Point->bEnabled || !Point->GetOwner()->IsA<ATownServiceNPC>()) continue;
                 FVector Place=Point->GetComponentLocation()+FRotator(0,Turn*22.5,0).Vector()*(Point->Radius+60.);
                 Place.Z=User->GetActorLocation().Z;
                 bThere=User->TeleportTo(Place,FRotator::ZeroRotator,false,false) && Point->DistanceSquared(User->GetActorLocation())<FMath::Square(User->InteractionRange) && !Actions->FindNearest(User);
             }
         Follow(P,2);
-        return TestTrue(TEXT("At a shop"),bThere);
+        return TestTrue(TEXT("Beside the manager"),bThere);
     });
     Settle();
-    Step(TEXT("Wants to buy"),[Party,&P]{ Tap(P[2],EKeys::F); return true; });
-    Step(TEXT("Not open to guests yet"),[this,Party,&P]
+    Step(TEXT("Wants to change the village"),[Party,&P]{ Tap(P[2],EKeys::F); return true; });
+    Step(TEXT("Told why not"),[this,Party,&P]
     {
-        if (!Said(P[2]).Contains(TEXT("아직 쓸 수 없어요"))) return false;
+        if (!Said(P[2]).Contains(TEXT("섬 주인하고만"))) return false;
         return true;
     });
 

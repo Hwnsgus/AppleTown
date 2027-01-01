@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Business/Cafe/TownCafeSubsystem.h"
+#include "Business/Startup/TownBusinessSubsystem.h"
 #include "GameFramework/GameStateBase.h"
 #include "Town/Decoration/TownDecorationTypes.h"
 #include "Town/Harvest/TownGardenSubsystem.h"
+#include "Town/Shop/TownShopSubsystem.h"
 #include "TownGameState.generated.h"
 
 // What a guest needs to build the host's island and read its clock.
@@ -135,6 +138,16 @@ public:
 
     UPROPERTY(Replicated)
     FTownDoorNews Doors;
+
+    // What is for sale at the stall, the cafe and the host's own shop.
+    UPROPERTY(Replicated)
+    TArray<FTownOffer> Stall;
+
+    UPROPERTY(Replicated)
+    FTownCafeView Cafe;
+
+    UPROPERTY(Replicated)
+    FTownStoreView Store;
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

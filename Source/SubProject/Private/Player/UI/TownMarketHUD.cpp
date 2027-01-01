@@ -1,9 +1,12 @@
 // The stall and the workbench. Both panels read the bag live and send every click back by name.
 #include "Player/UI/TownHUD.h"
+#include "Business/Startup/TownBusinessSubsystem.h"
+#include "Business/Startup/TownTrades.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Crafting/TownCraftingSubsystem.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -41,6 +44,7 @@ bool ATownHUD::DrawVisit(ATownController* PC,ATownCharacterBase* User)
     const auto* Player=PC->GetLocalPlayer();
     if (Player->GetSubsystem<UTownServiceVisit>()->IsOpen()) DrawService(PC,User);
     else if (Player->GetSubsystem<UTownShopVisit>()->IsOpen()) DrawShop(PC,User);
+    else if (Player->GetSubsystem<UTownShopVisit>()->IsBrowsing()) DrawStore(PC,User);
     else if (Player->GetSubsystem<UTownCraftTable>()->IsOpen()) DrawCraft(PC,User);
     else if (Player->GetSubsystem<UTownCafeShift>()->IsOpen()) DrawCafe(PC,User);
     else if (Player->GetSubsystem<UTownCafeShift>()->IsReading()) DrawCafeNotice(PC,User);
@@ -105,6 +109,7 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
     }
 
     const auto& Offers=Shop->Offers(User);
+    const auto* Asked=GetWorld()->GetSubsystem<UTownDealSubsystem>()->Asking();
     for (int32 I=0;I<Offers.Num();++I)
     {
         const auto& Offer=Offers[I];
@@ -134,6 +139,11 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
             UI.Box(L+14,T+161,178,33,16,Cream);
             UI.Text(State==ETownTradeResult::Known ? TEXT("알고 있어요") : TEXT("다 팔렸어요"),CX,T+178,18,Teal);
         }
+        else if (Asked && Asked->Item==Offer.Item)
+        {
+            UI.Box(L+14,T+161,178,33,16,Cream);
+            UI.Text(TEXT("잠깐만요…"),CX,T+178,18,Teal);
+        }
         else
         {
             const bool bPoor=State==ETownTradeResult::Poor;
@@ -142,6 +152,45 @@ void ATownHUD::DrawShop(ATownController* PC,ATownCharacterBase* User)
         }
     }
     UI.Text(TEXT("아침 6시마다 새 물건이 들어와요.   포근한 천과 작업대는 늘 있어요."),X+ShopW*.5f,Y+532,18,Teal,840);
+}
+
+void ATownHUD::DrawStore(ATownController* PC,ATownCharacterBase* User)
+{
+    FBagCanvas UI(*this,Canvas,PC);
+    const auto At=Panel(UI,*this,Canvas);
+    const float X=At.X,Y=At.Y;
+    const auto* Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>();
+    const auto* Wallet=User->FindComponentByClass<UTownWalletComponent>();
+    const auto* Asked=GetWorld()->GetSubsystem<UTownDealSubsystem>()->Asking();
+    const auto& Seen=Shop->Seen();
+    UI.Text(Shop->Sign().ToString(),X+180,Y+47,30,Ink,290);
+    Purse(UI,*User,X+606,Y+28);
+    if (!Seen.bOpen)
+    {
+        UI.Text(TEXT("지금은 장사를 쉬고 있어요"),X+ShopW*.5f,Y+270,30,Ink,800);
+        UI.Text(TEXT("친구가 가게를 열면 다시 들러 보세요."),X+ShopW*.5f,Y+314,20,Teal,800);
+        return;
+    }
+    UI.Text(FString::Printf(TEXT("남은 물건 %d개"),Seen.Left),X+470,Y+48,20,Teal,220);
+    for (int32 I=0;I<Seen.Menu.Num();++I)
+    {
+        const auto* Good=TownTrades::FindGood(Seen.Trade,Seen.Menu[I]);
+        if (!Good) continue;
+        const float L=X+40+(I%3)*286,T=Y+92+(I/3)*214,CX=L+134;
+        const bool bGone=Seen.Left<=0,bPoor=!Wallet || !Wallet->CanPay(Good->Price);
+        UI.Box(L,T,268,202,28,bGone ? Mist : Pale);
+        UI.Box(CX-50,T+12,100,100,50,Cream);
+        UI.Icon(Icons.FindRef(Good->Icon),CX,T+62,90);
+        UI.Text(Good->Name.ToString(),CX,T+132,22,Ink,244);
+        if (bGone || Asked)
+        {
+            UI.Box(L+34,T+155,200,35,17,Cream);
+            UI.Text(bGone ? TEXT("다 팔렸어요") : Asked->Item==Good->Id ? TEXT("잠깐만요…") : TEXT("·"),CX,T+172,18,Teal);
+        }
+        else UI.Button(FName(TEXT("GuestBuy"),I+1),UTownWalletComponent::Format(Good->Price).ToString()+(bPoor ? TEXT("") : TEXT("   사기")),
+            L+34,T+155,200,35,bPoor ? Cream : Teal);
+    }
+    UI.Text(TEXT("산 물건은 그 자리에서 즐겨요. 낸 돈은 친구의 가게 금고로 들어가요."),X+ShopW*.5f,Y+532,18,Teal,840);
 }
 
 void ATownHUD::DrawCraft(ATownController* PC,ATownCharacterBase* User)

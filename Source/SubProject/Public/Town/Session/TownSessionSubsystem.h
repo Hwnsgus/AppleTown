@@ -40,6 +40,9 @@ private:
     FTimerHandle Closing;
     double CloseBy = 0;
     void Finish();
+    FTimerHandle Leaving;
+    double LeaveBy = 0;
+    void Part();
     FText Pending;
     bool IsKnocking(const UNetDriver* Driver) const;
     void OnNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error);

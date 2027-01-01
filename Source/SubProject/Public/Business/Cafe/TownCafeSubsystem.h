@@ -15,6 +15,40 @@ enum class ETownOrderStage : uint8
     Coming, Waiting, Pouring, Ready, Unpaid
 };
 
+// What a guest's computer shows of the host's cafe.
+USTRUCT()
+struct FTownCafeGlassView
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    TObjectPtr<ATownCharacterBase> Buyer;
+    UPROPERTY()
+    FName Drink;
+    UPROPERTY()
+    uint8 Stage = 0;
+    // In steps of a hundredth.
+    UPROPERTY()
+    uint8 Fill = 0;
+};
+
+USTRUCT()
+struct FTownCafeView
+{
+    GENERATED_BODY()
+    // Whoever works there now.
+    UPROPERTY()
+    TObjectPtr<ATownCharacterBase> Staff;
+    UPROPERTY()
+    bool bOrders = false;
+    UPROPERTY()
+    int32 Left = 0;
+    UPROPERTY()
+    TArray<FName> Cups;
+    // Only the ones players have ordered for themselves.
+    UPROPERTY()
+    TArray<FTownCafeGlassView> Glasses;
+};
+
 struct FTownOrder
 {
     int32 Id=0;
@@ -30,13 +64,15 @@ struct FTownOrder
     ETownOrderStage Stage=ETownOrderStage::Coming;
     FTownMix Made;
     float Fill=0;
+    // The number of a guest's question. They pay on their own computer.
+    int32 Deal=0;
 
     bool IsInPerson() const { return Resident.IsNone(); }
 };
 
 enum class ETownCafeResult : uint8
 {
-    Ok, Closed, Busy, Unfinished, NoOrder, NoStock, PurseFull, Poor
+    Ok, Closed, Busy, Unfinished, NoOrder, NoStock, PurseFull, Poor, Asked
 };
 
 // One shift: customers arrive, the worker pours, the cup is handed over, and the pay is settled once per order.
@@ -46,7 +82,15 @@ class SUBPROJECT_API UTownCafeSubsystem : public UWorldSubsystem
 {
     GENERATED_BODY()
 public:
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
+    FTownCafeView View() const;
+    // On a guest's computer: the host's cafe.
+    void Show(const FTownCafeView& View);
+    // A guest has paid the resident at work.
+    TMulticastDelegate<void(int32)> OnGuestPaid;
+    // Why there is no drink, for the customer.
+    static FText Reason(ETownCafeResult Result);
     void Open(ATownCafe* Building);
     void Close(ATownCafe* Building);
 
@@ -97,7 +141,11 @@ private:
     double NextInvite=0;
     FText SpeakerName;
     FText Speech;
+    bool bShown=false;
+    FTownCafeView Seen;
 
+    ETownCafeResult Place(ATownCharacterBase& User,FName Drink,int32 Deal);
+    void Enjoy(ATownCharacterBase& Buyer,const ATownNPCCharacter* Staff,FName Drink,int32 Price);
     FTownOrder* Edit(int32 Order);
     double Now() const;
     void Look();

@@ -394,7 +394,7 @@ bool ATownController::LeaveVisit()
     auto* Actions = GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     const auto* Point = User ? Actions->ActivePoint(User) : nullptr;
     return Point && (GetLocalPlayer()->GetSubsystem<UTownServiceVisit>()->Host() || Point->Action==ETownAction::Shop || Point->Action==ETownAction::Craft ||
-        Point->Action==ETownAction::Work) && Actions->CancelFor(User);
+        Point->Action==ETownAction::Counter || Point->Action==ETownAction::Work) && Actions->CancelFor(User);
 }
 
 bool ATownController::HasRod() const
@@ -433,7 +433,7 @@ void ATownController::ClickBag(FName Button)
         LeaveVisit();
         return;
     }
-    if (Button.ToString().StartsWith(TEXT("Shop")))
+    if (Button.ToString().StartsWith(TEXT("Shop")) || Button.ToString().StartsWith(TEXT("GuestBuy")))
     {
         GetLocalPlayer()->GetSubsystem<UTownShopVisit>()->Click(Button);
         return;

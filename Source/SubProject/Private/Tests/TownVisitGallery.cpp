@@ -3,12 +3,20 @@
 #include "TownVisitParty.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+#include "Business/Cafe/TownCafeStaffSubsystem.h"
+#include "Business/Cafe/TownCafeSubsystem.h"
+#include "Business/Startup/TownBusinessSubsystem.h"
 #include "Containers/Ticker.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "NPC/TownNeighborSubsystem.h"
+#include "Object/Building/TownCafe.h"
+#include "Object/Building/TownCounter.h"
 #include "Object/Collectible/TownAppleTree.h"
+#include "Player/Shopping/TownShopVisit.h"
+#include "Player/Working/TownCafeShift.h"
 #include "Player/UI/TownHUD.h"
 #include "ShaderCompiler.h"
 #include "UnrealClient.h"
@@ -335,14 +343,151 @@ void Camera()
     Tell(TEXT("done"));
 }
 
-FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend or camera. Capture a visit in -game -TownNoSave."),
+// The second set: the stall, the cafe and the host's own shop.
+void HostShops()
+{
+    Act(TEXT("open"),[](double Passed)
+    {
+        if (Passed<2. || Cast<ATownHUD>(Me.PC()->GetHUD())->IsLoadingVillage()) return false;
+        int32 Port=17791;
+        FParse::Value(FCommandLine::Get(),TEXT("VisitPort="),Port);
+        Me.Get<UTownClockSubsystem>()->Restore(6000.,FDateTime(2026,10,5));
+        Me.Get<UTownBusinessSubsystem>()->Found(Me.Player(),TEXT("Bakery"),TEXT("몽실 빵집"));
+        return Me.Session()->Open(Port);
+    });
+    Tell(TEXT("open"));
+    Tell(TEXT("friend"));
+    Await(TEXT("camera"));
+    Act(TEXT("at the stall"),[](double)
+    {
+        for (auto* Someone : Me.Get<UTownNeighborSubsystem>()->Residents()) Me.Get<UTownRoutineSubsystem>()->Send(*Someone,ETownErrand::Home,true);
+        PutAt(Guest(0),ETownAction::Shop,[](const AActor&){ return true; });
+        PutAt(Me.Player(),ETownAction::Shop,[](const AActor&){ return true; },1);
+        return true;
+    });
+    Wait(.8);
+    Tell(TEXT("stall"));
+    Await(TEXT("stall done"));
+    Act(TEXT("somebody at the cafe"),[](double)
+    {
+        auto* Cafe=Me.Get<UTownCafeSubsystem>()->Building();
+        auto* Staff=Me.Get<UTownCafeStaffSubsystem>();
+        Staff->Restore(TEXT("Bomi"),0);
+        Staff->Start();
+        Put(Me.Player(),Cafe->CustomerSpot(2)+Cafe->GetActorForwardVector()*170.,200);
+        return Me.Get<UTownRoutineSubsystem>()->SendTo(*Resident(TEXT("Bomi")),ETownErrand::Trade,Cafe->CustomerSpot(1),true);
+    });
+    Act(TEXT("on shift"),[](double){ return Me.Get<UTownCafeStaffSubsystem>()->IsOnShift(); });
+    Act(TEXT("guest at the cafe"),[](double){ PutAt(Guest(0),ETownAction::Work,[](const AActor&){ return true; }); return true; });
+    Act(TEXT("a customer"),[](double){ return Me.Get<UTownCafeSubsystem>()->Seat(*Resident(TEXT("Toto")),TEXT("AppleAde"))>0; });
+    Wait(.8);
+    Tell(TEXT("cafe"));
+    Await(TEXT("cafe done"));
+    Act(TEXT("to the bakery"),[](double){ PutAtDoor(Me.Player(),UTownBusinessSubsystem::Hall); return true; });
+    Wait(.3);
+    Use();
+    ThroughTo(UTownBusinessSubsystem::Hall.ToString());
+    Act(TEXT("a busy day"),[](double)
+    {
+        auto* Shop=Me.Get<UTownBusinessSubsystem>();
+        if (!Shop->IsTrading() && Shop->Open(Me.Player())!=ETownBusinessResult::Ok) return false;
+        Shop->Seat(*Resident(TEXT("Miso")),TEXT("Loaf"));
+        Shop->Seat(*Resident(TEXT("Nari")),TEXT("Donut"));
+        PutAtDoor(Guest(0),UTownBusinessSubsystem::Hall);
+        return true;
+    });
+    Wait(.8);
+    Tell(TEXT("bakery"));
+    Await(TEXT("camera in the bakery"));
+    Act(TEXT("serves"),[](double)
+    {
+        auto* Shop=Me.Get<UTownBusinessSubsystem>();
+        for (const auto& Sale : TArray<FTownSale>(Shop->Sales())) if (Sale.Stage==ETownSaleStage::Waiting && Shop->Serve(Me.Player(),Sale.Id)==ETownBusinessResult::Ok) break;
+        return true;
+    });
+    Wait(.5);
+    Tell(TEXT("served"));
+    Await(TEXT("line seen"));
+    Act(TEXT("camera to the counter"),[](double){ PutAt(Guest(0),ETownAction::Counter,[](const AActor&){ return true; },1); return true; });
+    Wait(.8);
+    Tell(TEXT("counter"));
+    Await(TEXT("done"));
+}
+
+void CameraShops()
+{
+    const auto Press=[](const TCHAR* Button,int32 Index){ Act(Button,[Button,Index](double){ Me.PC()->ClickBag(Index ? FName(Button,Index) : FName(Button)); return true; }); };
+    const auto Paid=[]{ Act(TEXT("paid"),[](double){ return !Me.Get<UTownDealSubsystem>()->Asking(); }); Wait(.3); };
+    Arrive(TEXT("camera"));
+    Await(TEXT("stall"));
+    Wait(.4);
+    Act(TEXT("purse"),[](double)
+    {
+        Me.Player()->Wallet->Restore(1500);
+        Me.Player()->Inventory->TryAdd(TownItems::Apple,7);
+        Me.Player()->Inventory->TryAdd(TownItems::Shell,4);
+        return true;
+    });
+    Use();
+    Act(TEXT("looks"),[](double){ return Me.PC()->GetLocalPlayer()->GetSubsystem<UTownShopVisit>()->IsOpen(); });
+    Wait(.3);
+    Snap(TEXT("Stall"));
+    Press(TEXT("ShopOffer"),1);
+    Paid();
+    Snap(TEXT("StallBought"));
+    Press(TEXT("ShopSellTab"),0);
+    Press(TEXT("ShopSlot"),2);
+    Wait(.2);
+    Snap(TEXT("StallSell"));
+    Press(TEXT("ShopBuyTab"),0);
+    Press(TEXT("Leave"),0);
+    Tell(TEXT("stall done"));
+    Await(TEXT("cafe"));
+    Wait(.5);
+    Snap(TEXT("Cafe"));
+    Use();
+    Act(TEXT("looks"),[](double){ return Me.PC()->GetLocalPlayer()->GetSubsystem<UTownCafeShift>()->IsOrdering(); });
+    Wait(.3);
+    Snap(TEXT("CafeMenu"));
+    Press(TEXT("CafeBuy"),2);
+    Act(TEXT("pouring"),[](double)
+    {
+        const auto* Mine=Me.Get<UTownCafeSubsystem>()->OrderOf(Me.Player());
+        return Mine && Mine->Stage==ETownOrderStage::Pouring && Mine->Fill>.5f;
+    });
+    Snap(TEXT("CafePouring"));
+    Paid();
+    Snap(TEXT("CafePaid"));
+    Tell(TEXT("cafe done"));
+    Await(TEXT("bakery"));
+    Use();
+    ThroughTo(UTownBusinessSubsystem::Hall.ToString());
+    Wait(1.);
+    Tell(TEXT("camera in the bakery"));
+    Await(TEXT("served"));
+    Wait(.2);
+    Snap(TEXT("FriendShopLine"));
+    Tell(TEXT("line seen"));
+    Await(TEXT("counter"));
+    Use();
+    Act(TEXT("looks"),[](double){ return Me.PC()->GetLocalPlayer()->GetSubsystem<UTownShopVisit>()->IsBrowsing(); });
+    Wait(.3);
+    Snap(TEXT("FriendShop"));
+    Press(TEXT("GuestBuy"),2);
+    Paid();
+    Snap(TEXT("FriendShopBought"));
+    Tell(TEXT("done"));
+}
+
+FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend, camera, or host and camera with shops. Capture a visit in -game -TownNoSave."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
     {
-        if (GIsEditor || !World || World->WorldType!=EWorldType::Game || Args.Num()!=1 || !FParse::Param(FCommandLine::Get(),TEXT("TownNoSave")) ||
+        if (GIsEditor || !World || World->WorldType!=EWorldType::Game || Args.IsEmpty() || !FParse::Param(FCommandLine::Get(),TEXT("TownNoSave")) ||
             !FParse::Value(FCommandLine::Get(),TEXT("VisitStage="),Folder)) return;
         Me.Game=World->GetGameInstance();
         Since=FPlatformTime::Seconds();
-        if (Args[0]==TEXT("host")) Host(); else if (Args[0]==TEXT("friend")) Friend(); else Camera();
+        const bool bShops=Args.Num()>1 && Args[1]==TEXT("shops");
+        if (Args[0]==TEXT("host")) bShops ? HostShops() : Host(); else if (bShops) CameraShops(); else if (Args[0]==TEXT("friend")) Friend(); else Camera();
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick),.03f);
     }));
 }

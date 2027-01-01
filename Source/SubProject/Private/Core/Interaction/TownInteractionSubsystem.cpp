@@ -66,6 +66,8 @@ ETownInteractionResult UTownInteractionSubsystem::Validate(ATownCharacterBase* U
     }
     if (!Point->bEnabled || (User->IsVisitor() && !Point->IsShared())) return E::Disabled;
     if (User->IsRemoteGuest() && IsHeld.IsBound() && IsHeld.Execute(User)) return E::Disabled;
+    // The owner of a shop stands behind its counter.
+    if (Point->Action == ETownAction::Counter && !User->IsVisitor()) return E::Disabled;
     if (Point->Action == ETownAction::Door && (!User->IsPlayerControlled() || !UseDoor.IsBound()))
         return E::Disabled;
     const float Reach = Point->ReachLimit>0 ? FMath::Min(User->InteractionRange,Point->ReachLimit) : User->InteractionRange;
@@ -101,8 +103,7 @@ ETownInteractionResult UTownInteractionSubsystem::CheckInteraction(ATownCharacte
     const auto* Listener = Point->Action == ETownAction::Talk ? Cast<ATownCharacterBase>(Point->GetOwner()) : nullptr;
     for (const auto& Pair : Sessions)
     {
-        // Any number of people may look at the same thing.
-        if (Pair.Value.User == User || (Pair.Value.Point == Point && Point->Action != ETownAction::Look) || Pair.Value.Listener == User ||
+        if (Pair.Value.User == User || (Pair.Value.Point == Point && !Point->IsForEverybody()) || Pair.Value.Listener == User ||
             (Listener && (Pair.Value.User.Get()==Listener || Pair.Value.Listener.Get()==Listener)))
         {
             return ETownInteractionResult::Busy;
@@ -148,7 +149,7 @@ FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTow
     Session.Point = Point;
     Session.State = State;
     if (State == TownTags::Preparing || State == TownTags::Talking || Point->Action == ETownAction::Tree ||
-        Point->Action == ETownAction::Shop || Point->Action == ETownAction::Craft || Point->Action == ETownAction::Look)
+        Point->Action == ETownAction::Shop || Point->Action == ETownAction::Craft || Point->Action == ETownAction::Look || Point->Action == ETownAction::Counter)
     {
         User->Face(Point->GetComponentLocation()-User->GetActorLocation());
     }
@@ -344,13 +345,15 @@ void UTownInteractionSubsystem::Advance(ATownCharacterBase* User)
             AskHost.ExecuteIfBound(User,Point,Asked);
             return;
         }
+        const UTownInteractionPoint* Closed = nullptr;
+        double Best = FMath::Square(User->InteractionRange);
         for (const auto& Weak : Points)
-            if (const auto* Closed = Weak.Get(); Closed && Closed->bEnabled && !Closed->IsShared() &&
-                Closed->DistanceSquared(User->GetActorLocation()) < FMath::Square(User->InteractionRange))
+            if (const auto* Other = Weak.Get(); Other && Other->bEnabled && !Other->IsShared() && Other->DistanceSquared(User->GetActorLocation()) < Best)
             {
-                User->Tell(NSLOCTEXT("Town","NotForGuests","친구 섬에서는 아직 쓸 수 없어요."),TEXT("Full"));
-                return;
+                Closed = Other;
+                Best = Other->DistanceSquared(User->GetActorLocation());
             }
+        if (Closed) User->Tell(Closed->HostOnlyReason,TEXT("Full"));
         return;
     }
     if (AdvanceSession(User)) return;
@@ -424,7 +427,7 @@ FText UTownInteractionSubsystem::GetPrompt(ATownCharacterBase* User) const
         if (ASC->HasMatchingGameplayTag(TownTags::Fishing)) return HasBite(User) ? NSLOCTEXT("Town","Reel","입질!  끌어올리기") : FText::GetEmpty();
         if (ASC->HasMatchingGameplayTag(TownTags::Finished)) return NSLOCTEXT("Town","Done","낚시 마치기");
         if (Point->Action==ETownAction::Sleep) return NSLOCTEXT("Town","GetUp","다음에 자기");
-        if (Point->Action==ETownAction::Shop) return NSLOCTEXT("Town","LeaveShop","그만 보기");
+        if (Point->Action==ETownAction::Shop || Point->Action==ETownAction::Counter) return NSLOCTEXT("Town","LeaveShop","그만 보기");
         return NSLOCTEXT("Town","Close","마치기");
     }
     if (auto* Point = FindNearest(User))

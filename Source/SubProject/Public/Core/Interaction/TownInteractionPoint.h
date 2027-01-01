@@ -7,7 +7,7 @@
 class UTownInteractionPoint;
 
 UENUM(BlueprintType)
-enum class ETownAction : uint8 { Use, Talk, Tree, Fish, Pickup, Door, Sleep, Shop, Craft, Work, Look };
+enum class ETownAction : uint8 { Use, Talk, Tree, Fish, Pickup, Door, Sleep, Shop, Craft, Work, Look, Counter };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FTownInteractionStarted, AActor*, User, UTownInteractionPoint*, Point, FGuid, InteractionId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FTownInteractionEnded, AActor*, User, UTownInteractionPoint*, Point, FGuid, InteractionId, bool, bCompleted);
@@ -52,11 +52,17 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
     bool bHostOnly = false;
 
-    // What guests may use. Shops, beds and workplaces still belong to the host alone.
-    bool IsShared() const
+    // Shown to a guest who tries anyway.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
+    FText HostOnlyReason = NSLOCTEXT("Town","NotForGuests","친구 섬에서는 쓸 수 없어요.");
+
+    // What guests may use. Beds belong to the host alone.
+    bool IsShared() const { return !bHostOnly && Action!=ETownAction::Use && Action!=ETownAction::Sleep; }
+    // Any number of people at once. Everybody has a purse, a bag and a board of their own.
+    bool IsForEverybody() const
     {
-        return !bHostOnly && (Action==ETownAction::Talk || Action==ETownAction::Tree || Action==ETownAction::Fish || Action==ETownAction::Pickup ||
-            Action==ETownAction::Door || Action==ETownAction::Look);
+        return Action==ETownAction::Look || Action==ETownAction::Shop || Action==ETownAction::Craft || Action==ETownAction::Counter ||
+            (Action==ETownAction::Work && !bHostOnly);
     }
     // Over as soon as it has begun.
     bool IsInstant() const { return Action==ETownAction::Tree || Action==ETownAction::Pickup || Action==ETownAction::Door; }

@@ -441,7 +441,7 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
     Go({1},NAME_None);
     Go({2},NAME_None);
 
-    // The host's shop: to look at only.
+    // The host's shop: nothing to manage.
     Step(TEXT("A shop"),[this,Party,&P]
     {
         return TestTrue(TEXT("Founded"),P[0].Get<UTownBusinessSubsystem>()->Found(P[0].Player(),TownTrades::All()[0].Id,TEXT("사과 가게"))==ETownBusinessResult::Ok);

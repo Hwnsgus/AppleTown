@@ -45,6 +45,8 @@ private:
     // Returns true while the stall, the workbench, the cafe or the player's shop has the screen.
     bool DrawVisit(ATownController* PC, ATownCharacterBase* User);
     void DrawShop(ATownController* PC, ATownCharacterBase* User);
+    // A guest at the counter of the host's own shop.
+    void DrawStore(ATownController* PC, ATownCharacterBase* User);
     void DrawCraft(ATownController* PC, ATownCharacterBase* User);
     void DrawMessage(ATownController* PC);
     void DrawDecoration(ATownController* PC, UTownInventoryComponent* Bag);

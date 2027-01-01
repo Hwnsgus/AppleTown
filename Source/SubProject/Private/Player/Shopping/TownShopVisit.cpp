@@ -1,4 +1,5 @@
 #include "Player/Shopping/TownShopVisit.h"
+#include "Business/Startup/TownBusinessSubsystem.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -19,8 +20,26 @@ bool UTownShopVisit::IsOpen() const
     return User && User->GetWorld()->GetSubsystem<UTownShopSubsystem>()->IsTrading(User);
 }
 
+bool UTownShopVisit::IsBrowsing() const
+{
+    auto* User=Customer();
+    return User && User->GetWorld()->GetSubsystem<UTownBusinessSubsystem>()->IsBrowsing(User);
+}
+
 void UTownShopVisit::Click(FName Button)
 {
+    if (IsBrowsing())
+    {
+        using E=ETownBusinessResult;
+        auto* User=Customer();
+        auto* Store=User->GetWorld()->GetSubsystem<UTownBusinessSubsystem>();
+        const int32 Index=Button.GetNumber()-1;
+        if (Button.GetComparisonIndex()!=FName(TEXT("GuestBuy")).GetComparisonIndex() || !Store->Seen().Menu.IsValidIndex(Index)) return;
+        const auto Result=Store->Buy(User,Store->Seen().Menu[Index]);
+        if (Result==E::Poor) User->Tell(UTownShopSubsystem::Reason(ETownTradeResult::Poor),TEXT("Full"));
+        if (Result==E::NoStock) User->Tell(UTownShopSubsystem::Reason(ETownTradeResult::SoldOut),TEXT("Full"));
+        return;
+    }
     if (!IsOpen()) return;
     auto* User=Customer();
     auto* Shop=User->GetWorld()->GetSubsystem<UTownShopSubsystem>();
@@ -38,15 +57,7 @@ void UTownShopVisit::Click(FName Button)
         if (!Offers.IsValidIndex(Index)) return;
         Result=Shop->Buy(User,Index,Offers[Index].Item);
     }
-    FText Reason;
-    switch (Result)
-    {
-    case ETownTradeResult::SoldOut: Reason=NSLOCTEXT("TownVisit","SoldOut","오늘은 다 팔렸어요."); break;
-    case ETownTradeResult::Poor: Reason=NSLOCTEXT("TownVisit","Poor","가진 돈으로는 조금 모자라요."); break;
-    case ETownTradeResult::NoSpace: Reason=NSLOCTEXT("TownVisit","NoSpace","더 담을 자리가 없어요."); break;
-    case ETownTradeResult::Known: Reason=NSLOCTEXT("TownVisit","Known","이미 알고 있는 제작법이에요."); break;
-    case ETownTradeResult::Unsellable: Reason=NSLOCTEXT("TownVisit","Keep","이건 팔 수 없어요."); break;
-    default: return;
-    }
+    const FText Reason=UTownShopSubsystem::Reason(Result);
+    if (Reason.IsEmpty()) return;
     User->GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Reason,TEXT("Full"));
 }

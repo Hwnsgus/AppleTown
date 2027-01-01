@@ -11,12 +11,30 @@ struct FAbilityEndedData;
 
 enum class ETownBusinessResult : uint8
 {
-    Ok, NotHere, NotFounded, Open, Closed, BadPlan, BagFull, Busy, NoOrder, NoStock, PurseFull
+    Ok, NotHere, NotFounded, Open, Closed, BadPlan, BagFull, Busy, NoOrder, NoStock, PurseFull, Poor, Asked
 };
 
 enum class ETownSaleStage : uint8
 {
     Coming, Waiting, Serving, Leaving
+};
+
+// What a guest's computer shows of the host's shop.
+USTRUCT()
+struct FTownStoreView
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    FName Trade;
+    UPROPERTY()
+    bool bOpen = false;
+    UPROPERTY()
+    int32 Left = 0;
+    UPROPERTY()
+    TArray<FName> Menu;
+    // In front of each customer.
+    UPROPERTY()
+    TArray<FName> Goods;
 };
 
 struct FTownSale
@@ -68,6 +86,12 @@ public:
     FText Sign() const;
     // On a guest's computer: the host's shop, to look at only.
     void Show(const FText& Name);
+    FTownStoreView View() const;
+    void Show(const FTownStoreView& View);
+    const FTownStoreView& Seen() const { return Window; }
+    // A guest at the host's counter. They pay first and enjoy it on the spot.
+    bool IsBrowsing(ATownCharacterBase* User) const;
+    ETownBusinessResult Buy(ATownCharacterBase* User,FName Good);
 
     ETownBusinessResult Open(ATownCharacterBase* User);
     ETownBusinessResult Close(ATownCharacterBase* User);
@@ -112,6 +136,8 @@ private:
 
     // The host's shop, on a guest's computer.
     FText Shown;
+    FTownStoreView Window;
+    TArray<FName> OnCounter;
 
     double Now() const;
     // Somebody is in the hall and sees who is there.
@@ -139,6 +165,8 @@ private:
     void PayWages();
     void Finish();
     void ShowGood(int32 Seat,FName Good);
+    FName TradeHere() const;
+    void OpenDesk(FSubsystemCollectionBase& Collection);
     void OnServed(const FAbilityEndedData& Data);
     void OnOccupied(FName Address);
     void OnEmptied(FName Address);

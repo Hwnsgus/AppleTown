@@ -3,6 +3,7 @@
 #include "Business/Cafe/TownCafeStockComponent.h"
 #include "Business/Cafe/TownCafeSubsystem.h"
 #include "Core/Character/TownCharacterBase.h"
+#include "Core/Trade/TownDealSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -195,13 +196,15 @@ void ATownHUD::DrawCafeOrder(ATownController* PC,ATownCharacterBase* User)
         UI.Button(TEXT("Leave"),TEXT("F   그만두기"),X+450,Y+182,180,44,Pale);
         return;
     }
-    UI.Text(FString::Printf(TEXT("%s    어떤 음료로 줄까?"),*Name),X+300,Y+36,25,Ink,500);
+    // A guest's question is on its way.
+    const bool bAsking=GetWorld()->GetSubsystem<UTownDealSubsystem>()->Asking()!=nullptr;
+    UI.Text(Name+(bAsking ? TEXT("    주문 받았어! 잠깐만.") : TEXT("    어떤 음료로 줄까?")),X+300,Y+36,25,Ink,500);
     UI.Text(FString::Printf(TEXT("남은 재료 %d잔"),Cafe->CupsLeft()),X+842,Y+36,18,Teal,180);
     const auto Drinks=TownCafe::Menu();
     for (int32 I=0;I<Drinks.Num();++I)
     {
         const float L=X+24+I*153,T=Y+62;
-        const bool bCan=Cafe->CupsLeft()>0 && Wallet && Wallet->CanPay(Drinks[I].Price),bHover=UI.Hover(L,T,147,122);
+        const bool bCan=!bAsking && Cafe->CupsLeft()>0 && Wallet && Wallet->CanPay(Drinks[I].Price),bHover=UI.Hover(L,T,147,122);
         UI.Box(L,T,147,122,24,bHover ? Honey : bCan ? Mint : Mist);
         UI.Box(L+4,T+4,139,114,21,Cream);
         UI.Icon(Icons.FindRef(TownCafe::Art(Drinks[I].Mix)),L+73,T+40,68);
@@ -209,6 +212,8 @@ void ATownHUD::DrawCafeOrder(ATownController* PC,ATownCharacterBase* User)
         UI.Text(Money(Drinks[I].Price),L+73,T+104,17,Teal,130);
         UI.Hit(FName(TEXT("CafeBuy"),I+1),L,T,147,122);
     }
-    UI.Button(TEXT("CafeSwap"),TEXT("교대하고 알바하기"),X+282,Y+192,210,42,Mint);
-    UI.Button(TEXT("Leave"),TEXT("F   다음에"),X+508,Y+192,170,42,Pale);
+    const bool bGuest=User->IsVisitor();
+    if (bGuest) UI.Text(TEXT("카페 알바는 섬 주인만 할 수 있어요"),X+222,Y+213,17,Teal,340);
+    else UI.Button(TEXT("CafeSwap"),TEXT("교대하고 알바하기"),X+282,Y+192,210,42,Mint);
+    UI.Button(TEXT("Leave"),TEXT("F   다음에"),X+(bGuest ? 395 : 508),Y+192,170,42,Pale);
 }
