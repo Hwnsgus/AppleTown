@@ -2,6 +2,7 @@
 
 #include "GameFramework/GameStateBase.h"
 #include "Town/Decoration/TownDecorationTypes.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
 #include "TownGameState.generated.h"
 
 // What a guest needs to build the host's island and read its clock.
@@ -34,6 +35,49 @@ struct SUBPROJECT_API FTownIslandNews
     TArray<uint8> Paths;
 };
 
+USTRUCT()
+struct FTownTreeNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    FName Tree;
+    // In the host's world time.
+    UPROPERTY()
+    double RipeAt = 0;
+};
+
+USTRUCT()
+struct FTownFindNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    int32 Id = 0;
+    UPROPERTY()
+    FName Item;
+    UPROPERTY()
+    FIntPoint Cell = FIntPoint::ZeroValue;
+    UPROPERTY()
+    bool bTaken = false;
+};
+
+// What grows, lies buried and flies about. The host draws it once, so every computer shows the same.
+USTRUCT()
+struct SUBPROJECT_API FTownFieldNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    int32 Issue = 0;
+    // Only the ones without fruit.
+    UPROPERTY()
+    TArray<FTownTreeNews> Bare;
+    UPROPERTY()
+    TArray<FTownPlant> Plants;
+    UPROPERTY()
+    TArray<FTownFindNews> Buried;
+    UPROPERTY()
+    TArray<FTownFindNews> Airborne;
+};
+
 // Carries the news from the host to the guests. It decides nothing.
 UCLASS()
 class SUBPROJECT_API ATownGameState : public AGameStateBase
@@ -42,6 +86,9 @@ class SUBPROJECT_API ATownGameState : public AGameStateBase
 public:
     UPROPERTY(Replicated)
     FTownIslandNews News;
+
+    UPROPERTY(Replicated)
+    FTownFieldNews Field;
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

@@ -188,7 +188,7 @@ bool FTownCatalogRoute::Update()
     const auto& Offers=Shop->Offers(Player);
     if (!Test->TestTrue(TEXT("Has stock"),Offers.Num()>=4)) return true;
     int32 Line=0;
-    if (Offers[Line].Item==TulipLight) ++Line;
+    while (Offers[Line].Item==TulipLight || Offers[Line].Item==Dresser) ++Line;
     const auto Goods=Offers[Line];
     Wallet->Restore(0);
     Test->TestTrue(TEXT("Browsing and poor purchases do not unlock"),Shop->Buy(Player,Line,Goods.Item)==E::Poor &&

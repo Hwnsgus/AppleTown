@@ -40,7 +40,7 @@ TArray<FName> UTownNetSubsystem::Season(FDateTime Date)
 void UTownNetSubsystem::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
-    // What grows and lies on the host's island is not sent to guests yet.
+    // A guest's computer only shows what the host tells.
     if (World.GetNetMode()==NM_Client) return;
     World.GetSubsystem<UTownInteractionSubsystem>()->ToolActions.Add(TownFieldTools::List()[3].Tag)
         .BindUObject(this,&ThisClass::Begin);
@@ -84,6 +84,41 @@ void UTownNetSubsystem::Restore(const FTownNetRecord& Saved)
     Refresh();
 }
 
+void UTownNetSubsystem::Launch(int32 Id,FName Item,FIntPoint Cell)
+{
+    auto& Flight=Flights.Add(Id);
+    Flight.Cell=Cell;
+    Flight.Center=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid()->CellCenter(Cell);
+    Flight.Item=Item;
+    Flight.Model=TownField::Show(GetWorld(),Flight.Center,TEXT("SM_")+TownItems::Find(Item)->Art.ToString());
+}
+
+void UTownNetSubsystem::Show(const TMap<int32,FFlight>& Airborne)
+{
+    const auto bSame=[](const FFlight* A,const FFlight& B){ return A && A->Item==B.Item && A->Cell==B.Cell; };
+    for (auto It=Flights.CreateIterator();It;++It)
+        if (!bSame(Airborne.Find(It->Key),It->Value))
+        {
+            TownField::Hide(It->Value.Model);
+            It.RemoveCurrent();
+        }
+    bool bEmbers=false;
+    for (const auto& Pair : Airborne) bEmbers|=Pair.Value.Item==TownItems::Ember;
+    if (Fireworks.IsValid() && !bEmbers) Fireworks->Destroy();
+    if (bEmbers && !Fireworks.IsValid())
+    {
+        Fireworks=GetWorld()->SpawnActor<ATownFireworks>();
+        const auto* Grid=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid();
+        for (const auto& Pair : Airborne)
+            if (Fireworks.IsValid() && Pair.Value.Item==TownItems::Ember) Fireworks->AddBurst(Grid->CellCenter(Pair.Value.Cell)+FVector(110,0,0));
+    }
+    for (const auto& Pair : Airborne)
+        if (!Flights.Contains(Pair.Key) && TownItems::Find(Pair.Value.Item)) Launch(Pair.Key,Pair.Value.Item,Pair.Value.Cell);
+    Animate();
+    if (!GetWorld()->GetTimerManager().IsTimerActive(Animation))
+        GetWorld()->GetTimerManager().SetTimer(Animation,this,&ThisClass::Animate,1.f/30.f,true);
+}
+
 void UTownNetSubsystem::Refresh()
 {
     using namespace TownItems;
@@ -117,11 +152,7 @@ void UTownNetSubsystem::Refresh()
             if (Fireworks.IsValid() && Kind==Ember) Fireworks->AddBurst(At+FVector(110,0,0));
             // Consume the same random numbers even for an already claimed find.
             if (Record.Caught.Contains(Id)) break;
-            auto& Flight=Flights.Add(Id);
-            Flight.Cell=Cell;
-            Flight.Center=At;
-            Flight.Item=Kind;
-            Flight.Model=TownField::Show(World,At,TEXT("SM_")+Find(Kind)->Art.ToString());
+            Launch(Id,Kind,Cell);
             break;
         }
     }

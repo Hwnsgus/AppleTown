@@ -4,6 +4,8 @@
 #include "TownVisitSubsystem.generated.h"
 
 struct FTownIslandNews;
+struct FTownFieldNews;
+class ATownGameState;
 
 // On the host, tells guests what the island looks like and what time it is.
 // On a guest's computer, builds that island, follows that clock and only then hands over the guest's belongings.
@@ -27,9 +29,12 @@ private:
     bool bGaveUp = false;
     bool bRedraw = true;
     int32 Seen = 0;
+    int32 SeenField = 0;
     FTimerHandle Timer;
     void Update();
     void Publish();
+    void PublishField(ATownGameState& State) const;
     void Follow();
     bool Furnish(const FTownIslandNews& News);
+    void Grow(const FTownFieldNews& News,double HostTime);
 };

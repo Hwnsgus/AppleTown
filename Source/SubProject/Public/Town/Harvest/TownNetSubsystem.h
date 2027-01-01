@@ -35,6 +35,8 @@ public:
         TWeakObjectPtr<AActor> Model;
     };
     const TMap<int32,FFlight>& Swarm() const { return Flights; }
+    // On a guest's computer: what is still in the air over the host's island. Only Item and Cell are read.
+    void Show(const TMap<int32,FFlight>& Airborne);
 
 private:
     FTownNetRecord Record;
@@ -43,6 +45,7 @@ private:
     FTimerHandle Animation;
     TWeakObjectPtr<class ATownFireworks> Fireworks;
     void Clear();
+    void Launch(int32 Id,FName Item,FIntPoint Cell);
     void Refresh();
     void Animate();
     FTownFieldAction Begin(ATownCharacterBase* User);

@@ -10,11 +10,11 @@
 void UTownGardenSubsystem::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
-    // What grows and lies on the host's island is not sent to guests yet.
+    World.GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddUObject(this,&ThisClass::Refresh);
+    // A guest's computer only shows what the host has planted.
     if (World.GetNetMode()==NM_Client) return;
     World.GetSubsystem<UTownInteractionSubsystem>()->ToolActions.Add(TownFieldTools::List()[1].Tag)
         .BindUObject(this,&ThisClass::Begin);
-    World.GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddUObject(this,&ThisClass::Refresh);
 }
 
 void UTownGardenSubsystem::Deinitialize()
@@ -74,10 +74,14 @@ bool UTownGardenSubsystem::Valid(const TArray<FTownPlant>& Saved,int32 Today,con
 
 void UTownGardenSubsystem::Restore(const TArray<FTownPlant>& Saved)
 {
-    for (const auto& Pair : Visuals) TownField::Hide(Pair.Value);
-    Visuals.Reset();
     Plants.Reset();
     for (const auto& Plant : Saved) Plants.Add(Plant.Cell,Plant);
+    for (auto It=Visuals.CreateIterator();It;++It)
+        if (!Contains(It->Key))
+        {
+            TownField::Hide(It->Value);
+            It.RemoveCurrent();
+        }
     Refresh(0,ETownPhase::Any);
 }
 

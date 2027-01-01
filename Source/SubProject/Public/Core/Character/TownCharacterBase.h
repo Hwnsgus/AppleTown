@@ -27,6 +27,9 @@ public:
     // On somebody else's island, seen from either computer. What a visitor touches is not shared yet, so nothing may change hands.
     bool IsVisitor() const;
 
+    // Somebody resting is attached to furniture that guests know only by its tile, so their place is sent instead.
+    virtual void GatherCurrentMovement() override;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Bag")
     TObjectPtr<class UTownInventoryComponent> Inventory;
 
@@ -36,6 +39,8 @@ public:
 private:
     UPROPERTY()
     FTownPoseManager Pose;
+    UPROPERTY()
+    TObjectPtr<class UTownShownStateComponent> ShownState;
 
 protected:
     virtual void BeginPlay() override;

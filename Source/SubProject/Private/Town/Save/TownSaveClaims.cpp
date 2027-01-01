@@ -8,8 +8,8 @@ namespace
 // A Windows mutex lets its own process in again, so several windows of the editor need a list as well.
 TSet<FString>& Held()
 {
-    static TSet<FString> Keys;
-    return Keys;
+    static TSet<FString> Claimed;
+    return Claimed;
 }
 }
 

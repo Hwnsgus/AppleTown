@@ -5,6 +5,8 @@
 #include "Player/UI/TownHUD.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerState.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "Town/Harvest/TownForageSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
@@ -26,6 +28,27 @@ void ATownGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     // Not up to the address somebody types. Spectators would be a way around the limit.
     GameSession->MaxPlayers=UTownSessionSubsystem::MaxPeople;
     GameSession->MaxSpectators=0;
+}
+
+void ATownGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    if (NewPlayer->PlayerState)
+    {
+        // Until there is a way to choose a name. Whatever a computer sends along is not used.
+        FString Name=TEXT("방장");
+        TSet<FString> Used;
+        for (const APlayerState* Other : GameState->PlayerArray)
+            if (Other && Other!=NewPlayer->PlayerState) Used.Add(Other->GetPlayerName());
+        for (int32 Number=1;!NewPlayer->IsLocalController() && (Number==1 || Used.Contains(Name));++Number)
+            Name=FString::Printf(TEXT("손님 %d"),Number);
+        Super::ChangeName(NewPlayer,Name,false);
+    }
+    Super::PostLogin(NewPlayer);
+}
+
+void ATownGameMode::ChangeName(AController* Player,const FString& Name,bool bNameChange)
+{
+    // The names above are the only ones.
 }
 
 APawn* ATownGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,AActor* StartSpot)

@@ -35,7 +35,11 @@ void ATownProp::BeginPlay()
 
 void ATownProp::React(AActor* User, UTownInteractionPoint* Target, FGuid Id, bool bCompleted)
 {
-    if (!bCompleted) return;
+    if (bCompleted) Sway();
+}
+
+void ATownProp::Sway()
+{
     Elapsed = 0;
     SetActorTickEnabled(true);
 }

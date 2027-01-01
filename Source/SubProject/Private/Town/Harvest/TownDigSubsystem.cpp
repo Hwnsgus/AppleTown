@@ -1,4 +1,5 @@
 #include "Town/Harvest/TownDigSubsystem.h"
+#include "AbilitySystemComponent.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
@@ -21,9 +22,10 @@ bool Exposed(const UTownDecorationSubsystem& Layout,FIntPoint Cell)
     return Layout.IslandPiece(Cell).Item.IsNone() && Layout.IslandPath(Cell)==ETownPath::Grass &&
         !Layout.GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Contains(Cell);
 }
+}
 
 // Short-lived debris is cosmetic and never part of the persistent pickup system.
-struct FDebris
+struct FTownDebris
 {
     TArray<TWeakObjectPtr<AActor>> Lumps;
     FVector Center;
@@ -51,18 +53,21 @@ struct FDebris
         for (const auto Lump : Lumps) TownField::Hide(Lump);
     }
 };
-}
 
 void UTownDigSubsystem::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
-    // What grows and lies on the host's island is not sent to guests yet.
-    if (World.GetNetMode()==NM_Client) return;
+    World.GetSubsystem<UTownDecorationSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Draw);
+    World.GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Draw);
+    // A guest's computer only shows what the host tells.
+    if (World.GetNetMode()==NM_Client)
+    {
+        World.GetSubsystem<UTownInteractionSubsystem>()->OnToolSwung.AddUObject(this,&ThisClass::OnSwung);
+        return;
+    }
     World.GetSubsystem<UTownInteractionSubsystem>()->ToolActions.Add(TownFieldTools::List()[2].Tag)
         .BindUObject(this,&ThisClass::Begin);
     World.GetSubsystem<UTownClockSubsystem>()->OnPhaseChanged.AddWeakLambda(this,[this](int32,ETownPhase){ Refresh(); });
-    World.GetSubsystem<UTownDecorationSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Draw);
-    World.GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Draw);
     StartTimer=World.GetTimerManager().SetTimerForNextTick(this,&ThisClass::Refresh);
 }
 
@@ -124,6 +129,18 @@ void UTownDigSubsystem::Restore(const FTownDigRecord& Saved)
     Draw();
 }
 
+void UTownDigSubsystem::Show(const TMap<FIntPoint,FName>& Sites,const TArray<FIntPoint>& Taken)
+{
+    if (!Buried.OrderIndependentCompareEqual(Sites))
+    {
+        Clear();
+        Buried=Sites;
+    }
+    Record.Date=TownField::Today(GetWorld());
+    Record.Taken=Taken;
+    Draw();
+}
+
 void UTownDigSubsystem::Draw()
 {
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
@@ -141,6 +158,50 @@ void UTownDigSubsystem::Draw()
     }
 }
 
+bool UTownDigSubsystem::Target(const ATownCharacterBase& User,FIntPoint& Cell) const
+{
+    const auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
+    const auto* Grid=Layout->IslandGrid();
+    double Best=155.;
+    bool bFound=false;
+    for (const auto& Pair : Buried)
+    {
+        const double Distance=Grid ? FVector::Dist2D(User.GetActorLocation(),Grid->CellCenter(Pair.Key)) : Best;
+        if (Distance>=Best || Record.Taken.Contains(Pair.Key) || !TownDig::Exposed(*Layout,Pair.Key)) continue;
+        Best=Distance;
+        Cell=Pair.Key;
+        bFound=true;
+    }
+    return bFound;
+}
+
+TSharedRef<FTownDebris> UTownDigSubsystem::Scatter(FIntPoint Cell)
+{
+    auto* World=GetWorld();
+    const auto Dust=MakeShared<FTownDebris>();
+    Dust->Center=World->GetSubsystem<UTownDecorationSubsystem>()->IslandGrid()->CellCenter(Cell);
+    Dust->Start=World->GetTimeSeconds();
+    TownField::Change(Marks.FindRef(Cell).Get(),TEXT("SM_FieldDug"));
+    for (int32 I=0;I<8;++I) Dust->Lumps.Add(TownField::Show(World,Dust->Center,TEXT("SM_FieldClod")));
+    World->GetTimerManager().SetTimer(Dust->Timer,FTimerDelegate::CreateWeakLambda(this,[World,Dust]
+        { Dust->Animate(World); }),.025f,true);
+    return Dust;
+}
+
+// The same dust on the computer of somebody who watches.
+void UTownDigSubsystem::OnSwung(ATownCharacterBase* User)
+{
+    FIntPoint Cell;
+    if (!User || TownFieldTools::Equipped(*User->GetAbilitySystemComponent())!=2 || !Target(*User,Cell)) return;
+    const auto Dust=Scatter(Cell);
+    FTimerHandle End;
+    GetWorld()->GetTimerManager().SetTimer(End,FTimerDelegate::CreateWeakLambda(this,[this,Dust]
+    {
+        Dust->Clear(GetWorld());
+        Draw();
+    }),1.3f,false);
+}
+
 FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)
 {
     Refresh();
@@ -149,18 +210,10 @@ FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)
     auto* Grid=Layout->IslandGrid();
     if (!Grid || !Layout->IsAvailable() || Layout->IsIndoors()) return {};
     auto* Feedback=World->GetSubsystem<UTownFeedback>();
-    double Best=155.;
     FIntPoint Cell=FIntPoint::ZeroValue;
     FName Item;
-    for (const auto& Pair : Buried)
-    {
-        const double Distance=FVector::Dist2D(User->GetActorLocation(),Grid->CellCenter(Pair.Key));
-        if (Distance>=Best || Record.Taken.Contains(Pair.Key) || !TownDig::Exposed(*Layout,Pair.Key)) continue;
-        Best=Distance;
-        Cell=Pair.Key;
-        Item=Pair.Value;
-    }
-    if (Item.IsNone())
+    if (Target(*User,Cell)) Item=Buried.FindChecked(Cell);
+    else
     {
         Feedback->Notify(FText::FromString(TEXT("별 모양 흙자국에 더 가까이 가 보세요")),TEXT("Full"));
         return {};
@@ -172,15 +225,9 @@ FTownFieldAction UTownDigSubsystem::Begin(ATownCharacterBase* User)
     }
     const auto* Spec=TownItems::Find(Item);
     Feedback->Notify(FText::FromString(Spec->Name.ToString()+TEXT(" 발견!")),TEXT("Land"),Item);
-    const auto Dust=MakeShared<TownDig::FDebris>();
-    Dust->Center=Grid->CellCenter(Cell);
-    Dust->Start=World->GetTimeSeconds();
+    const auto Dust=Scatter(Cell);
     const FVector Direction=(Dust->Center-User->GetActorLocation()).GetSafeNormal2D();
     if (!Direction.IsNearlyZero()) User->SetActorRotation(Direction.Rotation());
-    TownField::Change(Marks.FindRef(Cell).Get(),TEXT("SM_FieldDug"));
-    for (int32 I=0;I<8;++I) Dust->Lumps.Add(TownField::Show(World,Dust->Center,TEXT("SM_FieldClod")));
-    World->GetTimerManager().SetTimer(Dust->Timer,FTimerDelegate::CreateWeakLambda(this,[World,Dust]
-        { Dust->Animate(World); }),.025f,true);
     return {1.3f,[this,User,World,Layout,Dust,Cell,Item,Day=Record.Date](bool bFinish)
     {
         Dust->Clear(World);

@@ -1,6 +1,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystemComponent.h"
+#include "Core/Character/TownShownStateComponent.h"
 #include "Core/GAS/TownAttributeSet.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
@@ -15,6 +16,9 @@ ATownCharacterBase::ATownCharacterBase(const FObjectInitializer& Initializer) : 
     AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
     StartupAbilities.Add(UTownInteractAbility::StaticClass());
     Attributes = CreateDefaultSubobject<UTownAttributeSet>(TEXT("Attributes"));
+    ShownState = CreateDefaultSubobject<UTownShownStateComponent>(TEXT("ShownState"));
+    // A village has few people. A guest who comes late must find even those who are out of sight.
+    bAlwaysRelevant = true;
 }
 
 UAbilitySystemComponent* ATownCharacterBase::GetAbilitySystemComponent() const
@@ -25,6 +29,23 @@ UAbilitySystemComponent* ATownCharacterBase::GetAbilitySystemComponent() const
 bool ATownCharacterBase::IsVisitor() const
 {
     return GetLocalRole()<ROLE_Authority || (IsPlayerControlled() && !IsLocallyControlled());
+}
+
+void ATownCharacterBase::GatherCurrentMovement()
+{
+    Super::GatherCurrentMovement();
+    const auto* Seat=GetAttachParentActor();
+    if (!Seat || Seat->GetIsReplicated() || Seat->IsNameStableForNetworking()) return;
+    // The engine offers no way to leave the attachment out.
+    auto& Attachment=const_cast<FRepAttachment&>(GetAttachmentReplication());
+    Attachment.AttachParent=nullptr;
+    Attachment.AttachComponent=nullptr;
+    FRepMovement Place=GetReplicatedMovement();
+    Place.Location=FRepMovement::RebaseOntoZeroOrigin(GetActorLocation(),this);
+    Place.Rotation=GetActorRotation();
+    Place.LinearVelocity=Place.AngularVelocity=FVector::ZeroVector;
+    Place.bRepPhysics=false;
+    SetReplicatedMovement(Place);
 }
 
 void ATownCharacterBase::BeginPlay()

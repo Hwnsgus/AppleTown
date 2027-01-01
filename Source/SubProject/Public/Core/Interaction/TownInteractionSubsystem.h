@@ -11,6 +11,7 @@ class ATownCharacterBase;
 // World-specific handlers perform inventory transactions without Core depending on concrete props.
 DECLARE_DELEGATE_RetVal_ThreeParams(bool, FTownResolveItem, ATownCharacterBase*, UTownInteractionPoint*, FGuid);
 DECLARE_DELEGATE_RetVal_TwoParams(bool, FTownUseDoor, ATownCharacterBase*, UTownInteractionPoint*);
+DECLARE_MULTICAST_DELEGATE_OneParam(FTownToolSwung, ATownCharacterBase*);
 DECLARE_MULTICAST_DELEGATE_FourParams(FTownFishingStage, FGuid, ATownCharacterBase*, UTownInteractionPoint*, FGameplayTag);
 
 UENUM(BlueprintType)
@@ -44,6 +45,8 @@ public:
     FTownResolveItem ResolveItem;
     FTownUseDoor UseDoor;
     FTownFishingStage OnFishingStage;
+    // A guest's computer learns here that somebody has started to use their tool.
+    FTownToolSwung OnToolSwung;
     bool HasBite(ATownCharacterBase* User) const;
     bool ToggleRod(ATownCharacterBase* User);
     bool ToggleTool(ATownCharacterBase* User, int32 Index);

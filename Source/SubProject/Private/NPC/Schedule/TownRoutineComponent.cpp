@@ -1,4 +1,26 @@
 #include "NPC/Schedule/TownRoutineComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "Net/UnrealNetwork.h"
+
+UTownRoutineComponent::UTownRoutineComponent()
+{
+    SetIsReplicatedByDefault(true);
+}
+
+void UTownRoutineComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UTownRoutineComponent,Subject);
+    DOREPLIFETIME(UTownRoutineComponent,Speech);
+    DOREPLIFETIME(UTownRoutineComponent,SpeechUntil);
+}
+
+FText UTownRoutineComponent::Bubble(double Now) const
+{
+    if (const auto* Host=GetOwnerRole()<ROLE_Authority ? GetWorld()->GetGameState() : nullptr) Now=Host->GetServerWorldTimeSeconds();
+    return Now<SpeechUntil ? Speech : FText::GetEmpty();
+}
 
 void UTownRoutineComponent::SetOut(ETownErrand NextErrand,TArray<FVector> Route,const FTownFurnishing& Piece,int32 Seat,bool bCurious)
 {

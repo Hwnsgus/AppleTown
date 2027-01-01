@@ -23,6 +23,9 @@ class SUBPROJECT_API UTownRoutineComponent : public UActorComponent
 {
     GENERATED_BODY()
 public:
+    UTownRoutineComponent();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
     void SetOut(ETownErrand Next,TArray<FVector> Route,const FTownFurnishing& Piece,int32 Seat,bool bCurious);
     void Reroute(TArray<FVector> Route);
     void Arrive(ETownStance Next,double Until,FName About);
@@ -49,7 +52,7 @@ public:
     bool IsCurious() const { return bNew; }
     int32 Retries() const { return Attempts; }
     const TArray<FVector>& Route() const { return Points; }
-    FText Bubble(double Now) const { return Now<SpeechUntil ? Speech : FText::GetEmpty(); }
+    FText Bubble(double Now) const;
 
 private:
     ETownErrand Doing=ETownErrand::Stroll;
@@ -60,8 +63,13 @@ private:
     FTownFurnishing Using;
     int32 Slot=INDEX_NONE;
     double Until=0;
+    // What guests can see and hear. Everything else stays with the host.
+    UPROPERTY(Replicated)
     FName Subject;
+    UPROPERTY(Replicated)
     FText Speech;
+    // In the host's world time.
+    UPROPERTY(Replicated)
     double SpeechUntil=0;
     double Closest=TNumericLimits<double>::Max();
     double Progressed=-1;

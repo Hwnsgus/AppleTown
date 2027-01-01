@@ -6,11 +6,15 @@
 #include "Core/Inventory/TownItems.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Net/UnrealNetwork.h"
 
 ATownPickup::ATownPickup()
 {
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.bStartWithTickEnabled = false;
+    bReplicates = true;
+    bAlwaysRelevant = true;
+    SetNetUpdateFrequency(5.f);
     Hover = CreateDefaultSubobject<USphereComponent>(TEXT("Hover"));
     SetRootComponent(Hover);
     Hover->InitSphereRadius(20.f);
@@ -24,6 +28,20 @@ ATownPickup::ATownPickup()
     Point->SetupAttachment(Hover);
     Point->Action = ETownAction::Pickup;
     Point->bEnabled = false;
+}
+
+void ATownPickup::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ATownPickup,Fall);
+}
+
+void ATownPickup::OnRep_Fall()
+{
+    // The landing itself is already on its way here.
+    if (Item==Fall.Item || !TownItems::IsPickup(Fall.Item)) return;
+    SetActorLocation(Fall.Origin);
+    Release(Fall.Item,Fall.End,Fall.Delay,Fall.bLanded);
 }
 
 void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInstant)
@@ -40,6 +58,7 @@ void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInsta
     const FString Art = TownItems::IsFossil(Id) ? FString(TEXT("FossilCommon")) : Spec->Art.ToString();
     const FString Path = FString::Printf(TEXT("/Game/SubProject/Object/Collectible/SM_%s.SM_%s"),*Art,*Art);
     Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));
+    if (HasAuthority()) Fall={Id,Origin,End,Delay,bInstant};
     if (bInstant) SetActorLocation(End);
     Point->bEnabled = bInstant;
     SetActorTickEnabled(!bInstant);
@@ -62,6 +81,7 @@ void ATownPickup::Tick(float Seconds)
         if (Bounce >= 1.f)
         {
             Point->bEnabled = true;
+            Fall.bLanded = true;
             SetActorTickEnabled(false);
         }
     }

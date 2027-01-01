@@ -11,6 +11,7 @@ public:
     ATownProp();
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
+    void Sway();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Town")
     TObjectPtr<class UStaticMeshComponent> Model;

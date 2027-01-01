@@ -3,11 +3,14 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Inventory/TownItems.h"
 #include "Engine/StaticMesh.h"
+#include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
 ATownFishingLine::ATownFishingLine()
 {
     PrimaryActorTick.bCanEverTick = true;
+    bReplicates = true;
+    bAlwaysRelevant = true;
     PrimaryActorTick.TickGroup = TG_PostPhysics;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
     auto Make = [this](FName Name,UStaticMesh* Mesh)
@@ -30,8 +33,30 @@ ATownFishingLine::ATownFishingLine()
     CatchMesh = Make(TEXT("Fish"),nullptr);
 }
 
+void ATownFishingLine::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(ATownFishingLine,Cast);
+}
+
+void ATownFishingLine::OnRep_Cast()
+{
+    if (!Cast.Angler) return;
+    if (!Fisher.IsValid()) CastFrom(Cast.Angler,Cast.Water);
+    if (Cast.bBite && BiteTime<0.f) Tug();
+    if (!Cast.Fish.IsNone() && !bReturning) Reel(Cast.Fish);
+}
+
+void ATownFishingLine::Finish()
+{
+    if (HasAuthority()) { Destroy(); return; }
+    SetActorHiddenInGame(true);
+    SetActorTickEnabled(false);
+}
+
 void ATownFishingLine::CastFrom(ATownCharacterBase* Angler, const FVector& Water)
 {
+    if (HasAuthority()) Cast={Angler,Water};
     Fisher = Angler;
     Start = Angler->RodTip();
     Surface = Water;
@@ -43,13 +68,15 @@ void ATownFishingLine::CastFrom(ATownCharacterBase* Angler, const FVector& Water
 
 void ATownFishingLine::Tug()
 {
+    if (HasAuthority()) Cast.bBite = true;
     BiteTime = Age;
 }
 
 void ATownFishingLine::Reel(FName Fish)
 {
     const auto* Spec = TownItems::Find(Fish);
-    if (!Spec || !Fisher.IsValid()) { Destroy(); return; }
+    if (!Spec || !Fisher.IsValid()) { Finish(); return; }
+    if (HasAuthority()) Cast.Fish = Fish;
     bReturning = true;
     Start = Surface;
     Age = 0;
@@ -67,7 +94,11 @@ void ATownFishingLine::Tick(float Seconds)
 {
     Super::Tick(Seconds);
     auto* Angler = Fisher.Get();
-    if (!Angler) { Destroy(); return; }
+    if (!Angler)
+    {
+        if (HasAuthority()) Destroy();
+        return;
+    }
 
     Age += Seconds;
     constexpr float Flight = .54f;
@@ -79,7 +110,7 @@ void ATownFishingLine::Tick(float Seconds)
     if (bReturning)
     {
         constexpr float Time = .86f;
-        if (Age>=Time) { Destroy(); return; }
+        if (Age>=Time) { Finish(); return; }
         const float T = Age/Time;
         FVector Pos = FMath::Lerp(Start,Angler->GetActorLocation()+FVector(0,0,8),T);
         Pos.Z += 490.f*Age*(Time-Age);

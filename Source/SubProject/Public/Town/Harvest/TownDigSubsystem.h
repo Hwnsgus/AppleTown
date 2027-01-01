@@ -26,6 +26,8 @@ public:
     bool Valid(const FTownDigRecord& Saved,int32 Today) const;
     void Restore(const FTownDigRecord& Saved);
     const TMap<FIntPoint,FName>& Sites() const { return Buried; }
+    // On a guest's computer: what the host has buried, and what is already gone.
+    void Show(const TMap<FIntPoint,FName>& Sites,const TArray<FIntPoint>& Taken);
     FSimpleMulticastDelegate OnChanged;
 
 private:
@@ -36,5 +38,9 @@ private:
     void Refresh();
     void Draw();
     FTownFieldAction Begin(ATownCharacterBase* User);
+    // The nearest site within reach that nobody has dug up yet.
+    bool Target(const ATownCharacterBase& User,FIntPoint& Cell) const;
+    TSharedRef<struct FTownDebris> Scatter(FIntPoint Cell);
+    void OnSwung(ATownCharacterBase* User);
     void Clear();
 };

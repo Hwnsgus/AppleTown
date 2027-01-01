@@ -3,12 +3,17 @@
 #include "Core/Time/TownClockSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Environment/TownIslandSubsystem.h"
 #include "Town/Environment/TownWalkMap.h"
+#include "Object/Collectible/TownAppleTree.h"
+#include "Town/Harvest/TownDigSubsystem.h"
+#include "Town/Harvest/TownGardenSubsystem.h"
+#include "Town/Harvest/TownNetSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownGameState.h"
 #include "Town/Session/TownSessionSubsystem.h"
@@ -39,6 +44,7 @@ void UTownVisitSubsystem::Publish()
     const auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     const auto* Grid=Layout->IslandGrid();
     if (!State || !Grid) return;
+    PublishField(*State);
     auto& News=State->News;
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
     const int32 Seed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
@@ -59,6 +65,62 @@ void UTownVisitSubsystem::Publish()
     }
     ++News.Issue;
     State->ForceNetUpdate();
+}
+
+void UTownVisitSubsystem::PublishField(ATownGameState& State) const
+{
+    const auto& Old=State.Field;
+    FTownFieldNews News;
+    News.Issue=Old.Issue;
+    for (TActorIterator<ATownAppleTree> It(GetWorld());It;++It)
+    {
+        if (It->TreeId.IsNone() || It->IsRipe()) continue;
+        double RipeAt=GetWorld()->GetTimeSeconds()+It->Remaining();
+        // The timer is not exact enough to compare.
+        const auto* Known=Old.Bare.FindByPredicate([&](const auto& Tree){ return Tree.Tree==It->TreeId; });
+        if (Known && FMath::Abs(Known->RipeAt-RipeAt)<.1) RipeAt=Known->RipeAt;
+        News.Bare.Add({It->TreeId,RipeAt});
+    }
+    News.Plants=GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Snapshot();
+    const auto* Dig=GetWorld()->GetSubsystem<UTownDigSubsystem>();
+    const auto Taken=Dig->Snapshot().Taken;
+    for (const auto& Pair : Dig->Sites()) News.Buried.Add({0,Pair.Value,Pair.Key,Taken.Contains(Pair.Key)});
+    for (const auto& Pair : GetWorld()->GetSubsystem<UTownNetSubsystem>()->Swarm())
+        News.Airborne.Add({Pair.Key,Pair.Value.Item,Pair.Value.Cell,false});
+    if (Old.Issue && FTownFieldNews::StaticStruct()->CompareScriptStruct(&News,&Old,0)) return;
+    ++News.Issue;
+    State.Field=MoveTemp(News);
+    State.ForceNetUpdate();
+}
+
+void UTownVisitSubsystem::Grow(const FTownFieldNews& News,double HostTime)
+{
+    TMap<FName,double> Bare;
+    for (const auto& Tree : News.Bare) Bare.Add(Tree.Tree,Tree.RipeAt);
+    for (TActorIterator<ATownAppleTree> It(GetWorld());It;++It)
+    {
+        const float Left=FMath::Max(0.,Bare.FindRef(It->TreeId)-HostTime);
+        if (FMath::Abs(Left-It->Remaining())<.3f) continue;
+        if (It->IsRipe() && SeenField) It->Sway();
+        It->SetRemaining(Left);
+    }
+    GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Restore(News.Plants);
+    TMap<FIntPoint,FName> Buried;
+    TArray<FIntPoint> Taken;
+    for (const auto& Find : News.Buried)
+    {
+        Buried.Add(Find.Cell,Find.Item);
+        if (Find.bTaken) Taken.Add(Find.Cell);
+    }
+    GetWorld()->GetSubsystem<UTownDigSubsystem>()->Show(Buried,Taken);
+    TMap<int32,UTownNetSubsystem::FFlight> Airborne;
+    for (const auto& Find : News.Airborne)
+    {
+        auto& Flight=Airborne.Add(Find.Id);
+        Flight.Item=Find.Item;
+        Flight.Cell=Find.Cell;
+    }
+    GetWorld()->GetSubsystem<UTownNetSubsystem>()->Show(Airborne);
 }
 
 bool UTownVisitSubsystem::Furnish(const FTownIslandNews& News)
@@ -99,9 +161,14 @@ void UTownVisitSubsystem::Follow()
         GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->StartAway(Guest);
     }
     else if (FirstDate!=Clock->Epoch() || FMath::Abs(Now-Clock->Elapsed())>.5) Clock->Follow(Now,FirstDate);
-    if (Seen==News.Issue) return;
-    Seen=News.Issue;
-    if (!Furnish(News)) UE_LOG(LogTemp,Warning,TEXT("The host's furniture does not fit on island %d"),News.Seed);
+    if (Seen!=News.Issue)
+    {
+        Seen=News.Issue;
+        if (!Furnish(News)) UE_LOG(LogTemp,Warning,TEXT("The host's furniture does not fit on island %d"),News.Seed);
+    }
+    if (SeenField==State->Field.Issue) return;
+    Grow(State->Field,State->GetServerWorldTimeSeconds());
+    SeenField=State->Field.Issue;
 }
 
 FVector UTownVisitSubsystem::Doorstep(const FVector& Start) const
