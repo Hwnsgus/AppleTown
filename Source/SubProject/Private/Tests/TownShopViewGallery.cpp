@@ -19,14 +19,17 @@
 namespace TownShopViewGallery
 {
 // Same walkable corners as the shop and hub reference pictures, in Unreal coordinates.
-struct FSpot { const TCHAR* Name; FVector2D Boutique,Hub; };
+struct FPlace { FName Address; const TCHAR* Name; int32 Spots; };
+const FPlace Places[]={{TEXT("Boutique"),TEXT("Boutique"),6},{TEXT("Museum"),TEXT("Hub"),5},{TEXT("Office"),TEXT("Office"),5}};
+constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
+struct FSpot { const TCHAR* Name; FVector2D At[PlaceCount]; };
 const FSpot Spots[]={
-    {TEXT("View"),{-65,0},{-65,0}},
-    {TEXT("FrontLeft"),{-260,-370},{-150,-460}},
-    {TEXT("FrontRight"),{-260,360},{-260,380}},
-    {TEXT("BackLeft"),{260,-460},{260,-460}},
-    {TEXT("BackRight"),{130,460},{260,460}},
-    {TEXT("BehindRack"),{75,310},{0,0}},
+    {TEXT("View"),{{-65,0},{-65,0},{-65,0}}},
+    {TEXT("FrontLeft"),{{-260,-370},{-150,-460},{-260,-380}}},
+    {TEXT("FrontRight"),{{-260,360},{-260,380},{-260,440}}},
+    {TEXT("BackLeft"),{{260,-460},{260,-460},{190,-430}}},
+    {TEXT("BackRight"),{{130,460},{260,460},{190,440}}},
+    {TEXT("BehindRack"),{{75,310},{0,0},{0,0}}},
 };
 
 void Visit(UWorld* World,int32 Trip,int32 Step,double Deadline)
@@ -48,14 +51,15 @@ void Visit(UWorld* World,int32 Trip,int32 Step,double Deadline)
     auto* HUD=PC ? Cast<ATownHUD>(PC->GetHUD()) : nullptr;
     auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
     if (!Player || !HUD || HUD->IsLoadingVillage() || Rooms->IsChangingRooms()) return Later(Step,.2f);
-    if (Trip==4)
+    if (Trip==PlaceCount*2)
     {
         UE_LOG(LogTemp,Display,TEXT("ShopViewGallery finished"));
         FPlatformMisc::RequestExit(false);
         return;
     }
-    const bool Boutique=Trip%2==0;
-    const FName Address=Boutique ? TEXT("Boutique") : TEXT("Museum");
+    const int32 Where=Trip%PlaceCount;
+    const auto& Place=Places[Where];
+    const FName Address=Place.Address;
     const auto Through=[&](bool Exit)
     {
         for (TActorIterator<ATownDoor> It(World);It;++It)
@@ -81,7 +85,7 @@ void Visit(UWorld* World,int32 Trip,int32 Step,double Deadline)
     if (!Camera || Camera->bFollow || !Camera->GetActorLocation().Equals(Center+FVector(-1240,0,775),.1))
         return Fail(TEXT("camera"));
     const int32 Index=(Step-1)/2;
-    if (Trip>=2 || Index>=int32(UE_ARRAY_COUNT(Spots))-int32(!Boutique))
+    if (Trip>=PlaceCount || Index>=Place.Spots)
     {
         if (!Through(true)) return Fail(TEXT("exit"));
         return Later(-1,.7f);
@@ -89,18 +93,18 @@ void Visit(UWorld* World,int32 Trip,int32 Step,double Deadline)
     const auto& Spot=Spots[Index];
     if (Step%2)
     {
-        const auto Position=Center+FVector(Boutique ? Spot.Boutique : Spot.Hub,92);
+        const auto Position=Center+FVector(Spot.At[Where],92);
         Player->SetActorLocationAndRotation(Position,FRotator(0,180,0),false,nullptr,ETeleportType::TeleportPhysics);
         return Later(Step+1,Index==0 ? 1.5f : .5f);
     }
     const auto Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("ShopViewGallery"));
     IFileManager::Get().MakeDirectory(*Folder,true);
-    const FString Name=FString(Boutique ? TEXT("Boutique") : TEXT("Hub"))+Spot.Name;
+    const FString Name=FString(Place.Name)+Spot.Name;
     FScreenshotRequest::RequestScreenshot(Folder/(Name+TEXT(".png")),true,false);
     Later(Step+1,.35f);
 }
 
-FAutoConsoleCommandWithWorld Gallery(TEXT("Town.ShopViewGallery"),TEXT("Visit the boutique and museum in -game -TownNoSave."),
+FAutoConsoleCommandWithWorld Gallery(TEXT("Town.ShopViewGallery"),TEXT("Visit the boutique, museum and office in -game -TownNoSave."),
     FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
     {
         if (!GIsEditor && World && World->WorldType==EWorldType::Game && World->GetMapName().EndsWith(TEXT("L_Orchard")) &&

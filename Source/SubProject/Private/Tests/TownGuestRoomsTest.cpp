@@ -55,7 +55,7 @@ void CheckPlace(FAutomationTestBase& Test,FParty& P,int32 Who,FName Address)
     Test.TestTrue(At(TEXT("On the floor")),Me->GetCharacterMovement()->IsMovingOnGround() && Copy->GetCharacterMovement()->IsMovingOnGround());
     const auto* View=P[Who].PC()->GetViewTarget();
     Test.TestTrue(At(TEXT("View")),Address.IsNone() ? View==Me : View->IsA<ATownRoomCamera>() && View->GetLevel()==P[Who].Get<UTownRoomSubsystem>()->CurrentGrid()->GetLevel());
-    if (Address==UTownMuseumSubsystem::Hall || Address==TEXT("Boutique"))
+    if (Address==UTownMuseumSubsystem::Hall || Address==UTownBusinessSubsystem::Hall || Address==TEXT("Boutique") || Address==TEXT("Office"))
     {
         const auto* Camera=Cast<ATownRoomCamera>(View);
         const auto Center=P[Who].Get<UTownRoomSubsystem>()->CurrentGrid()->GetActorLocation();
@@ -414,6 +414,8 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
     Go({1},NAME_None);
 
     Go({1,2},TEXT("Boutique"));
+    Go({1,2},NAME_None);
+    Go({1,2},TEXT("Office"));
     Go({1,2},NAME_None);
     // The museum and its galleries.
     Step(TEXT("Something to see"),[this,Party,&P]

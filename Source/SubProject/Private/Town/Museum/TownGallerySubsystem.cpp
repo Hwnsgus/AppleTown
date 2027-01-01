@@ -26,6 +26,8 @@ const FGalleryRoom GalleryRooms[]={
     {TEXT("MuseumFossil"), TEXT("SM_GalleryFossil"), ERoomView::Follow},
     {TEXT("Museum"),       TEXT("SM_GalleryHub"),    ERoomView::Fixed},
     {TEXT("Boutique"),     TEXT("SM_GalleryBoutique"), ERoomView::Fixed},
+    {TEXT("Office"),       TEXT("SM_GalleryOffice"), ERoomView::Fixed},
+    {TEXT("Business"),     TEXT("SM_GalleryHall"),   ERoomView::Fixed},
 };
 }
 

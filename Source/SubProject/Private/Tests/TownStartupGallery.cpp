@@ -113,6 +113,8 @@ void Stage(UWorld* World,int32 Step)
     case 25: Later(4.f); break;
     case 26: Click(TEXT("BizClose")); Later(.4f); break;
     case 27: Snap(TEXT("Settled")); break;
+    case 28: Click(TEXT("Decorate")); Later(.8f); break;
+    case 29: Snap(TEXT("Decorate")); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("StartupGallery finished"));
         FPlatformMisc::RequestExit(false);

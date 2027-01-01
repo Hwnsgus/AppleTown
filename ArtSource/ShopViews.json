@@ -1,0 +1,38 @@
+{
+  "SM_GalleryBoutique": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 95243
+  },
+  "SM_GalleryHub": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 65679
+  },
+  "SM_GalleryOffice": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 52435
+  },
+  "SM_GalleryHall": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 29775
+  }
+}
