@@ -330,7 +330,7 @@ bool FTownMuseumRoute::Update()
     case 5:
     {
         if (!Arrived(Wings[1].Address)) return false;
-        const auto Moved=Layout->Pieces(true);
+        const auto Moved=Layout->Pieces(Wings[1].Address);
         Test->TestTrue(TEXT("Furniture under a new stand steps aside"),Moved.Num()==1 && Moved[0].Item==TownItems::Lamp && Moved[0].Cell!=FIntPoint(4,21));
         for (TActorIterator<ATownExhibit> It(World);It;++It)
             if (It->Item==TownItems::Koi) Test->TestTrue(TEXT("The old donation swims here"),It->Model->IsVisible());

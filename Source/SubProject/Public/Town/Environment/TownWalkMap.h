@@ -5,11 +5,12 @@
 class ATownGrid;
 class UTownDecorationSubsystem;
 
-// Walkable cells of the island, or of a room while it is open. Fixed scenery is measured once. Furniture is read live from the decoration layer.
+// Walkable cells of the island, or of a room while somebody is in it. Fixed scenery is measured once. Furniture is read live from the decoration layer.
 class SUBPROJECT_API FTownWalkMap
 {
 public:
-    void Build(UWorld& World,const ATownGrid& Ground,const UTownDecorationSubsystem& Decoration);
+    // The address of the room, or none for the island.
+    void Build(UWorld& World,const ATownGrid& Ground,const UTownDecorationSubsystem& Decoration,FName Address=NAME_None);
     void Reset();
     bool IsReady() const { return Grid.IsValid() && Layout.IsValid(); }
 
@@ -25,6 +26,6 @@ private:
     TWeakObjectPtr<const UTownDecorationSubsystem> Layout;
     FIntPoint Size = FIntPoint::ZeroValue;
     TBitArray<> Fixed;
-    bool bRoom = false;
+    FName Room;
     int32 Index(FIntPoint Cell) const { return Cell.Y*Size.X+Cell.X; }
 };

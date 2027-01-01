@@ -18,6 +18,9 @@ public:
     bool IsChoosing(ATownCharacterBase* User) const;
     bool IsAsleep() const { return bAsleep; }
     bool SleepUntil(ATownCharacterBase* User,ETownPhase Phase);
+    // The one place that decides whether the village's time may jump because this person goes to bed.
+    // For now the host decides for everybody. To wait until all are in bed, ask here for everybody else's bed too.
+    bool MaySkipTime(const ATownCharacterBase* User) const;
 
 private:
     bool bAsleep = false;

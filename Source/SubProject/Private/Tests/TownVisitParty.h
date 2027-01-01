@@ -27,6 +27,7 @@
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Input/TownController.h"
 #include "Settings/LevelEditorPlaySettings.h"
+#include "TimerManager.h"
 #include "Tests/AutomationEditorCommon.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
@@ -134,6 +135,30 @@ inline UTownInteractionPoint* StandAt(const FWindow& In,ATownCharacterBase& User
         }
     }
     return nullptr;
+}
+
+// The last notice on somebody's screen.
+inline FString Said(const FWindow& In) { return In.Get<UTownFeedback>()->Message().ToString(); }
+
+// A key has to be down for a frame to count.
+inline void Tap(const FWindow& In,FKey Key)
+{
+    Press(In,Key,true);
+    FTimerHandle Up;
+    In.World()->GetTimerManager().SetTimer(Up,FTimerDelegate::CreateWeakLambda(In.PC(),[In,Key]{ if (In.PC()) Press(In,Key,false); }),.06f,false);
+}
+
+// The host's copy follows a guest who was put somewhere.
+inline void Follow(FParty& P,int32 Who)
+{
+    if (Who) See(P[0],P[Who])->SetActorLocation(P[Who].Player()->GetActorLocation(),false,nullptr,ETeleportType::TeleportPhysics);
+}
+
+inline UTownInteractionPoint* Stand(FParty& P,int32 Who,ETownAction Action,TFunctionRef<bool(const AActor&)> Suits,int32 Side=0)
+{
+    auto* Point=StandAt(P[Who],*P[Who].Player(),Action,Suits,Side);
+    Follow(P,Who);
+    return Point;
 }
 }
 

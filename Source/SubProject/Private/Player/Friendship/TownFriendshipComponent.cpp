@@ -1,4 +1,5 @@
 #include "Player/Friendship/TownFriendshipComponent.h"
+#include "Core/Time/TownClockSubsystem.h"
 
 const FTownFriendship* UTownFriendshipComponent::Find(FName Resident) const
 {
@@ -57,16 +58,34 @@ FText UTownFriendshipComponent::TierName(ETownFriendTier Tier)
     }
 }
 
-int32 UTownFriendshipComponent::Talk(FName Resident,int32 Quarter,bool bUsingDecoration)
+void UTownFriendshipComponent::Renew(FTownFriendship& Record,FDateTime Utc)
+{
+    Record.Talks=0;
+    Record.bPraised=false;
+    Record.Since=Utc.GetTicks();
+}
+
+int32 UTownFriendshipComponent::Talk(FName Resident,int32 Quarter,bool bUsingDecoration,FDateTime Utc)
 {
     if (Resident.IsNone()) return 0;
     auto& Record=Edit(Resident);
-    if (Record.Quarter!=Quarter)
-    {
-        Record.Quarter=Quarter;
-        Record.Talks=0;
-        Record.bPraised=false;
-    }
+    if (Record.Quarter!=Quarter) Renew(Record,Utc);
+    Record.Quarter=Quarter;
+    return Count(Record,bUsingDecoration);
+}
+
+int32 UTownFriendshipComponent::TalkAway(FName Resident,bool bUsingDecoration,FDateTime Utc)
+{
+    if (Resident.IsNone()) return 0;
+    auto& Record=Edit(Resident);
+    // A start in the future comes from a computer clock that was set back.
+    Record.Since=FMath::Min(Record.Since,Utc.GetTicks());
+    if (Utc-FDateTime(Record.Since)>=FTimespan::FromSeconds(UTownClockSubsystem::PhaseSeconds)) Renew(Record,Utc);
+    return Count(Record,bUsingDecoration);
+}
+
+int32 UTownFriendshipComponent::Count(FTownFriendship& Record,bool bUsingDecoration)
+{
     int32 Gain=Record.Talks==0 ? 10 : Record.Talks<3 ? 1 : 0;
     if (Record.Talks<3) ++Record.Talks;
     if (bUsingDecoration && !Record.bPraised)
@@ -94,7 +113,7 @@ bool UTownFriendshipComponent::IsValidSnapshot(const TArray<FTownFriendship>& Sa
     TSet<FName> Seen;
     for (const auto& Record : Saved)
     {
-        if (Record.Resident.IsNone() || Record.Points<0 || Record.Talks<0 || Seen.Contains(Record.Resident)) return false;
+        if (Record.Resident.IsNone() || Record.Points<0 || Record.Talks<0 || Record.Since<0 || Seen.Contains(Record.Resident)) return false;
         Seen.Add(Record.Resident);
     }
     return true;

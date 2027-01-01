@@ -205,15 +205,15 @@ void UTownRoutineSubsystem::Start()
     for (TActorIterator<ATownDoor> It(GetWorld());It;++It)
         if (!It->bExit && !It->Address.IsNone()) Doors.Add(It->Address,*It);
     Known.Reset();
-    for (const auto& Piece : Decoration().Pieces(false)) Known.Add(Piece.Cell,Piece);
+    for (const auto& Piece : Decoration().Pieces(NAME_None)) Known.Add(Piece.Cell,Piece);
 
     auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
     Clock->OnPhaseChanged.AddUObject(this,&ThisClass::OnPhase);
     Clock->OnSkipped.AddUObject(this,&ThisClass::OnSkipped);
     Decoration().OnChanged.AddUObject(this,&ThisClass::OnLayout);
     auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    Rooms->OnEntered.AddUObject(this,&ThisClass::OnEntered);
-    Rooms->OnVacateRoom.AddUObject(this,&ThisClass::OnVacated);
+    Rooms->OnOccupied.AddUObject(this,&ThisClass::OnOccupied);
+    Rooms->OnEmptied.AddUObject(this,&ThisClass::OnEmptied);
     bRunning=true;
     for (auto* Resident : Residents())
     {
@@ -235,8 +235,8 @@ void UTownRoutineSubsystem::Stop()
     if (auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()) Layout->OnChanged.RemoveAll(this);
     if (auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>())
     {
-        Rooms->OnEntered.RemoveAll(this);
-        Rooms->OnVacateRoom.RemoveAll(this);
+        Rooms->OnOccupied.RemoveAll(this);
+        Rooms->OnEmptied.RemoveAll(this);
     }
     Map.Reset();
     Homes.Reset();
@@ -339,7 +339,7 @@ bool UTownRoutineSubsystem::Beside(const ATownNPCCharacter& Resident,const FTown
 {
     const auto* Home=Resident.Routine->HasGuest() ? Homes.Find(Resident.Resident->Address) : nullptr;
     const auto& Ground=Home ? *Home : Map;
-    const FTransform Pose=Decoration().PieceTransform(Home!=nullptr,Piece);
+    const FTransform Pose=Decoration().PieceTransform(Home ? Resident.Resident->Address : FName(),Piece);
     const FVector Front=Pose.GetUnitAxis(EAxis::X);
     const FIntPoint Size=Piece.Size();
     double Best=-TNumericLimits<double>::Max();
@@ -371,7 +371,7 @@ bool UTownRoutineSubsystem::ChooseSeat(const ATownNPCCharacter& Resident,bool bN
     };
     TArray<FOption> Options;
     const auto Others=Residents();
-    for (const auto& Piece : Decoration().Pieces(false))
+    for (const auto& Piece : Decoration().Pieces(NAME_None))
     {
         const auto* Use=UseOf(Piece.Item);
         if (!Use || (Use->bLie && !bNap)) continue;
@@ -397,7 +397,7 @@ bool UTownRoutineSubsystem::ChooseSeat(const ATownNPCCharacter& Resident,bool bN
 
 bool UTownRoutineSubsystem::ChooseSight(const ATownNPCCharacter& Resident,FName Only,FPlanStop& Stop)
 {
-    auto Options=Decoration().Pieces(false).FilterByPredicate([Only](const FTownFurnishing& Piece)
+    auto Options=Decoration().Pieces(NAME_None).FilterByPredicate([Only](const FTownFurnishing& Piece)
     {
         return Only.IsNone() || Piece.Item==Only;
     });
@@ -535,7 +535,7 @@ void UTownRoutineSubsystem::Reach(ATownNPCCharacter& Resident)
     if (Errand==ETownErrand::Seat || Errand==ETownErrand::Nap)
     {
         const bool bNap=Errand==ETownErrand::Nap;
-        if (Decoration().IslandPiece(Piece.Cell)==Piece && Rest(Resident,false,Piece,Routine.Seat(),bNap))
+        if (Decoration().IslandPiece(Piece.Cell)==Piece && Rest(Resident,NAME_None,Piece,Routine.Seat(),bNap))
         {
             Routine.Arrive(ETownStance::Resting,Soon(70,170),Piece.Item);
             if (!bNap) Routine.Say(Words(Errand,Who),Now()+4.);
@@ -547,7 +547,7 @@ void UTownRoutineSubsystem::Reach(ATownNPCCharacter& Resident)
     }
     if (!Piece.Item.IsNone() && Decoration().IslandPiece(Piece.Cell)==Piece)
     {
-        FaceTo(Resident,Decoration().PieceTransform(false,Piece).GetLocation());
+        FaceTo(Resident,Decoration().PieceTransform(NAME_None,Piece).GetLocation());
         const bool bNew=Routine.IsCurious();
         Routine.Arrive(ETownStance::Idle,Soon(18,38),bNew ? TownTopics::New : Piece.Item);
         Routine.Say(bNew ? LOCTEXT("New","어, 새로 생겼네!") : Words(Errand,Who),Now()+4.);
@@ -642,16 +642,16 @@ void UTownRoutineSubsystem::GetUp(ATownNPCCharacter& Resident,const FVector& Gro
     Resident.Routine->Arrive(ETownStance::Idle,Now(),NAME_None);
 }
 
-bool UTownRoutineSubsystem::Rest(ATownNPCCharacter& Resident,bool bRoom,const FTownFurnishing& Piece,int32 Seat,bool bSleep)
+bool UTownRoutineSubsystem::Rest(ATownNPCCharacter& Resident,FName Address,const FTownFurnishing& Piece,int32 Seat,bool bSleep)
 {
     const auto* Use=UseOf(Piece.Item);
-    auto* Furniture=Decoration().PieceActor(bRoom,Piece.Cell);
+    auto* Furniture=Decoration().PieceActor(Address,Piece.Cell);
     if (!Use || !Furniture || !Use->Seats.IsValidIndex(Seat)) return false;
     auto* ASC=Resident.GetAbilitySystemComponent();
     const TSubclassOf<UGameplayAbility> Ability=Use->bLie ? TSubclassOf<UGameplayAbility>(UTownLieAbility::StaticClass()) :
         TSubclassOf<UGameplayAbility>(UTownSitAbility::StaticClass());
     if (!ASC->TryActivateAbilityByClass(Ability)) return false;
-    const FTransform Pose=Decoration().PieceTransform(bRoom,Piece);
+    const FTransform Pose=Decoration().PieceTransform(Address,Piece);
     const float Scale=Resident.Look.IsValid() ? Resident.Look->Scale : 1.f;
     const double Raise=Use->bLie ? Use->Height+17. : Use->Height-35.*Scale;
     FVector Location=Pose.TransformPosition(FVector(Use->Forward,Use->Seats[Seat],0));
@@ -702,32 +702,32 @@ void UTownRoutineSubsystem::GoIndoors(ATownNPCCharacter& Resident)
     // Somebody who comes home in the middle of the day stays for a while.
     const bool bBed=IsBedtime(Resident.Resident->Personality,GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase());
     Resident.Routine->Arrive(ETownStance::Indoors,bBed ? Soon(30,60) : Soon(90,180),NAME_None);
-    if (GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress()==Resident.Resident->Address) Welcome(Resident);
+    if (GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsOccupied(Resident.Resident->Address)) Welcome(Resident);
 }
 
 void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
 {
-    auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    const auto* Grid=Rooms->CurrentGrid();
-    if (!Grid) return;
+    const FName Address=Resident.Resident->Address;
+    const auto* Grid=GetWorld()->GetSubsystem<UTownRoomSubsystem>()->GridOf(Address);
+    if (Address.IsNone() || !Grid) return;
     const auto Phase=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase();
     const bool bSleepy=IsBedtime(Resident.Resident->Personality,Phase);
     Resident.SetActorHiddenInGame(false);
     Resident.TalkPoint->bEnabled=true;
     Resident.Routine->SetGuest(true);
     Resident.Routine->Arrive(ETownStance::Indoors,Soon(6,11),TownTopics::AtHome);
-    Homes.FindOrAdd(Resident.Resident->Address).Build(*GetWorld(),*Grid,Decoration());
+    Homes.FindOrAdd(Address).Build(*GetWorld(),*Grid,Decoration(),Address);
     if (!bSleepy) Resident.Routine->Say(Greeting(Resident.Resident->Personality),Now()+4.);
 
     // Use what the player furnished: a bed when sleepy, otherwise any seat.
-    const auto Pieces=Decoration().Pieces(true);
+    const auto Pieces=Decoration().Pieces(Address);
     for (const bool bBed : {true,false})
     {
         if (bBed && !bSleepy) continue;
         for (const auto& Piece : Pieces)
         {
             const auto* Use=UseOf(Piece.Item);
-            if (!Use || Use->bLie!=bBed || !Rest(Resident,true,Piece,0,bSleepy)) continue;
+            if (!Use || Use->bLie!=bBed || !Rest(Resident,Address,Piece,0,bSleepy)) continue;
             Resident.Routine->SetOut(ETownErrand::Home,{},Piece,0,false);
             Resident.Routine->Arrive(ETownStance::Indoors,Soon(9,16),TownTopics::AtHome);
             return;
@@ -737,7 +737,7 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
     for (const FIntPoint Offset : {FIntPoint(0,-1),FIntPoint(-1,-1),FIntPoint(1,-1),FIntPoint(-2,0),FIntPoint(2,0),FIntPoint(0,-3),FIntPoint(-3,-2),FIntPoint(3,-2)})
     {
         const FIntPoint Cell=Size/2+Offset;
-        if (Cell.GetMin()<0 || Cell.X>=Size.X || Cell.Y>=Size.Y || !Decoration().At(Cell).Item.IsNone()) continue;
+        if (Cell.GetMin()<0 || Cell.X>=Size.X || Cell.Y>=Size.Y || !Decoration().PieceAt(Address,Cell).Item.IsNone()) continue;
         const FVector Spot=Grid->CellCenter(Cell);
         const double Half=Resident.GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
         // Without a bed, a sleepy host dozes off sitting on the floor.
@@ -813,7 +813,8 @@ const AActor* UTownRoutineSubsystem::GuestOf(const ATownNPCCharacter& Resident) 
 
 void UTownRoutineSubsystem::Potter(ATownNPCCharacter& Resident)
 {
-    const auto* Home=Homes.Find(Resident.Resident->Address);
+    const FName Address=Resident.Resident->Address;
+    const auto* Home=Homes.Find(Address);
     if (!Home || !Home->IsReady()) return;
     auto& Routine=*Resident.Routine;
     const auto Before=Routine.Target();
@@ -830,7 +831,7 @@ void UTownRoutineSubsystem::Potter(ATownNPCCharacter& Resident)
     // Not in the doorway and not on the guest.
     const auto IsGood=[&](FIntPoint Cell)
     {
-        return Cell!=Taken && Home->IsOpen(Cell) && Decoration().CanPlace({TownItems::Lamp,Cell,0})!=ETownEditResult::Reserved;
+        return Cell!=Taken && Home->IsOpen(Cell) && !Decoration().IsReserved(Address,Cell);
     };
     const auto Near=[&](FIntPoint Middle,int32 Radius)
     {
@@ -848,7 +849,7 @@ void UTownRoutineSubsystem::Potter(ATownNPCCharacter& Resident)
         bool bFound=false;
         if (Life==EHomeLife::Sit || Life==EHomeLife::Look)
         {
-            auto Pieces=Decoration().Pieces(true).FilterByPredicate([&](const FTownFurnishing& Piece)
+            auto Pieces=Decoration().Pieces(Address).FilterByPredicate([&](const FTownFurnishing& Piece)
             {
                 const auto* Use=UseOf(Piece.Item);
                 return !(Piece==Before) && (Life==EHomeLife::Sit ? Use && !Use->bLie : !Use || Use->bLie);
@@ -900,15 +901,15 @@ void UTownRoutineSubsystem::SettleAtHome(ATownNPCCharacter& Resident)
     const bool bChat=Routine.IsCurious();
     Resident.GetCharacterMovement()->StopMovementImmediately();
     Routine.Arrive(ETownStance::Indoors,Soon(9,18),TownTopics::AtHome);
-    if (!Piece.Item.IsNone() && Decoration().At(Piece.Cell)==Piece)
+    if (!Piece.Item.IsNone() && Decoration().PieceAt(Resident.Resident->Address,Piece.Cell)==Piece)
     {
-        if (Seat!=INDEX_NONE && Rest(Resident,true,Piece,Seat,false))
+        if (Seat!=INDEX_NONE && Rest(Resident,Resident.Resident->Address,Piece,Seat,false))
         {
             Routine.SetDeadline(Soon(16,32));
             Routine.Say(Words(ETownErrand::Seat,Who),Now()+3.5);
             return;
         }
-        FaceTo(Resident,Decoration().PieceTransform(true,Piece).GetLocation());
+        FaceTo(Resident,Decoration().PieceTransform(Resident.Resident->Address,Piece).GetLocation());
         Routine.Say(Words(ETownErrand::Admire,Who),Now()+3.5);
     }
     else if (const auto* Guest=bChat ? GuestOf(Resident) : nullptr)
@@ -957,14 +958,13 @@ void UTownRoutineSubsystem::OnSkipped(double Seconds)
 
 void UTownRoutineSubsystem::OnLayout()
 {
-    const bool bInRoom=Decoration().IsIndoors();
     for (auto* Resident : Residents())
     {
         auto& Routine=*Resident->Routine;
         const auto Piece=Routine.Target();
         if (Piece.Item.IsNone() || Routine.Stance()==ETownStance::Walking) continue;
         const bool bHome=Routine.Stance()==ETownStance::Indoors;
-        const auto Current=!bHome ? Decoration().IslandPiece(Piece.Cell) : bInRoom ? Decoration().At(Piece.Cell) : FTownFurnishing{};
+        const auto Current=Decoration().PieceAt(bHome ? Resident->Resident->Address : FName(),Piece.Cell);
         if (Current==Piece) continue;
         if (bHome && !Routine.Route().IsEmpty())
         {
@@ -994,7 +994,7 @@ void UTownRoutineSubsystem::OnLayout()
 
     TMap<FIntPoint,FTownFurnishing> Latest;
     FTownFurnishing Fresh;
-    for (const auto& Piece : Decoration().Pieces(false))
+    for (const auto& Piece : Decoration().Pieces(NAME_None))
     {
         Latest.Add(Piece.Cell,Piece);
         const auto* Old=Known.Find(Piece.Cell);
@@ -1021,24 +1021,24 @@ void UTownRoutineSubsystem::OnLayout()
     }
 }
 
-void UTownRoutineSubsystem::OnEntered(FName Address)
+void UTownRoutineSubsystem::OnOccupied(FName Address)
 {
     auto* Host=GetWorld()->GetSubsystem<UTownNeighborSubsystem>()->ResidentAt(Address);
     if (Host && Host->Routine->Stance()==ETownStance::Indoors) Welcome(*Host);
 }
 
-void UTownRoutineSubsystem::OnVacated()
+void UTownRoutineSubsystem::OnEmptied(FName Address)
 {
     for (auto* Resident : Residents())
     {
-        if (!Resident->Routine->HasGuest()) continue;
+        if (!Resident->Routine->HasGuest() || Resident->Resident->Address!=Address) continue;
         GetUp(*Resident,Resident->GetActorLocation());
-        // The player has already stepped outside, so this only puts the host back behind the closed door.
-        const auto* Door=Doors.FindRef(Resident->Resident->Address).Get();
+        // Everybody has already stepped outside, so this only puts the host back behind the closed door.
+        const auto* Door=Doors.FindRef(Address).Get();
         if (Door) Hold(*Resident,Door->Landing(),Resident->GetActorRotation());
         Resident->SetActorHiddenInGame(true);
         Resident->TalkPoint->bEnabled=false;
-        Homes.Remove(Resident->Resident->Address);
+        Homes.Remove(Address);
         Resident->Routine->Arrive(ETownStance::Indoors,Soon(12,40),NAME_None);
     }
 }

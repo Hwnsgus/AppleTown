@@ -23,10 +23,15 @@ bool UTownRestSubsystem::IsChoosing(ATownCharacterBase* User) const
     return !bAsleep && Point && Point->Action==ETownAction::Sleep;
 }
 
+bool UTownRestSubsystem::MaySkipTime(const ATownCharacterBase* User) const
+{
+    return User && User->IsPlayerControlled() && !User->IsVisitor();
+}
+
 bool UTownRestSubsystem::SleepUntil(ATownCharacterBase* User,ETownPhase Phase)
 {
     auto* PC=User ? Cast<APlayerController>(User->GetController()) : nullptr;
-    if (!PC || Phase>=ETownPhase::Any || !IsChoosing(User)) return false;
+    if (!PC || !MaySkipTime(User) || Phase>=ETownPhase::Any || !IsChoosing(User)) return false;
     // Completing validates the bed again. A bed collected in the meantime cancels the sleep.
     auto* Interactions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     if (Interactions->CheckActive(User)!=ETownInteractionResult::Available)

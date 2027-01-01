@@ -1,10 +1,14 @@
 #include "Town/Session/TownVisitSubsystem.h"
+#include "Business/Startup/TownBusinessSubsystem.h"
 #include "Core/Character/TownCharacterBase.h"
+#include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Object/Building/TownDoor.h"
+#include "Object/Building/TownDoorLeaf.h"
 #include "TimerManager.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
@@ -14,6 +18,8 @@
 #include "Town/Harvest/TownDigSubsystem.h"
 #include "Town/Harvest/TownGardenSubsystem.h"
 #include "Town/Harvest/TownNetSubsystem.h"
+#include "Town/Housing/TownRoomSubsystem.h"
+#include "Town/Museum/TownMuseumSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownGameState.h"
 #include "Town/Session/TownSessionSubsystem.h"
@@ -22,7 +28,6 @@ void UTownVisitSubsystem::OnWorldBeginPlay(UWorld& World)
 {
     Super::OnWorldBeginPlay(World);
     bAway=World.GetNetMode()==NM_Client;
-    World.GetSubsystem<UTownDecorationSubsystem>()->OnChanged.AddWeakLambda(this,[this]{ bRedraw=true; });
     World.GetTimerManager().SetTimer(Timer,this,&ThisClass::Update,.1f,true);
 }
 
@@ -45,26 +50,63 @@ void UTownVisitSubsystem::Publish()
     const auto* Grid=Layout->IslandGrid();
     if (!State || !Grid) return;
     PublishField(*State);
-    auto& News=State->News;
+    PublishHomes(*State);
+    PublishDoors(*State);
+    const auto& Old=State->News;
+    FTownIslandNews News;
+    News.Issue=Old.Issue;
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
-    const int32 Seed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
-    const double Offset=Clock->Elapsed()-GetWorld()->GetTimeSeconds();
-    if (News.Issue && !bRedraw && News.Seed==Seed && News.FirstDate==Clock->Epoch().GetTicks() &&
-        FMath::Abs(News.ClockOffset-Offset)<.05) return;
-    News.Seed=Seed;
+    News.Seed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
     News.FirstDate=Clock->Epoch().GetTicks();
-    News.ClockOffset=Offset;
-    if (bRedraw)
+    News.ClockOffset=Clock->Elapsed()-GetWorld()->GetTimeSeconds();
+    if (FMath::Abs(News.ClockOffset-Old.ClockOffset)<.05) News.ClockOffset=Old.ClockOffset;
+    News.Furniture=Layout->Pieces(NAME_None);
+    const FIntPoint Size=Grid->Dimensions;
+    News.Paths.Init(0,(Size.X*Size.Y+3)/4);
+    for (const auto& Pair : Layout->IslandPaths())
+        News.Paths[(Pair.Key.Y*Size.X+Pair.Key.X)/4]|=uint8(Pair.Value)<<((Pair.Key.Y*Size.X+Pair.Key.X)%4*2);
+    if (Old.Issue && FTownIslandNews::StaticStruct()->CompareScriptStruct(&News,&Old,0)) return;
+    ++News.Issue;
+    State->News=MoveTemp(News);
+    State->ForceNetUpdate();
+}
+
+void UTownVisitSubsystem::PublishHomes(ATownGameState& State) const
+{
+    const auto& Old=State.Homes;
+    FTownHomeNews News;
+    News.Issue=Old.Issue;
+    auto Rooms=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Snapshot().Rooms;
+    Rooms.KeySort(FNameLexicalLess());
+    for (const auto& Pair : Rooms) News.Rooms.Add({Pair.Key,Pair.Value});
+    News.Donated=GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Snapshot();
+    News.Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>()->Sign();
+    if (Old.Issue && News.Shop.EqualTo(Old.Shop) && News.Donated==Old.Donated && News.Rooms.Num()==Old.Rooms.Num())
     {
-        News.Furniture=Layout->Pieces(false);
-        const FIntPoint Size=Grid->Dimensions;
-        News.Paths.Init(0,(Size.X*Size.Y+3)/4);
-        for (int32 Cell=0;Cell<Size.X*Size.Y;++Cell)
-            News.Paths[Cell/4]|=uint8(Layout->IslandPath({Cell%Size.X,Cell/Size.X}))<<(Cell%4*2);
-        bRedraw=false;
+        bool bSame=true;
+        for (int32 I=0;I<News.Rooms.Num() && bSame;++I)
+            bSame=FTownRoomNews::StaticStruct()->CompareScriptStruct(&News.Rooms[I],&Old.Rooms[I],0);
+        if (bSame) return;
     }
     ++News.Issue;
-    State->ForceNetUpdate();
+    State.Homes=MoveTemp(News);
+    State.ForceNetUpdate();
+}
+
+void UTownVisitSubsystem::PublishDoors(ATownGameState& State) const
+{
+    FTownDoorNews News;
+    for (TActorIterator<ATownDoorLeaf> It(GetWorld());It;++It)
+        if (const auto* Door=It->Door())
+        {
+            if (It->IsHeldOpen()) News.Open.Add(Door->Address);
+            else if (It->IsRattling()) News.Rattling.Add(Door->Address);
+        }
+    News.Open.Sort(FNameLexicalLess());
+    News.Rattling.Sort(FNameLexicalLess());
+    if (News.Open==State.Doors.Open && News.Rattling==State.Doors.Rattling) return;
+    State.Doors=MoveTemp(News);
+    State.ForceNetUpdate();
 }
 
 void UTownVisitSubsystem::PublishField(ATownGameState& State) const
@@ -74,7 +116,9 @@ void UTownVisitSubsystem::PublishField(ATownGameState& State) const
     News.Issue=Old.Issue;
     for (TActorIterator<ATownAppleTree> It(GetWorld());It;++It)
     {
-        if (It->TreeId.IsNone() || It->IsRipe()) continue;
+        if (It->TreeId.IsNone()) continue;
+        if (It->Sways()) News.Shaken.Add({It->Sways(),It->TreeId});
+        if (It->IsRipe()) continue;
         double RipeAt=GetWorld()->GetTimeSeconds()+It->Remaining();
         // The timer is not exact enough to compare.
         const auto* Known=Old.Bare.FindByPredicate([&](const auto& Tree){ return Tree.Tree==It->TreeId; });
@@ -100,9 +144,12 @@ void UTownVisitSubsystem::Grow(const FTownFieldNews& News,double HostTime)
     for (TActorIterator<ATownAppleTree> It(GetWorld());It;++It)
     {
         const float Left=FMath::Max(0.,Bare.FindRef(It->TreeId)-HostTime);
-        if (FMath::Abs(Left-It->Remaining())<.3f) continue;
-        if (It->IsRipe() && SeenField) It->Sway();
-        It->SetRemaining(Left);
+        if (FMath::Abs(Left-It->Remaining())>=.3f) It->SetRemaining(Left);
+        const auto* Shaken=News.Shaken.FindByPredicate([&](const FTownFindNews& Tree){ return Tree.Item==It->TreeId; });
+        const int32 Count=Shaken ? Shaken->Id : 0;
+        // Whatever happened before the guest came is over.
+        if (SeenField && Count>Sways.FindRef(It->TreeId)) It->Sway();
+        Sways.Add(It->TreeId,Count);
     }
     GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Restore(News.Plants);
     TMap<FIntPoint,FName> Buried;
@@ -123,17 +170,30 @@ void UTownVisitSubsystem::Grow(const FTownFieldNews& News,double HostTime)
     GetWorld()->GetSubsystem<UTownNetSubsystem>()->Show(Airborne);
 }
 
-bool UTownVisitSubsystem::Furnish(const FTownIslandNews& News)
+bool UTownVisitSubsystem::Furnish(const FTownIslandNews& News,const FTownHomeNews& Homes)
 {
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     const FIntPoint Size=Layout->IslandGrid()->Dimensions;
     FTownIslandLayout Next;
     Next.Furniture=News.Furniture;
+    for (const auto& Room : Homes.Rooms) Next.Rooms.Add(Room.Address,Room.Layout);
     if (News.Paths.Num()!=(Size.X*Size.Y+3)/4) return false;
     for (int32 Cell=0;Cell<Size.X*Size.Y;++Cell)
         if (const auto Type=ETownPath(News.Paths[Cell/4]>>(Cell%4*2)&3); Type!=ETownPath::Grass)
             Next.Paths.Add({Cell%Size.X,Cell/Size.X},Type);
     return Layout->Restore(Next);
+}
+
+void UTownVisitSubsystem::SwingDoors(const FTownDoorNews& News)
+{
+    for (TActorIterator<ATownDoor> It(GetWorld());It;++It)
+    {
+        if (It->bExit || It->bPassage) continue;
+        // Kept open from one look to the next.
+        if (News.Open.Contains(It->Address)) ATownDoorLeaf::Hold(**It,.25f);
+        else if (News.Rattling.Contains(It->Address) && !Rattling.Contains(It->Address)) ATownDoorLeaf::Rattle(**It);
+    }
+    Rattling=News.Rattling;
 }
 
 void UTownVisitSubsystem::Follow()
@@ -160,11 +220,29 @@ void UTownVisitSubsystem::Follow()
         UE_LOG(LogTemp,Display,TEXT("Visiting island %d at %s"),News.Seed,*Clock->Calendar().ToString());
         GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->StartAway(Guest);
     }
-    else if (FirstDate!=Clock->Epoch() || FMath::Abs(Now-Clock->Elapsed())>.5) Clock->Follow(Now,FirstDate);
-    if (Seen!=News.Issue)
+    else if (FirstDate!=Clock->Epoch() || FMath::Abs(Now-Clock->Elapsed())>.5)
     {
+        // The sky changes at once. Say why.
+        const bool bSlept=FirstDate==Clock->Epoch() && Now-Clock->Elapsed()>60.;
+        Clock->Follow(Now,FirstDate);
+        if (bSlept) Guest->Tell(FText::Format(NSLOCTEXT("TownVisit","Slept","친구가 자고 일어났어요.  {0}"),Clock->Label()),TEXT("Chat"));
+    }
+    SwingDoors(State->Doors);
+    // Nothing is rebuilt around somebody who is just going through a door.
+    if ((Seen!=News.Issue || SeenHomes!=State->Homes.Issue) && !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms())
+    {
+        if (SeenHomes!=State->Homes.Issue)
+        {
+            // What the map calls our home is somebody else's here.
+            if (!SeenHomes)
+                for (TActorIterator<ATownDoor> It(GetWorld());It;++It)
+                    if (!It->bExit && It->Address==TEXT("Player")) It->Point->DisplayName=NSLOCTEXT("TownVisit","Home","친구네 집");
+            GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(State->Homes.Donated);
+            GetWorld()->GetSubsystem<UTownBusinessSubsystem>()->Show(State->Homes.Shop);
+        }
         Seen=News.Issue;
-        if (!Furnish(News)) UE_LOG(LogTemp,Warning,TEXT("The host's furniture does not fit on island %d"),News.Seed);
+        SeenHomes=State->Homes.Issue;
+        if (!Furnish(News,State->Homes)) UE_LOG(LogTemp,Warning,TEXT("The host's furniture does not fit on island %d"),News.Seed);
     }
     if (SeenField==State->Field.Issue) return;
     Grow(State->Field,State->GetServerWorldTimeSeconds());

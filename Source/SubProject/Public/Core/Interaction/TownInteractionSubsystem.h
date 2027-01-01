@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "TownInteractionSubsystem.generated.h"
 
+enum class ETownAction : uint8;
 class UTownInteractionPoint;
 class ATownCharacterBase;
 
@@ -56,7 +57,7 @@ public:
     FTownAskHost AskHost;
     FTownStopHost StopHost;
     void Mirror(ATownCharacterBase* User,FGuid Id,UTownInteractionPoint* Point,FGameplayTag State,bool bBite);
-    UTownInteractionPoint* WaterAt(const FVector& Place) const;
+    UTownInteractionPoint* PointAt(ETownAction Action,const FVector& Place) const;
     FGameplayTag ActiveState(ATownCharacterBase* User) const;
     // A guest's computer learns here that somebody has started to use their tool.
     FTownToolSwung OnToolSwung;

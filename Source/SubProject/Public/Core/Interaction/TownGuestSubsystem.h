@@ -12,6 +12,9 @@ struct FTownPointNote;
 
 // Puts something back on the ground next to somebody who could not take it.
 DECLARE_DELEGATE_TwoParams(FTownPutBack, ATownCharacterBase*, FName);
+// Whether somebody has a standing invitation to what lies behind a door, and the host taking a guest's word for it.
+DECLARE_DELEGATE_RetVal_TwoParams(bool, FTownIsWelcome, const ATownCharacterBase*, const UTownInteractionPoint*);
+DECLARE_DELEGATE_TwoParams(FTownVouch, ATownCharacterBase*, const UTownInteractionPoint*);
 
 // Lets a guest use the host's island. The host decides everything with its copy of the guest's bag.
 // What that copy gains is delivered to the guest's own bag exactly once, or goes back to the ground.
@@ -23,6 +26,8 @@ public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
     FTownPutBack PutBack;
+    FTownIsWelcome IsWelcome;
+    FTownVouch Vouch;
 
     // While the host closes the island, deliveries already sent still arrive, so nothing is put back.
     void SetClosing(bool bNow) { bClosing=bNow; }

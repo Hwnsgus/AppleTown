@@ -5,6 +5,8 @@
 
 struct FTownIslandNews;
 struct FTownFieldNews;
+struct FTownHomeNews;
+struct FTownDoorNews;
 class ATownGameState;
 
 // On the host, tells guests what the island looks like and what time it is.
@@ -27,14 +29,19 @@ private:
     bool bAway = false;
     bool bArrived = false;
     bool bGaveUp = false;
-    bool bRedraw = true;
     int32 Seen = 0;
     int32 SeenField = 0;
+    int32 SeenHomes = 0;
+    TMap<FName,int32> Sways;
+    TArray<FName> Rattling;
     FTimerHandle Timer;
     void Update();
     void Publish();
     void PublishField(ATownGameState& State) const;
+    void PublishHomes(ATownGameState& State) const;
+    void PublishDoors(ATownGameState& State) const;
     void Follow();
-    bool Furnish(const FTownIslandNews& News);
+    bool Furnish(const FTownIslandNews& News,const FTownHomeNews& Homes);
+    void SwingDoors(const FTownDoorNews& News);
     void Grow(const FTownFieldNews& News,double HostTime);
 };

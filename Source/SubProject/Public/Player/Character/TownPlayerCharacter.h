@@ -47,6 +47,9 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Business")
     TObjectPtr<class UTownCafeStockComponent> Shelf;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Housing")
+    TObjectPtr<class UTownPassComponent> Pass;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="View")
     TObjectPtr<class UCameraComponent> TownCamera;
 

@@ -64,6 +64,10 @@ public:
     ETownBusinessResult Found(ATownCharacterBase* User,FName Trade,const FString& Name);
     // Shows a business that already exists, for example after loading a save.
     void Adopt(ATownCharacterBase* User);
+    // The name over the door, or nothing while the hall is empty.
+    FText Sign() const;
+    // On a guest's computer: the host's shop, to look at only.
+    void Show(const FText& Name);
 
     ETownBusinessResult Open(ATownCharacterBase* User);
     ETownBusinessResult Close(ATownCharacterBase* User);
@@ -106,8 +110,14 @@ private:
     FText SpeakerName;
     FText Speech;
 
+    // The host's shop, on a guest's computer.
+    FText Shown;
+
     double Now() const;
+    // Somebody is in the hall and sees who is there.
     bool IsVisible() const;
+    // The player is there, and business goes at their pace.
+    bool IsWatched() const;
     ATownDoor* Front() const;
     ATownNPCCharacter* Person(FName Resident) const;
     FTownSale* Edit(int32 Sale);
@@ -130,6 +140,6 @@ private:
     void Finish();
     void ShowGood(int32 Seat,FName Good);
     void OnServed(const FAbilityEndedData& Data);
-    void OnEntered(FName Address);
-    void OnVacated();
+    void OnOccupied(FName Address);
+    void OnEmptied(FName Address);
 };

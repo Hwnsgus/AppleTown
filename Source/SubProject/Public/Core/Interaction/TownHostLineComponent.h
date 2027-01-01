@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Components/ActorComponent.h"
+#include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownItems.h"
 #include "GameplayTagContainer.h"
 #include "TownHostLineComponent.generated.h"
@@ -8,7 +9,7 @@
 class ATownCharacterBase;
 class UTownInteractionPoint;
 
-// Names a point on both computers. The water is laid out by each computer itself, so a place at the water is sent instead.
+// Names a point on both computers. Each computer lays out the water and builds the rooms itself, so for a point there its place is sent instead.
 USTRUCT()
 struct FTownPointNote
 {
@@ -16,9 +17,14 @@ struct FTownPointNote
     UPROPERTY()
     TObjectPtr<UTownInteractionPoint> Point;
     UPROPERTY()
-    FVector Water = FVector::ZeroVector;
+    FVector Place = FVector::ZeroVector;
     UPROPERTY()
-    bool bWater = false;
+    ETownAction Action = ETownAction::Use;
+    UPROPERTY()
+    bool bByPlace = false;
+    // The guest knows whoever lives behind this door well enough to come in any time.
+    UPROPERTY()
+    bool bWelcome = false;
 };
 
 // What a guest is in the middle of, as the host sees it.

@@ -76,6 +76,46 @@ struct SUBPROJECT_API FTownFieldNews
     TArray<FTownFindNews> Buried;
     UPROPERTY()
     TArray<FTownFindNews> Airborne;
+    // How often each tree has been shaken. Id counts, Item names the tree.
+    UPROPERTY()
+    TArray<FTownFindNews> Shaken;
+};
+
+USTRUCT()
+struct FTownRoomNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    FName Address;
+    UPROPERTY()
+    FTownRoomLayout Layout;
+};
+
+// What stands in every room, also in those nobody is in. So a guest's computer never waits for it at the door.
+USTRUCT()
+struct SUBPROJECT_API FTownHomeNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    int32 Issue = 0;
+    UPROPERTY()
+    TArray<FTownRoomNews> Rooms;
+    UPROPERTY()
+    TArray<FName> Donated;
+    // The name of the host's shop, or nothing before it is founded.
+    UPROPERTY()
+    FText Shop;
+};
+
+// The front doors that move right now, by address.
+USTRUCT()
+struct SUBPROJECT_API FTownDoorNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    TArray<FName> Open;
+    UPROPERTY()
+    TArray<FName> Rattling;
 };
 
 // Carries the news from the host to the guests. It decides nothing.
@@ -89,6 +129,12 @@ public:
 
     UPROPERTY(Replicated)
     FTownFieldNews Field;
+
+    UPROPERTY(Replicated)
+    FTownHomeNews Homes;
+
+    UPROPERTY(Replicated)
+    FTownDoorNews Doors;
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

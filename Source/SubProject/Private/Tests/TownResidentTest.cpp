@@ -212,10 +212,10 @@ bool FTownLiveADay::Update()
     {
         auto* Toto=Who(TEXT("Toto"));
         if (Toto->Routine->Stance()==ETownStance::Walking && World->GetTimeSeconds()-Day->Started<25.) return false;
-        const FVector Place=Layout->PieceTransform(false,Layout->At(Bench)).GetLocation();
+        const FVector Place=Layout->PieceTransform(NAME_None,Layout->At(Bench)).GetLocation();
         if (!Test->TestTrue(TEXT("Sits on the player's bench"),Toto->Routine->Stance()==ETownStance::Resting && Has(Toto,TownTags::Sitting) &&
             FVector::Dist2D(Toto->GetActorLocation(),Place)<70. && Toto->GetAttachParentActor())) return true;
-        const FVector Front=Layout->PieceTransform(false,Layout->At(Bench)).GetUnitAxis(EAxis::X);
+        const FVector Front=Layout->PieceTransform(NAME_None,Layout->At(Bench)).GetUnitAxis(EAxis::X);
         Test->TestTrue(TEXT("Faces the front"),(Toto->GetActorForwardVector()|Front)>.95);
         Stand(Toto->GetActorLocation()+Front*95.);
         const int32 Before=Bond->Points(TEXT("Toto"));
@@ -271,7 +271,7 @@ bool FTownLiveADay::Update()
 
         // The player's own sleep.
         for (TActorIterator<ATownAppleTree> Tree(World);Tree;++Tree) Tree->SetRemaining(400.f);
-        Stand(Layout->PieceTransform(false,Layout->At(Bed)).GetLocation()+FVector(0,-110,0));
+        Stand(Layout->PieceTransform(NAME_None,Layout->At(Bed)).GetLocation()+FVector(0,-110,0));
         auto* Point=Actions->FindNearest(Player);
         if (!Test->TestTrue(TEXT("Bed offers sleep"),Point && Point->Action==ETownAction::Sleep)) return true;
         Press();

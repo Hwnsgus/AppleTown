@@ -118,7 +118,7 @@ void Stage(UWorld* World,int32 Step)
     case 9: Snap(TEXT("Furniture")); break;
     case 10:
     {
-        const auto Where=Layout->PieceTransform(false,Layout->At({58,50}));
+        const auto Where=Layout->PieceTransform(NAME_None,Layout->At({58,50}));
         Stand(Where.GetLocation()+Where.GetUnitAxis(EAxis::X)*105.);
         Press();
         Later(.6f); break;

@@ -61,6 +61,9 @@ private:
     UFUNCTION()
     void Speak(AActor* User,UTownInteractionPoint* Point,FGuid Id);
     bool Admit(ATownCharacterBase* User,FName Address,FText& Refusal) const;
+    // Friendships stay on the guest's own computer. It tells the host about an invitation when the guest stands at the door.
+    bool IsWelcome(const ATownCharacterBase* User,const UTownInteractionPoint* Point) const;
+    void Vouch(ATownCharacterBase* User,const UTownInteractionPoint* Point);
     FName TopicFor(const ATownNPCCharacter& Resident) const;
     FTownConversation* ConversationOf(const ATownNPCCharacter& Resident);
     const FTownConversation* ConversationOf(const ATownNPCCharacter& Resident) const;

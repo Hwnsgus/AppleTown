@@ -34,7 +34,7 @@ public:
     bool Send(ATownNPCCharacter& Resident,ETownErrand Errand,bool bInstant=false);
     // The same errand at a place somebody else has already picked.
     bool SendTo(ATownNPCCharacter& Resident,ETownErrand Errand,const FVector& Spot,bool bInstant=false);
-    // Takes a resident off the island and into the visited room, or out of sight when Spot is null.
+    // Takes a resident off the island and into a room people are in, or out of sight when Spot is null.
     // They stay until StepOut. Calling it again only moves them.
     void StepIn(ATownNPCCharacter& Resident,const FVector* Spot,const FRotator& Facing,FName About);
     // Back on the island, in front of this address.
@@ -79,7 +79,7 @@ private:
     bool Beside(const ATownNPCCharacter& Resident,const FTownFurnishing& Piece,FPlanStop& Stop) const;
     bool Visit(ATownNPCCharacter& Resident,ETownErrand Errand,const FPlanStop& Stop,bool bCurious,bool bInstant);
 
-    bool Rest(ATownNPCCharacter& Resident,bool bRoom,const FTownFurnishing& Piece,int32 Seat,bool bSleep);
+    bool Rest(ATownNPCCharacter& Resident,FName Address,const FTownFurnishing& Piece,int32 Seat,bool bSleep);
     void RestOnGround(ATownNPCCharacter& Resident,bool bSleep);
     void Hold(ATownNPCCharacter& Resident,const FVector& Location,const FRotator& Facing);
     void GetUp(ATownNPCCharacter& Resident,const FVector& Ground);
@@ -101,6 +101,6 @@ private:
     void OnPhase(int32 Day,ETownPhase Phase);
     void OnSkipped(double Seconds);
     void OnLayout();
-    void OnEntered(FName Address);
-    void OnVacated();
+    void OnOccupied(FName Address);
+    void OnEmptied(FName Address);
 };

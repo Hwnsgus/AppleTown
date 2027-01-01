@@ -20,6 +20,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Housing/TownLoanComponent.h"
+#include "Town/Housing/TownPassComponent.h"
 
 ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer)
     : Super(Initializer.SetDefaultSubobjectClass<UTownWalkComponent>(ACharacter::CharacterMovementComponentName))
@@ -40,6 +41,7 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     Loan = CreateDefaultSubobject<UTownLoanComponent>(TEXT("Loan"));
     Storage = CreateDefaultSubobject<UTownStorageComponent>(TEXT("Storage"));
     HostLine = CreateDefaultSubobject<UTownHostLineComponent>(TEXT("HostLine"));
+    Pass = CreateDefaultSubobject<UTownPassComponent>(TEXT("Pass"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);

@@ -24,7 +24,6 @@ namespace TownHandsTest
 {
 using namespace TownVisitTest;
 
-FString Said(const FWindow& In) { return In.Get<UTownFeedback>()->Message().ToString(); }
 int32 Held(const FWindow& In,FName Item) { return In.Player()->Inventory->Count(Item); }
 
 int32 Lying(const FWindow& In,FName Item)
@@ -40,27 +39,6 @@ int32 Everywhere(FParty& P,FName Item)
     int32 Count=Lying(P[0],Item);
     for (const auto& Window : P.Windows) Count+=Held(Window,Item);
     return Count;
-}
-
-// A key has to be down for a frame to count.
-void Tap(const FWindow& In,FKey Key)
-{
-    Press(In,Key,true);
-    FTimerHandle Up;
-    In.World()->GetTimerManager().SetTimer(Up,FTimerDelegate::CreateWeakLambda(In.PC(),[In,Key]{ if (In.PC()) Press(In,Key,false); }),.06f,false);
-}
-
-// The host's copy follows a guest who was put somewhere.
-void Follow(FParty& P,int32 Who)
-{
-    if (Who) See(P[0],P[Who])->SetActorLocation(P[Who].Player()->GetActorLocation(),false,nullptr,ETeleportType::TeleportPhysics);
-}
-
-UTownInteractionPoint* Stand(FParty& P,int32 Who,ETownAction Action,TFunctionRef<bool(const AActor&)> Suits,int32 Side=0)
-{
-    auto* Point=StandAt(P[Who],*P[Who].Player(),Action,Suits,Side);
-    Follow(P,Who);
-    return Point;
 }
 
 // Somebody beside one thing on the ground, found by its place.
@@ -179,9 +157,19 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
     {
         if (S.Tree->IsRipe() || Lying(P[0],S.Item)<3 || Lying(P[1],S.Item)!=Lying(P[0],S.Item) || Lying(P[2],S.Item)!=Lying(P[0],S.Item)) return false;
         for (int32 I=0;I<3;++I) TestEqual(TEXT("Nobody has it yet"),Held(P[I],S.Item),S.Before[I]);
+        for (int32 I=0;I<3;++I) TestEqual(TEXT("It sways once for everybody"),Named<ATownAppleTree>(P[I],S.Tree->GetName())->Sways(),1);
+        // Clear of the fruit, which would be picked up first.
+        for (TActorIterator<ATownPickup> It(P[0].World());It;++It) if (It->ItemId()==S.Item) It->Destroy();
         return true;
     });
     Settle();
+    Step(TEXT("Shakes it again"),[Party,&P]{ if (P[1].PC()->IsInputKeyDown(EKeys::F)) return false; Tap(P[1],EKeys::F); return true; });
+    Step(TEXT("A bare tree sways too"),[this,Party,Scene,&P,&S]
+    {
+        for (int32 I=0;I<3;++I) if (Named<ATownAppleTree>(P[I],S.Tree->GetName())->Sways()<2) return false;
+        TestTrue(TEXT("No more fruit"),!Lying(P[0],S.Item) && !S.Tree->IsRipe());
+        return true;
+    });
 
     // One thing, one guest.
     Step(TEXT("Beside a find"),[this,Party,Scene,&P,&S]{ return TestTrue(TEXT("A find"),Gather(P,{1},S.Item,S.Place)); });
@@ -366,7 +354,7 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("A rod"),Actions->ToggleTool(P[1].Player(),0));
         const auto* Point=Stand(P,1,ETownAction::Fish,[](const AActor&){ return true; });
         if (!TestNotNull(TEXT("Water"),Point)) return true;
-        S.Spot=P[0].Get<UTownInteractionSubsystem>()->WaterAt(Point->GetComponentLocation());
+        S.Spot=P[0].Get<UTownInteractionSubsystem>()->PointAt(ETownAction::Fish,Point->GetComponentLocation());
         if (TestTrue(TEXT("The same water"),S.Spot.IsValid())) S.Spot->BiteDelay=.3f;
         return true;
     });
@@ -540,7 +528,7 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
             auto* Actions=P[Side].Get<UTownInteractionSubsystem>();
             TestFalse(It->GetOwner() ? It->GetOwner()->GetName() : TEXT("Point"),Actions->CheckInteraction(Who,*It)==ETownInteractionResult::Available || Actions->StartInteraction(Who,*It).IsValid());
         }
-        TestTrue(TEXT("Doors, shops and services"),Closed>12);
+        TestTrue(FString::Printf(TEXT("%d shops and services"),Closed),Closed>6);
         User->InteractionRange=Copy->InteractionRange=Reach;
         for (TActorIterator<ATownServiceNPC> It(P[0].World());It;++It) TestFalse(TEXT("Services are the host's"),It->TalkPoint->IsShared());
         // Too far away.
@@ -572,28 +560,27 @@ bool FTownGuestHandsTest::RunTest(const FString& Parameters)
         if (!Said(P[1]).Contains(TEXT("심거나 뽑을 수 없어요"))) return false;
         TestTrue(TEXT("Nothing planted"),P[0].Get<UTownGardenSubsystem>()->Snapshot().IsEmpty() && P[1].Get<UTownGardenSubsystem>()->Snapshot().IsEmpty());
         P[1].Get<UTownInteractionSubsystem>()->ToggleTool(P[1].Player(),1);
-        // In front of a door, with nothing else around.
+        // In front of a shop, with nothing else around.
         auto* User=P[2].Player();
         auto* Actions=P[2].Get<UTownInteractionSubsystem>();
         bool bThere=false;
-        for (TActorIterator<ATownDoor> It(P[2].World());It && !bThere;++It)
+        for (TObjectIterator<UTownInteractionPoint> It;It && !bThere;++It)
             for (int32 Turn=0;Turn<16 && !bThere;++Turn)
             {
-                const auto* Point=It->FindComponentByClass<UTownInteractionPoint>();
-                if (!Point || !Point->bEnabled) continue;
+                const auto* Point=*It;
+                if (Point->GetWorld()!=P[2].World() || Point->Action!=ETownAction::Shop || !Point->bEnabled) continue;
                 FVector Place=Point->GetComponentLocation()+FRotator(0,Turn*22.5,0).Vector()*(Point->Radius+60.);
                 Place.Z=User->GetActorLocation().Z;
                 bThere=User->TeleportTo(Place,FRotator::ZeroRotator,false,false) && Point->DistanceSquared(User->GetActorLocation())<FMath::Square(User->InteractionRange) && !Actions->FindNearest(User);
             }
         Follow(P,2);
-        return TestTrue(TEXT("At a door"),bThere);
+        return TestTrue(TEXT("At a shop"),bThere);
     });
     Settle();
-    Step(TEXT("Knocks"),[Party,&P]{ Tap(P[2],EKeys::F); return true; });
+    Step(TEXT("Wants to buy"),[Party,&P]{ Tap(P[2],EKeys::F); return true; });
     Step(TEXT("Not open to guests yet"),[this,Party,&P]
     {
         if (!Said(P[2]).Contains(TEXT("아직 쓸 수 없어요"))) return false;
-        TestFalse(TEXT("Outside"),P[2].Get<UTownRoomSubsystem>()->IsChangingRooms() || P[0].Get<UTownRoomSubsystem>()->IsChangingRooms());
         return true;
     });
 

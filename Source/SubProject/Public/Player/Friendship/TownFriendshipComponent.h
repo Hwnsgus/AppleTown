@@ -32,6 +32,10 @@ struct SUBPROJECT_API FTownFriendship
 
     UPROPERTY(SaveGame)
     bool bPraised = false;
+
+    // When these limits began, in real time (UTC ticks). Zero in saves from before visits to other islands.
+    UPROPERTY(SaveGame)
+    int64 Since = 0;
 };
 
 DECLARE_MULTICAST_DELEGATE(FTownFriendshipChanged);
@@ -58,8 +62,11 @@ public:
     int32 Closeness(FName Resident) const;
     static FText TierName(ETownFriendTier Tier);
 
-    // Limits are per quarter of the day. Returns the points gained.
-    int32 Talk(FName Resident,int32 Quarter,bool bUsingDecoration);
+    // Limits are per quarter of the day at home. Returns the points gained.
+    int32 Talk(FName Resident,int32 Quarter,bool bUsingDecoration,FDateTime Utc=FDateTime::UtcNow());
+    // Another island has another clock. There the limits only begin again once a quarter has really passed,
+    // so that going back and forth wins nothing.
+    int32 TalkAway(FName Resident,bool bUsingDecoration,FDateTime Utc=FDateTime::UtcNow());
     void Invite(FName Resident);
 
     const TArray<FTownFriendship>& Snapshot() const { return Records; }
@@ -73,4 +80,6 @@ private:
     TArray<FTownFriendship> Records;
     const FTownFriendship* Find(FName Resident) const;
     FTownFriendship& Edit(FName Resident);
+    int32 Count(FTownFriendship& Record,bool bUsingDecoration);
+    static void Renew(FTownFriendship& Record,FDateTime Utc);
 };

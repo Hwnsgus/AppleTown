@@ -60,8 +60,10 @@ void UTownBusinessSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     auto* Rooms=Collection.InitializeDependency<UTownRoomSubsystem>();
     // Furniture leaves the room first.
     Collection.InitializeDependency<UTownDecorationSubsystem>();
-    Rooms->OnEntered.AddUObject(this,&ThisClass::OnEntered);
-    Rooms->OnVacateRoom.AddUObject(this,&ThisClass::OnVacated);
+    Rooms->OnOccupied.AddUObject(this,&ThisClass::OnOccupied);
+    Rooms->OnEmptied.AddUObject(this,&ThisClass::OnEmptied);
+    // Customers soon notice that the owner has come in.
+    Rooms->OnEntered.AddWeakLambda(this,[this](FName Address){ if (Address==Hall) NextInvite=FMath::Min(NextInvite,Now()+3.); });
     Random.GenerateNewSeed();
 }
 
@@ -70,8 +72,9 @@ void UTownBusinessSubsystem::Deinitialize()
     GetWorld()->GetTimerManager().ClearTimer(Watch);
     if (auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>())
     {
+        Rooms->OnOccupied.RemoveAll(this);
+        Rooms->OnEmptied.RemoveAll(this);
         Rooms->OnEntered.RemoveAll(this);
-        Rooms->OnVacateRoom.RemoveAll(this);
     }
     for (auto& Entry : Hands)
         if (auto* Worker=Entry.Key.Get()) Worker->GetAbilitySystemComponent()->OnAbilityEnded.Remove(Entry.Value);
@@ -88,7 +91,30 @@ bool UTownBusinessSubsystem::IsAtShop(const ATownCharacterBase* User) const
 
 bool UTownBusinessSubsystem::IsVisible() const
 {
+    return Stand.IsValid() && GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsOccupied(Hall);
+}
+
+bool UTownBusinessSubsystem::IsWatched() const
+{
     return Stand.IsValid() && GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress()==Hall;
+}
+
+FText UTownBusinessSubsystem::Sign() const
+{
+    const auto* Business=Part<UTownBusinessComponent>(Owner.Get());
+    return Business && Business->IsFounded() ? FText::FromString(Business->Get().Name) : FText::GetEmpty();
+}
+
+void UTownBusinessSubsystem::Show(const FText& Name)
+{
+    Shown=Name;
+    if (auto* Door=Front()) Door->Point->DisplayName=Shown.IsEmpty() ? GetDefault<ATownDoor>()->Point->DisplayName : Shown;
+    if (!Shown.IsEmpty()) Build();
+    else if (Stand.IsValid())
+    {
+        Stand->Destroy();
+        Stand.Reset();
+    }
 }
 
 ATownDoor* UTownBusinessSubsystem::Front() const
@@ -164,16 +190,20 @@ void UTownBusinessSubsystem::Adopt(ATownCharacterBase* User)
 void UTownBusinessSubsystem::Build()
 {
     auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    auto* Grid=Rooms->CurrentGrid();
-    if (!Owner.IsValid() || Rooms->CurrentAddress()!=Hall || !Grid || Stand.IsValid()) return;
+    auto* Grid=Rooms->GridOf(Hall);
+    if ((!Owner.IsValid() && Shown.IsEmpty()) || !Grid || Stand.IsValid()) return;
     auto* Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
     const FIntPoint Size=Grid->Dimensions;
     Layout->SetFixture(Hall,CounterCells(Size));
     const FVector Middle=(Grid->CellCenter({Size.X/2-1,1})+Grid->CellCenter({Size.X/2,1}))*.5;
     // Whoever stands there steps in front of the new counter.
-    const FVector Offset=Owner->GetActorLocation()-Middle;
-    if (FMath::Abs(Offset.X)<90. && FMath::Abs(Offset.Y)<200.)
-        Owner->SetActorLocation(FVector(Middle.X-150.,Middle.Y,Owner->GetActorLocation().Z),false,nullptr,ETeleportType::TeleportPhysics);
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        APawn* Somebody=It->IsValid() ? (*It)->GetPawn().Get() : nullptr;
+        const FVector Offset=Somebody ? Somebody->GetActorLocation()-Middle : FVector(1000,0,0);
+        if (FMath::Abs(Offset.X)<90. && FMath::Abs(Offset.Y)<200.)
+            Somebody->SetActorLocation(FVector(Middle.X-150.,Middle.Y,Somebody->GetActorLocation().Z),false,nullptr,ETeleportType::TeleportPhysics);
+    }
     FActorSpawnParameters Params;
     // Unloads together with the room.
     Params.OverrideLevel=Grid->GetLevel();
@@ -181,7 +211,7 @@ void UTownBusinessSubsystem::Build()
     Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     Stand=GetWorld()->SpawnActor<ATownCounter>(Middle,FRotator(0,180,0),Params);
     if (Stand.IsValid())
-        if (auto* Finish=Layout->FurnitureFinish()) Stand->Model->SetMaterial(0,Finish);
+        if (auto* Finish=Layout->RoomFinish()) Stand->Model->SetMaterial(0,Finish);
 }
 
 // ---- Opening hours
@@ -386,7 +416,7 @@ bool UTownBusinessSubsystem::Invite()
         auto* Resident=Pool[Pick];
         Pool.RemoveAt(Pick);
         // From inside the shop nobody sees the walk, so the owner does not have to wait for it.
-        if (!GetWorld()->GetSubsystem<UTownRoutineSubsystem>()->SendTo(*Resident,ETownErrand::Trade,Door->Landing(),IsVisible()))
+        if (!GetWorld()->GetSubsystem<UTownRoutineSubsystem>()->SendTo(*Resident,ETownErrand::Trade,Door->Landing(),IsWatched()))
         {
             Resting.Add(Resident->Resident->Id,Now()+15.);
             continue;
@@ -439,7 +469,7 @@ void UTownBusinessSubsystem::Admit(FTownSale& Sale)
     Sale.Since=Now();
     PlaceGuest(Sale);
     Say(Sale,TownTopics::ShopOrder);
-    if (IsVisible()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Chat"));
+    if (IsWatched()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Chat"));
 }
 
 void UTownBusinessSubsystem::Say(const FTownSale& Sale,FName Topic)
@@ -464,7 +494,7 @@ void UTownBusinessSubsystem::ShowGood(int32 Seat,FName Good)
             Name.StartsWith(TEXT("Drink")) ? TEXT("Business/Cafe") : TEXT("Business/Startup");
         Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/%s/SM_%s.SM_%s"),Folder,*Name,*Name));
     }
-    Stand->SetGoods(Seat,Mesh,GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->FurnitureFinish());
+    Stand->SetGoods(Seat,Mesh,GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->RoomFinish());
 }
 
 void UTownBusinessSubsystem::Drop(int32 Id,float Rest)
@@ -537,7 +567,7 @@ void UTownBusinessSubsystem::OnServed(const FAbilityEndedData& Data)
     if (auto* Guest=Sale->Guest.Get()) Guest->Routine->Say(LOCTEXT("Thanks","고마워!"),Now()+Farewell);
     if (auto* Bond=Part<UTownFriendshipComponent>(Owner.Get()); Bond && Server==Owner.Get())
         Bond->Talk(Sale->Resident,GetWorld()->GetSubsystem<UTownClockSubsystem>()->Quarter(),false);
-    if (IsVisible()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Coin"));
+    if (IsWatched()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Coin"));
     Ledger->Sell(Good->Price,Cost);
 }
 
@@ -596,7 +626,7 @@ void UTownBusinessSubsystem::Look()
         {
             // Nobody is cross about waiting. They just come back another time.
             if (Waited>Patience) Gone.Emplace(Sale.Id,20.f);
-            else if (Waited>(IsVisible() ? 4. : 2.)) Ready.Add(Sale.Id);
+            else if (Waited>(IsWatched() ? 4. : 2.)) Ready.Add(Sale.Id);
         }
     }
     for (const auto& Entry : Gone) Drop(Entry.Key,Entry.Value);
@@ -614,12 +644,12 @@ void UTownBusinessSubsystem::Look()
     for (const auto& Sale : Tickets) Waiting+=Sale.Stage==ETownSaleStage::Coming || Sale.Stage==ETownSaleStage::Waiting;
     if (Now()<NextInvite || Shelf->Left()<=Waiting) return;
     const bool bCame=Invite();
-    NextInvite=Now()+(!bCame ? 2. : IsVisible() ? Random.FRandRange(4.f,8.f) : Random.FRandRange(25.f,50.f));
+    NextInvite=Now()+(!bCame ? 2. : IsWatched() ? Random.FRandRange(4.f,8.f) : Random.FRandRange(25.f,50.f));
 }
 
-// ---- The room comes and goes with the player. Everybody at the shop stays, seen or unseen.
+// ---- The room comes and goes with its visitors. Everybody at the shop stays, seen or unseen.
 
-void UTownBusinessSubsystem::OnEntered(FName Address)
+void UTownBusinessSubsystem::OnOccupied(FName Address)
 {
     if (Address!=Hall) return;
     Build();
@@ -629,12 +659,11 @@ void UTownBusinessSubsystem::OnEntered(FName Address)
         if (auto* Resident=Person(Id))
             Place(*Resident,1+FMath::Max(0,Staff->Contracts().IndexOfByPredicate([&](const FTownContract& C){ return C.Resident==Id; })));
     for (auto& Sale : Tickets) if (Sale.Stage!=ETownSaleStage::Coming) PlaceGuest(Sale);
-    NextInvite=FMath::Min(NextInvite,Now()+3.);
 }
 
-void UTownBusinessSubsystem::OnVacated()
+void UTownBusinessSubsystem::OnEmptied(FName Address)
 {
-    if (!Stand.IsValid()) return;
+    if (Address!=Hall || !Stand.IsValid()) return;
     Stand->Destroy();
     Stand.Reset();
     if (!bOpen) return;

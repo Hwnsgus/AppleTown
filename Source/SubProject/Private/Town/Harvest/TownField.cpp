@@ -6,6 +6,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
+#include "Town/Housing/TownRoomSubsystem.h"
 
 int32 TownField::Date(FDateTime Calendar)
 {
@@ -39,7 +40,9 @@ void TownField::Change(AActor* Visual,const FString& Model)
 bool TownField::IsOutside(const ATownCharacterBase& User)
 {
     const auto* Layout=User.GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
-    return User.IsVisitor() || (Layout->IsAvailable() && !Layout->IsIndoors());
+    // The host may be indoors while a guest is at work outside.
+    if (User.IsVisitor()) return User.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->AddressOf(&User).IsNone();
+    return Layout->IsAvailable() && !Layout->IsIndoors();
 }
 
 void TownField::Hide(TWeakObjectPtr<AActor> Visual)

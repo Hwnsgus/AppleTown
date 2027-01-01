@@ -3,6 +3,7 @@
 #include "Business/Employment/TownWorkRecordComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
+#include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Engine/DataTable.h"
@@ -10,6 +11,7 @@
 #include "NPC/Character/TownNPCCharacter.h"
 #include "NPC/Dialogue/TownDialogue.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
+#include "Object/Building/TownDoor.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
@@ -19,6 +21,9 @@ void UTownNeighborSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
     Collection.InitializeDependency<UTownRoomSubsystem>()->Admit.BindUObject(this,&ThisClass::Admit);
+    auto* Guests=Collection.InitializeDependency<UTownGuestSubsystem>();
+    Guests->IsWelcome.BindUObject(this,&ThisClass::IsWelcome);
+    Guests->Vouch.BindUObject(this,&ThisClass::Vouch);
     if (!GetWorld()->IsGameWorld()) return;
     Random.GenerateNewSeed();
     Lines=LoadObject<UDataTable>(nullptr,TEXT("/Game/SubProject/NPC/Dialogue/DT_Dialogue.DT_Dialogue"),nullptr,LOAD_NoWarn);
@@ -27,6 +32,11 @@ void UTownNeighborSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UTownNeighborSubsystem::Deinitialize()
 {
     if (auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>()) Rooms->Admit.Unbind();
+    if (auto* Guests=GetWorld()->GetSubsystem<UTownGuestSubsystem>())
+    {
+        Guests->IsWelcome.Unbind();
+        Guests->Vouch.Unbind();
+    }
     Roster.Reset();
     Super::Deinitialize();
 }
@@ -78,6 +88,19 @@ void UTownNeighborSubsystem::OpenHome(ATownCharacterBase* Player,FName Address) 
 {
     auto* Bond=Player ? Player->FindComponentByClass<UTownFriendshipComponent>() : nullptr;
     if (const auto* Resident=ResidentAt(Address); Bond && Resident) Bond->Invite(Resident->Resident->Id);
+}
+
+bool UTownNeighborSubsystem::IsWelcome(const ATownCharacterBase* User,const UTownInteractionPoint* Point) const
+{
+    const auto* Door=Cast<ATownDoor>(Point->GetOwner());
+    const auto* Resident=Door && !Door->bExit && !Door->bPassage ? ResidentAt(Door->Address) : nullptr;
+    const auto* Bond=User && Resident ? User->FindComponentByClass<UTownFriendshipComponent>() : nullptr;
+    return Bond && Bond->IsInvited(Resident->Resident->Id);
+}
+
+void UTownNeighborSubsystem::Vouch(ATownCharacterBase* User,const UTownInteractionPoint* Point)
+{
+    if (const auto* Door=Cast<ATownDoor>(Point->GetOwner()); Door && User->IsRemoteGuest()) OpenHome(User,Door->Address);
 }
 
 UTownNeighborSubsystem::FTownConversation* UTownNeighborSubsystem::ConversationOf(const ATownNPCCharacter& Resident)
@@ -236,15 +259,20 @@ void UTownNeighborSubsystem::Speak(AActor* User,UTownInteractionPoint* Point,FGu
     if (!Resident || !Resident->Resident || !Bond) return;
     const auto* Data=Resident->Resident.Get();
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
+    const auto Befriend=[&](bool bUsing)
+    {
+        if (Person->IsVisitor()) Bond->TalkAway(Data->Id,bUsing);
+        else Bond->Talk(Data->Id,Clock->Quarter(),bUsing);
+    };
     if (const FText& Exchange=Resident->Routine->Overheard(); !Exchange.IsEmpty())
     {
         // Joining somebody else's chat: hear whatever line is current, not a line picked for this visit.
         Point->Dialogue=Exchange;
-        Bond->Talk(Data->Id,Clock->Quarter(),false);
+        Befriend(false);
         return;
     }
     FName Topic=TopicFor(*Resident);
-    Bond->Talk(Data->Id,Clock->Quarter(),Topic!=TownTopics::Daily && Topic!=TownTopics::Asleep && Topic!=TownTopics::AtHome &&
+    Befriend(Topic!=TownTopics::Daily && Topic!=TownTopics::Asleep && Topic!=TownTopics::AtHome &&
         Topic!=TownTopics::Market && Topic!=TownTopics::Cafe && Topic!=TownTopics::StaffWork);
     const bool bInvite=Topic!=TownTopics::Asleep && Bond->Tier(Data->Id)>=ETownFriendTier::Friend && !Bond->IsInvited(Data->Id);
     if (bInvite) Topic=TownTopics::Invite;

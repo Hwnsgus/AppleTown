@@ -98,6 +98,9 @@ void ATownDoorLeaf::Rattle(ATownDoor& Door)
     if (auto* Here=Get(Door)) Here->StillAt=Door.GetWorld()->GetTimeSeconds()+RattleSeconds;
 }
 
+bool ATownDoorLeaf::IsHeldOpen() const { return GetWorld()->GetTimeSeconds()<CloseAt; }
+bool ATownDoorLeaf::IsRattling() const { return Open<=0 && GetWorld()->GetTimeSeconds()<StillAt; }
+
 void ATownDoorLeaf::Usher(ATownCharacterBase& Guest)
 {
     Guests.AddUnique(&Guest);
@@ -106,17 +109,17 @@ void ATownDoorLeaf::Usher(ATownCharacterBase& Guest)
 void ATownDoorLeaf::Tick(float Seconds)
 {
     Super::Tick(Seconds);
-    const auto* Door=Front.Get();
+    const auto* House=Front.Get();
     const double Now=GetWorld()->GetTimeSeconds();
-    if (!Door)
+    if (!House)
     {
         Destroy();
         return;
     }
-    const bool bHeld=Now<CloseAt;
+    const bool bHeld=IsHeldOpen();
     Open=FMath::Clamp(Open+Seconds/(bHeld ? OpenSeconds : -CloseSeconds),0.f,1.f);
     if (!bHeld) Guests.Reset();
-    const FVector Goal=Step(*Door);
+    const FVector Goal=Step(*House);
     for (int32 Index=Guests.Num()-1;Index>=0;--Index)
     {
         auto* Guest=Guests[Index].Get();
@@ -143,6 +146,6 @@ void ATownDoorLeaf::Pose()
 
 void ATownDoorLeaf::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (auto* Door=Front.Get()) Door->Model->SetVisibility(true);
+    if (auto* House=Front.Get()) House->Model->SetVisibility(true);
     Super::EndPlay(Reason);
 }

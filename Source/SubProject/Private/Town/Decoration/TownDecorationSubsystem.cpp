@@ -79,7 +79,7 @@ void UTownDecorationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     Super::Initialize(Collection);
     auto* Housing=Collection.InitializeDependency<UTownRoomSubsystem>();
     Housing->FurnishRoom.BindUObject(this,&ThisClass::Enter);
-    Housing->OnVacateRoom.AddUObject(this,&ThisClass::Leave);
+    Housing->OnEmptied.AddUObject(this,&ThisClass::Leave);
 }
 
 void UTownDecorationSubsystem::OnWorldBeginPlay(UWorld& World)
@@ -150,10 +150,11 @@ void UTownDecorationSubsystem::Deinitialize()
     if (auto* Housing=GetWorld()->GetSubsystem<UTownRoomSubsystem>())
     {
         Housing->FurnishRoom.Unbind();
-        Housing->OnVacateRoom.RemoveAll(this);
+        Housing->OnEmptied.RemoveAll(this);
     }
     OnChanged.Clear();
-    Clear(Room,false);
+    for (auto& Pair : Rooms) Clear(Pair.Value,false);
+    Rooms.Reset();
     Clear(Island,false);
     Unloaded.Reset();
     Meshes.Reset();
@@ -164,7 +165,7 @@ void UTownDecorationSubsystem::Deinitialize()
 
 bool UTownDecorationSubsystem::Enter(FName Address,ATownGrid* Grid)
 {
-    if (bEditing || IsIndoors() || !IsValid(Grid) || Address.IsNone()) return false;
+    if (bEditing || Rooms.Contains(Address) || !IsValid(Grid) || Address.IsNone()) return false;
     TGuardValue<bool> Lock(bEditing,true);
     FFloor Next;
     Next.Grid=Grid;
@@ -185,32 +186,41 @@ bool UTownDecorationSubsystem::Enter(FName Address,ATownGrid* Grid)
         if (!Settle(Next,Saved->Furniture)) return false;
         Unloaded.Remove(Address);
     }
-    Room=MoveTemp(Next);
+    Rooms.Add(Address,MoveTemp(Next));
     return true;
 }
 
-void UTownDecorationSubsystem::Leave()
+void UTownDecorationSubsystem::Leave(FName Address)
 {
-    if (!IsIndoors()) return;
+    auto* Room=Rooms.Find(Address);
+    if (!Room) return;
     TGuardValue<bool> Lock(bEditing,true);
-    CaptureRoom(Unloaded);
-    Clear(Room);
+    Capture(*Room,Unloaded);
+    Clear(*Room);
+    Rooms.Remove(Address);
 }
 
-void UTownDecorationSubsystem::CaptureRoom(TMap<FName,FTownRoomLayout>& Out) const
+void UTownDecorationSubsystem::Capture(const FFloor& Room,TMap<FName,FTownRoomLayout>& Out)
 {
-    if (!IsIndoors() || Room.Pieces.IsEmpty()) return;
+    if (Room.Pieces.IsEmpty()) return;
     auto& Saved=Out.Add(Room.Address);
     // During world teardown the streamed grid can already have been destroyed.
     Saved.Dimensions=Room.RoomBounds;
     Room.Pieces.GenerateValueArray(Saved.Furniture);
 }
 
+const UTownDecorationSubsystem::FFloor& UTownDecorationSubsystem::Active() const
+{
+    const auto* Housing=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
+    const auto* Here=Housing ? FloorAt(Housing->CurrentAddress()) : nullptr;
+    return Here ? *Here : Island;
+}
+
 bool UTownDecorationSubsystem::IsAvailable() const
 {
-    const auto* Rooms=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    return ActiveGrid() && (IsIndoors() || Surface.IsValid()) && Rooms && !Rooms->IsChangingRooms() &&
-        Rooms->CurrentAddress()==Active().Address && Rooms->CurrentGrid()==ActiveGrid();
+    const auto* Housing=GetWorld()->GetSubsystem<UTownRoomSubsystem>();
+    return ActiveGrid() && (IsIndoors() || Surface.IsValid()) && Housing && !Housing->IsChangingRooms() &&
+        Housing->CurrentAddress()==Active().Address && Housing->CurrentGrid()==ActiveGrid();
 }
 
 UMaterialInterface* UTownDecorationSubsystem::FurnitureFinish() const
@@ -235,22 +245,45 @@ FTownFurnishing UTownDecorationSubsystem::IslandPiece(FIntPoint Cell) const
     return Anchor ? Island.Pieces.FindChecked(*Anchor) : FTownFurnishing{};
 }
 
-TArray<FTownFurnishing> UTownDecorationSubsystem::Pieces(bool bRoom) const
+TArray<FTownFurnishing> UTownDecorationSubsystem::Pieces(FName Address) const
 {
     TArray<FTownFurnishing> Result;
-    (bRoom ? Room : Island).Pieces.GenerateValueArray(Result);
+    if (const auto* Floor=FloorAt(Address)) Floor->Pieces.GenerateValueArray(Result);
     return Result;
 }
 
-FTransform UTownDecorationSubsystem::PieceTransform(bool bRoom,const FTownFurnishing& Piece) const
+FTownFurnishing UTownDecorationSubsystem::PieceAt(FName Address,FIntPoint Cell) const
 {
-    const auto* Grid=(bRoom ? Room : Island).Grid.Get();
+    const auto* Floor=FloorAt(Address);
+    const auto* Anchor=Floor ? Floor->Occupants.Find(Cell) : nullptr;
+    return Anchor ? Floor->Pieces.FindChecked(*Anchor) : FTownFurnishing{};
+}
+
+FTransform UTownDecorationSubsystem::PieceTransform(FName Address,const FTownFurnishing& Piece) const
+{
+    const auto* Floor=FloorAt(Address);
+    const auto* Grid=Floor ? Floor->Grid.Get() : nullptr;
     return Grid ? TownLayout::Pose(*Grid,Piece) : FTransform::Identity;
 }
 
-AActor* UTownDecorationSubsystem::PieceActor(bool bRoom,FIntPoint Anchor) const
+AActor* UTownDecorationSubsystem::PieceActor(FName Address,FIntPoint Anchor) const
 {
-    return (bRoom ? Room : Island).Visuals.FindRef(Anchor).Get();
+    const auto* Floor=FloorAt(Address);
+    return Floor ? Floor->Visuals.FindRef(Anchor).Get() : nullptr;
+}
+
+bool UTownDecorationSubsystem::IsReserved(FName Address,FIntPoint Cell) const
+{
+    const auto* Floor=FloorAt(Address);
+    return Floor && (Address.IsNone() ? Entrances.Contains(Cell) : InRoom(*Floor,Cell,false));
+}
+
+// A tile of a room that belongs to its doors or to something built in.
+bool UTownDecorationSubsystem::InRoom(const FFloor& Floor,FIntPoint Tile,bool bRestore) const
+{
+    if (Floor.bFrontStep && TownLayout::AtDoor(Tile,Floor.RoomBounds)) return true;
+    const auto* Fixture=Fixtures.Find(Floor.Address);
+    return !bRestore && (Floor.Doorways.Contains(Tile) || (Fixture && Fixture->Contains(Tile)));
 }
 
 FTownFurnishing UTownDecorationSubsystem::FromActor(const AActor* Actor) const
@@ -291,9 +324,7 @@ ETownEditResult UTownDecorationSubsystem::CheckSpace(const FFloor& Floor,FIntPoi
             const FIntPoint Tile=Cell+FIntPoint(X,Y);
             if (!Floor.Address.IsNone())
             {
-                const auto* Fixture=Fixtures.Find(Floor.Address);
-                if ((Floor.bFrontStep && TownLayout::AtDoor(Tile,Grid->Dimensions)) ||
-                    (!bRestore && (Floor.Doorways.Contains(Tile) || (Fixture && Fixture->Contains(Tile))))) return E::Reserved;
+                if (InRoom(Floor,Tile,bRestore)) return E::Reserved;
                 continue;
             }
             if (!bRestore && GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Contains(Tile)) return E::Planted;
@@ -403,7 +434,9 @@ void UTownDecorationSubsystem::ReplaceVisual(AActor* Destroyed)
 {
     // External actor removal must not delete an owned item or leave an invisible occupied tile.
     if (GetWorld()->bIsTearingDown) return;
-    for (FFloor* Floor : {&Island,&Room})
+    TArray<FFloor*> Floors={&Island};
+    for (auto& Pair : Rooms) Floors.Add(&Pair.Value);
+    for (FFloor* Floor : Floors)
         for (auto& Pair : Floor->Visuals)
         {
             if (Pair.Value.Get(true)!=Destroyed) continue;
@@ -501,7 +534,7 @@ ETownEditResult UTownDecorationSubsystem::Take(ATownCharacterBase* User,FIntPoin
 
 FIntPoint UTownDecorationSubsystem::RoomSize(FName Address) const
 {
-    if (IsIndoors() && Room.Address==Address) return Room.RoomBounds;
+    if (const auto* Room=Rooms.Find(Address)) return Room->RoomBounds;
     const auto* Saved=Unloaded.Find(Address);
     return Saved ? Saved->Dimensions : FIntPoint::ZeroValue;
 }
@@ -511,10 +544,10 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
     using E=ETownEditResult;
     if (bEditing || !ValidUser(User) || Address.IsNone()) return E::Unavailable;
     TGuardValue<bool> Lock(bEditing,true);
-    const bool bHere=IsIndoors() && Room.Address==Address;
-    auto* Saved=bHere ? nullptr : Unloaded.Find(Address);
+    auto* Room=Rooms.Find(Address);
+    auto* Saved=Room ? nullptr : Unloaded.Find(Address);
     TArray<FTownFurnishing> All;
-    if (bHere) Room.Pieces.GenerateValueArray(All);
+    if (Room) Room->Pieces.GenerateValueArray(All);
     else if (Saved) All=Saved->Furniture;
     TArray<FTownFurnishing> Lifted;
     for (const auto& Piece : All)
@@ -529,7 +562,7 @@ ETownEditResult UTownDecorationSubsystem::TakeFrom(ATownCharacterBase* User,FNam
     for (const auto& Piece : Lifted) if (!Spare->TryAdd(Piece.Item)) return E::NoSpace;
     for (const auto& Piece : Lifted)
     {
-        if (bHere) Forget(Room,Piece.Cell,true);
+        if (Room) Forget(*Room,Piece.Cell,true);
         else Saved->Furniture.RemoveAll([&](const FTownFurnishing& Other){ return Other.Cell==Piece.Cell; });
     }
     if (Saved && Saved->Furniture.IsEmpty()) Unloaded.Remove(Address);
@@ -603,7 +636,7 @@ FTownIslandLayout UTownDecorationSubsystem::Snapshot() const
     Island.Pieces.GenerateValueArray(Layout.Furniture);
     Layout.Paths=Paths;
     Layout.Rooms=Unloaded;
-    CaptureRoom(Layout.Rooms);
+    for (const auto& Pair : Rooms) Capture(Pair.Value,Layout.Rooms);
     return Layout;
 }
 
@@ -735,29 +768,31 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
 
     // Commit only after both visible spaces could be built. Loading a save, even
     // from within a house, must never consume another item from the player's bag.
-    FFloor Outside,Inside;
+    FFloor Outside;
+    TMap<FName,FFloor> Inside;
     Outside.Grid=Island.Grid;
     if (!Stage(Outside,Layout.Furniture)) return false;
-    if (IsIndoors())
+    for (const auto& Pair : Rooms)
     {
-        Inside.Address=Room.Address;
-        Inside.Grid=Room.Grid;
-        Inside.RoomBounds=Room.RoomBounds;
-        Inside.Doorways=Room.Doorways;
-        Inside.bFrontStep=Room.bFrontStep;
-        const auto* Saved=Layout.Rooms.Find(Room.Address);
-        if (Saved && !Stage(Inside,Saved->Furniture))
-        {
-            Clear(Outside);
-            return false;
-        }
+        const auto& Room=Pair.Value;
+        auto& Next=Inside.Add(Pair.Key);
+        Next.Address=Room.Address;
+        Next.Grid=Room.Grid;
+        Next.RoomBounds=Room.RoomBounds;
+        Next.Doorways=Room.Doorways;
+        Next.bFrontStep=Room.bFrontStep;
+        const auto* Saved=Layout.Rooms.Find(Pair.Key);
+        if (!Saved || Stage(Next,Saved->Furniture)) continue;
+        for (auto& Built : Inside) Clear(Built.Value);
+        Clear(Outside);
+        return false;
     }
     Clear(Island);
-    Clear(Room);
+    for (auto& Pair : Rooms) Clear(Pair.Value);
     Island=MoveTemp(Outside);
-    Room=MoveTemp(Inside);
+    Rooms=MoveTemp(Inside);
     Unloaded=Layout.Rooms;
-    if (IsIndoors()) Unloaded.Remove(Room.Address);
+    for (const auto& Pair : Rooms) Unloaded.Remove(Pair.Key);
     Surface->Clear();
     Paths=Layout.Paths;
     for (const auto& Pair : Paths) DrawPath(Pair.Key);

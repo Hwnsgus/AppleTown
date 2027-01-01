@@ -4,6 +4,7 @@
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
+#include "Engine/Level.h"
 #include "Engine/World.h"
 
 namespace
@@ -19,10 +20,18 @@ FTownPointNote Note(UTownInteractionPoint* Point)
 {
     FTownPointNote Result;
     if (!Point) return Result;
-    Result.bWater=Point->Action==ETownAction::Fish;
-    if (Result.bWater) Result.Water=Point->GetComponentLocation();
+    Result.Action=Point->Action;
+    // Everything in a streamed room has another name on every computer.
+    const auto* Owner=Point->GetOwner();
+    Result.bByPlace=Point->Action==ETownAction::Fish || (!Owner->GetIsReplicated() && !Owner->GetLevel()->IsPersistentLevel());
+    if (Result.bByPlace) Result.Place=Point->GetComponentLocation();
     else Result.Point=Point;
     return Result;
+}
+
+UTownInteractionPoint* Read(const UTownInteractionSubsystem& Actions,const FTownPointNote& Note)
+{
+    return Note.bByPlace ? Actions.PointAt(Note.Action,Note.Place) : Note.Point.Get();
 }
 }
 
@@ -157,8 +166,14 @@ void UTownGuestSubsystem::OnAdvance(ATownCharacterBase& Guest,const FTownPointNo
 {
     if (!Guest.IsRemoteGuest()) return;
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
-    if (!bNamed) Actions->AdvanceSession(&Guest);
-    else Actions->AdvanceTo(&Guest,Point.bWater ? Actions->WaterAt(Point.Water) : Point.Point.Get());
+    if (!bNamed)
+    {
+        Actions->AdvanceSession(&Guest);
+        return;
+    }
+    auto* Target=Read(*Actions,Point);
+    if (Target && Point.bWelcome) Vouch.ExecuteIfBound(&Guest,Target);
+    Actions->AdvanceTo(&Guest,Target);
 }
 
 void UTownGuestSubsystem::OnStop(ATownCharacterBase& Guest)
@@ -171,13 +186,15 @@ void UTownGuestSubsystem::OnStop(ATownCharacterBase& Guest)
 void UTownGuestSubsystem::OnAction(ATownCharacterBase& Guest,const FTownActionNote& Action)
 {
     auto* Actions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
-    Actions->Mirror(&Guest,Action.Id,Action.At.bWater ? Actions->WaterAt(Action.At.Water) : Action.At.Point.Get(),Action.State,Action.bBite);
+    Actions->Mirror(&Guest,Action.Id,Read(*Actions,Action.At),Action.State,Action.bBite);
 }
 
 void UTownGuestSubsystem::Ask(ATownCharacterBase* Guest,UTownInteractionPoint* Point)
 {
+    auto Message=Note(Point);
+    Message.bWelcome=Point && Point->Action==ETownAction::Door && IsWelcome.IsBound() && IsWelcome.Execute(Guest,Point);
     for (const auto& Known : Guests)
-        if (auto* Line=Known->Line.Get(); Line && Line->User()==Guest) Line->ServerAdvance(Note(Point),Point!=nullptr);
+        if (auto* Line=Known->Line.Get(); Line && Line->User()==Guest) Line->ServerAdvance(Message,Point!=nullptr);
 }
 
 void UTownGuestSubsystem::Stop(ATownCharacterBase* Guest)

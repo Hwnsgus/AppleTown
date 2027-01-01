@@ -25,8 +25,10 @@ public:
 
     ATownGrid* IslandGrid() const { return Island.Grid.Get(); }
     ATownGrid* ActiveGrid() const { return Active().Grid.Get(); }
-    bool IsIndoors() const { return !Room.Address.IsNone(); }
+    bool IsIndoors() const { return &Active()!=&Island; }
     UMaterialInterface* FurnitureFinish() const;
+    // What everything indoors is painted with.
+    UMaterialInterface* RoomFinish() const { return InteriorPaint; }
     bool IsAvailable() const;
     bool FreeSoil(FIntPoint Cell,bool bRestore=false,const APawn* Planter=nullptr) const;
     FTownFurnishing At(FIntPoint Cell) const;
@@ -34,10 +36,14 @@ public:
     // Island queries keep working while the player is inside a house.
     FTownFurnishing IslandPiece(FIntPoint Cell) const;
     ETownPath IslandPath(FIntPoint Cell) const { return Paths.FindRef(Cell); }
-    // bRoom selects the visited room instead of the island.
-    TArray<FTownFurnishing> Pieces(bool bRoom) const;
-    FTransform PieceTransform(bool bRoom,const FTownFurnishing& Piece) const;
-    AActor* PieceActor(bool bRoom,FIntPoint Anchor) const;
+    const TMap<FIntPoint,ETownPath>& IslandPaths() const { return Paths; }
+    // The same for any place that is open now: the address of a room somebody is in, or none for the island.
+    TArray<FTownFurnishing> Pieces(FName Address) const;
+    FTownFurnishing PieceAt(FName Address,FIntPoint Cell) const;
+    FTransform PieceTransform(FName Address,const FTownFurnishing& Piece) const;
+    AActor* PieceActor(FName Address,FIntPoint Anchor) const;
+    // In front of a door or a counter, where nothing may stand.
+    bool IsReserved(FName Address,FIntPoint Cell) const;
     ETownPath PathAt(FIntPoint Cell) const { return IsIndoors() ? ETownPath::Grass : Paths.FindRef(Cell); }
     ETownEditResult CanPlace(const FTownFurnishing& Piece) const;
     ETownEditResult PreviewRotation(FIntPoint Cell,FTownFurnishing& Rotated) const;
@@ -76,7 +82,7 @@ public:
     FVector ClearSpot(const FVector& Position) const;
 
 private:
-    // Only the island and the currently streamed room need collision and tile indices.
+    // Only the island and the rooms people are in need collision and tile indices.
     struct FFloor
     {
         FName Address;
@@ -90,11 +96,14 @@ private:
         TMap<FIntPoint,TWeakObjectPtr<ATownFurniture>> Visuals;
     };
     FFloor Island;
-    FFloor Room;
+    TMap<FName,FFloor> Rooms;
     TMap<FName,FTownRoomLayout> Unloaded;
     TMap<FName,TSet<FIntPoint>> Fixtures;
-    const FFloor& Active() const { return IsIndoors() ? Room : Island; }
-    FFloor& Active() { return IsIndoors() ? Room : Island; }
+    // Where the player on this computer is.
+    const FFloor& Active() const;
+    FFloor& Active() { return const_cast<FFloor&>(AsConst(*this).Active()); }
+    const FFloor* FloorAt(FName Address) const { return Address.IsNone() ? &Island : Rooms.Find(Address); }
+    bool InRoom(const FFloor& Floor,FIntPoint Tile,bool bRestore) const;
 
     TWeakObjectPtr<ATownPathLayer> Surface;
     TMap<FIntPoint,ETownPath> Paths;
@@ -108,8 +117,8 @@ private:
     TObjectPtr<UMaterialInterface> InteriorPaint;
 
     bool Enter(FName Address,ATownGrid* Grid);
-    void Leave();
-    void CaptureRoom(TMap<FName,FTownRoomLayout>& Out) const;
+    void Leave(FName Address);
+    static void Capture(const FFloor& Room,TMap<FName,FTownRoomLayout>& Out);
     bool ValidateRoom(FName Address,const FTownRoomLayout& Layout) const;
     bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
     // Stages a saved room, moving pieces that a later fixture now covers.

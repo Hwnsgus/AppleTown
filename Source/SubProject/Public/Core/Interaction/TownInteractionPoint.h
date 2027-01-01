@@ -52,11 +52,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
     bool bHostOnly = false;
 
-    // What guests may use. Shops, doors, beds and workplaces still belong to the host alone.
+    // What guests may use. Shops, beds and workplaces still belong to the host alone.
     bool IsShared() const
     {
-        return !bHostOnly && (Action==ETownAction::Talk || Action==ETownAction::Tree || Action==ETownAction::Fish || Action==ETownAction::Pickup);
+        return !bHostOnly && (Action==ETownAction::Talk || Action==ETownAction::Tree || Action==ETownAction::Fish || Action==ETownAction::Pickup ||
+            Action==ETownAction::Door || Action==ETownAction::Look);
     }
+    // Over as soon as it has begun.
+    bool IsInstant() const { return Action==ETownAction::Tree || Action==ETownAction::Pickup || Action==ETownAction::Door; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Interaction")
     bool bEnabled = true;

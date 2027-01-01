@@ -11,11 +11,11 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 
-void FTownWalkMap::Build(UWorld& World,const ATownGrid& Ground,const UTownDecorationSubsystem& Decoration)
+void FTownWalkMap::Build(UWorld& World,const ATownGrid& Ground,const UTownDecorationSubsystem& Decoration,FName Address)
 {
     Grid=&Ground;
     Layout=&Decoration;
-    bRoom=&Ground!=Decoration.IslandGrid();
+    Room=Address;
     Size=Ground.Dimensions;
     Fixed.Init(true,Size.X*Size.Y);
     const FIntPoint Land=Ground.WalkableSize();
@@ -54,7 +54,7 @@ void FTownWalkMap::Reset()
 bool FTownWalkMap::IsOpen(FIntPoint Cell) const
 {
     return Cell.X>=0 && Cell.Y>=0 && Cell.X<Size.X && Cell.Y<Size.Y && !Fixed[Index(Cell)] &&
-        Layout.IsValid() && (bRoom ? Layout->ActiveGrid()==Grid.Get() && Layout->At(Cell).Item.IsNone() : Layout->IslandPiece(Cell).Item.IsNone());
+        Layout.IsValid() && Layout->PieceAt(Room,Cell).Item.IsNone();
 }
 
 FIntPoint FTownWalkMap::CellAt(const FVector& World) const
@@ -123,7 +123,7 @@ bool FTownWalkMap::Find(const FVector& From,FIntPoint Goal,TArray<FVector>& Rout
             if (!IsOpen(To) || Done[Index(To)]) continue;
             // Never squeeze diagonally between two blocked corners.
             if (I>=4 && (!IsOpen(Node.Cell+FIntPoint(Steps[I].X,0)) || !IsOpen(Node.Cell+FIntPoint(0,Steps[I].Y)))) continue;
-            const float Step=(I<4 ? 1.f : 1.4142f)*(bRoom || Layout->IslandPath(To)==ETownPath::Grass ? 1.f : RoadCost);
+            const float Step=(I<4 ? 1.f : 1.4142f)*(!Room.IsNone() || Layout->IslandPath(To)==ETownPath::Grass ? 1.f : RoadCost);
             const float Total=Cost[Index(Node.Cell)]+Step;
             if (Total>=Cost[Index(To)]) continue;
             Cost[Index(To)]=Total;

@@ -40,6 +40,7 @@ void ATownProp::React(AActor* User, UTownInteractionPoint* Target, FGuid Id, boo
 
 void ATownProp::Sway()
 {
+    ++Moved;
     Elapsed = 0;
     SetActorTickEnabled(true);
 }

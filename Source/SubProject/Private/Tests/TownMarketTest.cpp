@@ -256,7 +256,7 @@ bool FTownMarketRoute::Update()
 
         // Workbench.
         Test->TestTrue(TEXT("Put the workbench down"),Layout->Place(Player,Bag->FindSlot(TownItems::Workbench),{TownItems::Workbench,Bench,0})==ETownEditResult::Ok);
-        const auto Where=Layout->PieceTransform(false,Layout->At(Bench));
+        const auto Where=Layout->PieceTransform(NAME_None,Layout->At(Bench));
         Stand(Where.GetLocation()+Where.GetUnitAxis(EAxis::X)*105.);
         return Wait(.2f);
     }

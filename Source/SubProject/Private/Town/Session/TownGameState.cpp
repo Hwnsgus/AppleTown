@@ -6,4 +6,6 @@ void ATownGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(ATownGameState,News);
     DOREPLIFETIME(ATownGameState,Field);
+    DOREPLIFETIME(ATownGameState,Homes);
+    DOREPLIFETIME(ATownGameState,Doors);
 }

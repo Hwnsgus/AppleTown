@@ -263,7 +263,7 @@ void Stage(UWorld* World,int32 Step)
         World->GetSubsystem<UTownRoutineSubsystem>()->Stop();
         ClearMaterials(World);
         Put(Workbench,{58,50});
-        const auto Where=Layout->PieceTransform(false,Layout->At({58,50}));
+        const auto Where=Layout->PieceTransform(NAME_None,Layout->At({58,50}));
         FVector Front=Where.GetLocation()+Where.GetUnitAxis(EAxis::X)*105.;
         Front.Z=92;
         User->SetActorLocation(Front,false,nullptr,ETeleportType::TeleportPhysics);

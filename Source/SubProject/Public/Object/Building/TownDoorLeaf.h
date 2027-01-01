@@ -32,6 +32,9 @@ public:
     void Usher(ATownCharacterBase& Guest);
     // 0 is shut, 1 is wide open.
     float Opening() const { return Open; }
+    const ATownDoor* Door() const { return Front.Get(); }
+    bool IsHeldOpen() const;
+    bool IsRattling() const;
 
     virtual void Tick(float Seconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;

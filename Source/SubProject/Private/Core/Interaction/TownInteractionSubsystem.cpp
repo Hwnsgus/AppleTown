@@ -27,14 +27,9 @@ void UTownInteractionSubsystem::RegisterPoint(UTownInteractionPoint* Point)
 void UTownInteractionSubsystem::UnregisterPoint(UTownInteractionPoint* Point)
 {
     Points.Remove(Point);
-    for (const auto& Pair : Sessions)
-    {
-        if (Pair.Value.Point == Point)
-        {
-            CancelInteraction(Pair.Key);
-            return;
-        }
-    }
+    TArray<FGuid> Over;
+    for (const auto& Pair : Sessions) if (Pair.Value.Point == Point) Over.Add(Pair.Key);
+    for (const FGuid& Id : Over) CancelInteraction(Id);
 }
 
 void UTownInteractionSubsystem::RemoveUser(ATownCharacterBase* User)
@@ -96,7 +91,8 @@ ETownInteractionResult UTownInteractionSubsystem::CheckInteraction(ATownCharacte
     const auto* Listener = Point->Action == ETownAction::Talk ? Cast<ATownCharacterBase>(Point->GetOwner()) : nullptr;
     for (const auto& Pair : Sessions)
     {
-        if (Pair.Value.User == User || Pair.Value.Point == Point || Pair.Value.Listener == User ||
+        // Any number of people may look at the same thing.
+        if (Pair.Value.User == User || (Pair.Value.Point == Point && Point->Action != ETownAction::Look) || Pair.Value.Listener == User ||
             (Listener && (Pair.Value.User.Get()==Listener || Pair.Value.Listener.Get()==Listener)))
         {
             return ETownInteractionResult::Busy;
@@ -266,10 +262,10 @@ void UTownInteractionSubsystem::Mirror(ATownCharacterBase* User, FGuid Id, UTown
     if (Before != Id) Point->OnStarted.Broadcast(User, Point, Id);
 }
 
-UTownInteractionPoint* UTownInteractionSubsystem::WaterAt(const FVector& Place) const
+UTownInteractionPoint* UTownInteractionSubsystem::PointAt(ETownAction Action, const FVector& Place) const
 {
     for (const auto& Weak : Points)
-        if (auto* Point = Weak.Get(); Point && Point->Action == ETownAction::Fish && Point->GetComponentLocation().Equals(Place,20.)) return Point;
+        if (auto* Point = Weak.Get(); Point && Point->Action == Action && Point->GetComponentLocation().Equals(Place,20.)) return Point;
     return nullptr;
 }
 
@@ -301,7 +297,7 @@ void UTownInteractionSubsystem::AdvanceTo(ATownCharacterBase* User, UTownInterac
     if (Result == ETownInteractionResult::Available)
     {
         const FGuid Id = StartInteraction(User,Point);
-        if (Id.IsValid() && (Point->Action == ETownAction::Tree || Point->Action == ETownAction::Pickup)) CompleteInteraction(Id);
+        if (Id.IsValid() && Point->IsInstant()) CompleteInteraction(Id);
     }
     else if (Result == ETownInteractionResult::Invalid || (Result == ETownInteractionResult::Disabled && Point->Action == ETownAction::Pickup))
         User->Tell(NSLOCTEXT("Town","TooLate","조금 늦었어요. 다른 사람이 먼저 가져갔어요."),TEXT("Full"));
@@ -332,8 +328,7 @@ void UTownInteractionSubsystem::Advance(ATownCharacterBase* User)
     if (AdvanceSession(User)) return;
     if (auto* Point = FindNearest(User))
     {
-        const bool bInstant = Point->Action == ETownAction::Tree || Point->Action == ETownAction::Pickup ||
-            Point->Action == ETownAction::Door;
+        const bool bInstant = Point->IsInstant();
         const FGuid Id = StartInteraction(User, Point);
         if (bInstant && Id.IsValid()) CompleteInteraction(Id);
     }
