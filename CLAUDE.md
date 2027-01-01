@@ -6,6 +6,8 @@
 
 ## 최신 작업
 
+- [장미 세 단계](Docs/FieldTools.md#장미-세-단계)는 기존 Sprouts 원본에서 `SM_Rose0`~`SM_Rose2`만 임포트했다. `Town.RoseGallery`로 섬에 심은 모습과 위에서 본 꽃잎을 확인할 수 있다.
+
 - [멀티플레이](Docs/Multiplayer.md) 1~4단계를 마쳤다. 저장 파일 하나에 섬 기록(`Island`)과 개인 기록(`Personal`)이 따로 있다. 방장의 섬에 4명까지 들어와 같은 마을을 보고, 손님도 줍고 잡고 낚시하고 대화하고 집에 드나든다. 누가 어느 집에 있는지는 `UTownRoomSubsystem::AddressOf(User)`로 묻고, 가구는 `Pieces(집 주소)`로 읽는다. 시간을 넘길 수 있는 사람은 `UTownRestSubsystem::MaySkipTime`만 정한다. 접속은 `Town/Session/TownSessionSubsystem`에서만 다룬다. 손님에게 F 대상을 열 때는 `UTownInteractionPoint::IsShared`에 더하고, 나누기 전에는 `ATownCharacterBase::IsVisitor()`로 막는다. 한 사람에게 보일 글과 소리는 `User->Tell`, `Hear`로 보낸다.
 - 주민 한 명이 12~24시에 [몽글 카페](Docs/Cafe.md)에서 일하고, 집에 깨어 있는 주민은 [초대 없이 만난다](Docs/Residents.md). 마을 공통의 무작위는 `UTownIslandSubsystem::Stream(목적, 날짜)`로 뽑는다.
 - 새 섬은 [시드마다 강, 집, 시설의 자리가 다르다](Docs/Island.md#시드로-만드는-새-섬). 시드가 0인 기존 저장은 레벨 배치 그대로 연다. 배치 규칙을 바꾸면 이미 만든 섬이 움직이므로 `SubProject.Island.Plan`의 고정값을 고치지 않는다. 좌표를 고정해 쓰는 시험은 `-IslandSeed=0`으로 연다.

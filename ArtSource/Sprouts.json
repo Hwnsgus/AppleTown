@@ -33,7 +33,7 @@
       0,
       0
     ],
-    "triangles": 1680
+    "triangles": 1904
   },
   "SM_Rose1": {
     "folder": "Object/Collectible",
@@ -42,7 +42,7 @@
       0,
       0
     ],
-    "triangles": 4760
+    "triangles": 3368
   },
   "SM_Rose2": {
     "folder": "Object/Collectible",
@@ -51,6 +51,6 @@
       0,
       0
     ],
-    "triangles": 6480
+    "triangles": 5856
   }
 }
