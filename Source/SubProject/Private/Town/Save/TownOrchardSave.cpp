@@ -4,6 +4,7 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/Interaction/TownFieldTools.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/World.h"
@@ -287,7 +288,8 @@ bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOr
         const float Left = Save->FruitTimers.FindRef(Tree->TreeId);
         Tree->SetRemaining(FMath::Min(Left, Tree->RegrowSeconds));
     }
-    Player->GetAbilitySystemComponent()->SetLooseGameplayTagCount(TownTags::Rod,Save->bRodEquipped ? 1 : 0);
+    for (const auto& Tool : TownFieldTools::List())
+        Player->GetAbilitySystemComponent()->SetLooseGameplayTagCount(Tool.Tag,Tool.Tag==TownTags::Rod && Save->bRodEquipped ? 1 : 0);
     return true;
 }
 

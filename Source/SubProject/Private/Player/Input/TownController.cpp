@@ -1,4 +1,7 @@
 #include "Player/Input/TownController.h"
+#include "Player/Input/TownLookAround.h"
+#include "Player/Character/TownPlayerCharacter.h"
+#include "Core/GAS/TownRunAbility.h"
 #include "Player/UI/TownHUD.h"
 #include "Player/Crafting/TownCraftTable.h"
 #include "Player/Decoration/TownDecorator.h"
@@ -34,6 +37,26 @@ bool IsArriving(const ATownController& PC)
     const auto* Hud=Cast<ATownHUD>(PC.GetHUD());
     return (Hud && Hud->IsLoadingVillage()) || PC.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms() ||
         PC.GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep();
+}
+
+bool CanPanOutside(const ATownController& PC)
+{
+    auto* Player=Cast<ATownPlayerCharacter>(PC.GetPawn());
+    return Player && PC.GetViewTarget()==Player && !PC.bBagOpen && !PC.IsDecorating() &&
+        !PC.IsOnPhone() && !PC.IsReadingCatalog() && !IsArriving(PC) &&
+        PC.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone() &&
+        !PC.GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(Player);
+}
+
+void SetRunning(APawn* Pawn, bool bRun)
+{
+    auto* User=Cast<ATownCharacterBase>(Pawn);
+    if (!User) return;
+    auto* ASC=User->GetAbilitySystemComponent();
+    if (ASC->HasMatchingGameplayTag(TownTags::Running)==bRun) return;
+    if (bRun) ASC->TryActivateAbilityByClass(UTownRunAbility::StaticClass());
+    else if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownRunAbility::StaticClass()))
+        ASC->CancelAbilityHandle(Spec->Handle);
 }
 }
 
@@ -77,6 +100,8 @@ void ATownController::BeginPlay()
 
 void ATownController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    SetRunning(GetPawn(),false);
+    if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
@@ -87,6 +112,8 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
 
 void ATownController::OnUnPossess()
 {
+    SetRunning(GetPawn(),false);
+    if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
@@ -149,11 +176,28 @@ bool ATownController::IsDecorating() const
 void ATownController::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);
+    if (!bMovedThisFrame) SetRunning(GetPawn(),false);
+    bMovedThisFrame=false;
+    if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer()); View && View->Active())
+    {
+        if (!CanPanOutside(*this)) View->Reset();
+        else
+        {
+            int32 Width,Height;
+            GetViewportSize(Width,Height);
+            FVector2D Point;
+            TOptional<FVector2D> Pointer;
+            if (PointerPosition(Point)) Pointer=Point;
+            View->Update(DeltaSeconds,Pointer,Height);
+        }
+    }
     if (IsDecorating() && !IsReadingCatalog()) Decorator()->Update(DeltaSeconds);
 }
 
 void ATownController::FlushPressedKeys()
 {
+    SetRunning(GetPawn(),false);
+    if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsDecorating()) Decorator()->StopStroke();
     Super::FlushPressedKeys();
 }
@@ -183,6 +227,19 @@ bool ATownController::InputKey(const FInputKeyEventArgs& Params)
         return true;
     }
     const bool bRight=Params.Key==EKeys::RightMouseButton;
+    if (bRight && !IsDecorating())
+    {
+        if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer()))
+        {
+            if (Params.Event==IE_Released) View->Release();
+            else if (Params.Event==IE_Pressed && CanPanOutside(*this))
+            {
+                FVector2D Pixel;
+                if (PointerPosition(Pixel) && (!GetHUD() || !GetHUD()->GetHitBoxAtCoordinates(Pixel)))
+                    View->Begin(CastChecked<ATownPlayerCharacter>(GetPawn())->Boom,Pixel);
+            }
+        }
+    }
     if ((bRight || Params.Key==EKeys::LeftMouseButton) && IsDecorating() && !IsReadingCatalog())
     {
         if (Params.Event==IE_Released)
@@ -255,11 +312,14 @@ void ATownController::Move(FVector Direction)
     if (!User || bBagOpen || IsArriving(*this)) return;
     GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close();
     GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->CancelFor(User);
+    SetRunning(User,IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift));
+    bMovedThisFrame=true;
     User->AddMovementInput(Direction);
 }
 
 void ATownController::Interact()
 {
+    SetRunning(GetPawn(),false);
     auto* User = Cast<ATownCharacterBase>(GetPawn());
     if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this)) return;
     if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;

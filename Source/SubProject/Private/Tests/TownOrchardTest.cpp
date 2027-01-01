@@ -87,7 +87,10 @@ bool FTownOrchardRoute::Update()
     };
     auto FishCount = [Bag]()
     {
-        return Bag->Count(TownItems::Minnow)+Bag->Count(TownItems::Carp)+Bag->Count(TownItems::Koi);
+        int32 Count=0;
+        for (const auto& Spec : TownItems::Catalog())
+            if (Spec.Bites>0 && !Spec.bSea) Count+=Bag->Count(Spec.Id);
+        return Count;
     };
     auto Drops = [World]() { return Actors<ATownPickup>(World); };
     auto Lines = [World]() { return Actors<ATownFishingLine>(World).Num(); };

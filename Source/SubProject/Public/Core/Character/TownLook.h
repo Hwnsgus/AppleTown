@@ -58,6 +58,9 @@ private:
     FVector Rest = FVector::ZeroVector;
     float Walk = 0;
     float Speed = 0;
+    float Run = 0;
+    bool bArticulated = false;
+    int32 HeldTool = INDEX_NONE;
     float Phase = 0;
     float CastAngle = 0;
     float Sit = 0;

@@ -9,6 +9,7 @@
 #include "Business/Startup/TownLedgerComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
+#include "Core/GAS/TownRunAbility.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Wallet/TownWalletComponent.h"
@@ -35,6 +36,7 @@ ATownPlayerCharacter::ATownPlayerCharacter()
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);
     GetCharacterMovement()->MaxWalkSpeed = 340;
+    StartupAbilities.Add(UTownRunAbility::StaticClass());
     Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("FixedBoom"));
     Boom->SetupAttachment(GetRootComponent());
     Boom->SetUsingAbsoluteRotation(true);

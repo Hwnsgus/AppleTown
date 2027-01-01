@@ -44,6 +44,7 @@ public:
     FTownFishingStage OnFishingStage;
     bool HasBite(ATownCharacterBase* User) const;
     bool ToggleRod(ATownCharacterBase* User);
+    bool ToggleTool(ATownCharacterBase* User, int32 Index);
     FText GetPrompt(ATownCharacterBase* User) const;
     bool NeedsRodHint(ATownCharacterBase* User) const;
 

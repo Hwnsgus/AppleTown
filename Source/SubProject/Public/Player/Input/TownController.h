@@ -41,6 +41,7 @@ public:
     bool LeaveVisit();
 
 private:
+    bool bMovedThisFrame=false;
     UPROPERTY()
     TObjectPtr<class UInputMappingContext> TownMapping;
     void Move(FVector Direction);

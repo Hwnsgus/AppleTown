@@ -4,6 +4,7 @@
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Core/Time/TownClockSubsystem.h"
+#include "Core/Interaction/TownFieldTools.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Player/Phone/TownPhoneView.h"
@@ -15,7 +16,7 @@ namespace TownPhoneUI
 {
 using namespace TownUI;
 const FLinearColor Case=FLinearColor::FromSRGBColor(FColor(250,246,228));
-const FLinearColor Hush=FLinearColor::FromSRGBColor(FColor(188,180,156));
+const FLinearColor Hush=FLinearColor::FromSRGBColor(FColor(157,194,186));
 const FLinearColor Bark=FLinearColor::FromSRGBColor(FColor(92,75,58));
 
 FName KindButton(FName Item)
@@ -50,37 +51,42 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
     FBagCanvas UI(*this,Canvas,PC);
     DrawRect(FLinearColor(.018f,.039f,.067f,.38f),0,0,Canvas->SizeX,Canvas->SizeY);
     const auto Apps=View->Apps();
-    constexpr float Tile=92,Step=108,W=372;
-    const int32 Rows=FMath::Max(3,FMath::DivideAndRoundUp(Apps.Num(),3));
-    const float H=100+Rows*Step+78;
+    constexpr float W=380, H=552;
     const float X=(UI.Width-W)*.5f,Y=(UI.Height-H)*.5f;
-    UI.Box(X-3,Y+6,W+6,H+2,68,Ink);
-    UI.Box(X,Y,W,H,66,Case);
-    UI.Text(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Label().ToString(),X+W*.5f,Y+34,18,Hush,200);
-    for (int32 I=0;I<3;++I) UI.Box(X+58+I*8,Y+38-I*4,5,5+I*4,2,Hush);
-    UI.Box(X+W-78,Y+27,22,13,4,Hush);
-    UI.Box(X+W-55,Y+31,3,5,1,Hush);
-
-    FString Title=TEXT("내 폰");
+    const auto Glass=FLinearColor::FromSRGBColor(FColor(23,52,54));
+    const auto RowColor=FLinearColor::FromSRGBColor(FColor(43,78,78));
+    UI.Box(X-5,Y-4,W+10,H+11,44,Ink);
+    UI.Box(X,Y,W,H,40,Glass);
+    UI.Box(X+26,Y+29,12,12,6,Coral);
+    UI.Text(TEXT("사과마을"),X+93,Y+35,21,Cream,96);
+    UI.Text(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Label().ToString(),X+W-110,Y+35,17,Hush,170);
     for (int32 I=0;I<Apps.Num();++I)
     {
         const auto App=Apps[I];
-        const float CX=X+W*.5f+(I%3-1)*Step,CY=Y+90+Step*(I/3)+Tile*.5f;
-        const bool bHover=UI.Hover(CX-Tile*.5f,CY-Tile*.5f,Tile,Tile);
-        if (bHover) Title=View->AppName(App);
-        UI.Icon(Icons.FindRef(View->AppArt(App)),CX,CY,bHover ? Tile+13 : Tile);
-        if (!View->CanLaunch(App)) UI.Box(CX-Tile*.5f+2,CY-Tile*.5f+2,Tile-4,Tile-4,27,FLinearColor(Case.R,Case.G,Case.B,.62f));
+        const float L=X+20,T=Y+67+I*59;
+        const bool bHover=UI.Hover(L,T,W-40,53);
+        UI.Box(L,T,W-40,53,14,bHover ? Mint : RowColor);
+        UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+26,42);
+        UI.Text(View->AppName(App),X+W*.5f,T+26,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
         if (App==ETownPhoneApp::Gifts)
         {
-            UI.Box(CX+24,CY-49,28,28,14,Coral);
-            UI.Text(FString::FromInt(GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()),CX+38,CY-35,18,Cream);
+            UI.Box(L+W-87,T+12,29,29,14,Coral);
+            UI.Text(FString::FromInt(GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()),L+W-72,T+26,17,Cream);
         }
-        UI.Hit(FName(TEXT("PhoneApp"),int32(App)+1),CX-Tile*.5f,CY-Tile*.5f,Tile,Tile);
+        else UI.Text(TEXT("›"),L+W-72,T+25,25,bHover ? Ink : Mint);
+        UI.Hit(FName(TEXT("PhoneApp"),int32(App)+1),L,T,W-40,53);
     }
-    UI.Text(Title,X+W*.5f,Y+66,25,Bark,280);
-    // One page of apps so far.
-    UI.Box(X+W*.5f-5,Y+H-76,10,10,5,Bark);
-    UI.Button(TEXT("PhoneClose"),TEXT("P   닫기"),X+W*.5f-54,Y+H-54,108,36,Pale);
+    const auto Tools=TownFieldTools::List();
+    const int32 Held=TownFieldTools::Equipped(*User->GetAbilitySystemComponent());
+    UI.Text(TEXT("손도구"),X+58,Y+388,19,Cream);
+    UI.Text(Held==INDEX_NONE ? TEXT("도구를 골라 보세요") : TEXT("한 번 더 누르면 해제"),X+W-105,Y+388,15,Hush,152);
+    const float Span=(W-36)/Tools.Num();
+    for (int32 I=0;I<Tools.Num();++I)
+    {
+        UI.Button(FName(TEXT("PhoneTool"),I+1),Tools[I].Label,X+20+I*Span,Y+409,Span-4,40,I==Held ? Honey : Case);
+    }
+    UI.Text(TEXT("Shift  달리기     ·     우클릭 드래그  둘러보기"),X+W*.5f,Y+475,15,Hush,W-40);
+    UI.Button(TEXT("PhoneClose"),TEXT("P   닫기"),X+W*.5f-54,Y+499,108,36,Mint);
     const auto Note=View->Notice();
     if (!Note.IsEmpty()) UI.Pill(Note,X+W*.5f,Y+H+44,FMath::Max(300.f,Note.Len()*18.f+50),19);
 }

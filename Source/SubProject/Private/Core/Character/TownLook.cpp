@@ -6,18 +6,35 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
+#include "Core/Interaction/TownFieldTools.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+FName PoseParent(FName Joint)
+{
+    if (Joint==TEXT("Eyes")) return TEXT("Head");
+    if (Joint==TEXT("ForearmL")) return TEXT("ArmL");
+    if (Joint==TEXT("ForearmR")) return TEXT("ArmR");
+    if (Joint==TEXT("ShinL")) return TEXT("LegL");
+    if (Joint==TEXT("ShinR")) return TEXT("LegR");
+    if (Joint==TEXT("FootL")) return TEXT("ShinL");
+    if (Joint==TEXT("FootR")) return TEXT("ShinR");
+    return TEXT("Body");
+}
+}
+
 void FTownPoseManager::Create(ACharacter& Owner)
 {
     for (const FName Name : TArray<FName>{TEXT("Body"),TEXT("Head"),TEXT("Eyes"),TEXT("ArmL"),TEXT("ArmR"),
-        TEXT("LegL"),TEXT("LegR"),TEXT("WingL"),TEXT("WingR"),TEXT("Tail"),TEXT("Rod")})
+        TEXT("LegL"),TEXT("LegR"),TEXT("WingL"),TEXT("WingR"),TEXT("Tail"),TEXT("Rod"),
+        TEXT("ForearmL"),TEXT("ForearmR"),TEXT("ShinL"),TEXT("ShinR"),TEXT("FootL"),TEXT("FootR")})
     {
         auto* Piece = Owner.CreateDefaultSubobject<UStaticMeshComponent>(Name);
         USceneComponent* Parent = Name == TEXT("Body") ? Owner.GetRootComponent() :
-            Parts.FindChecked(Name==TEXT("Eyes") ? TEXT("Head") : TEXT("Body")).Get();
+            Parts.FindChecked(PoseParent(Name)).Get();
         Piece->SetupAttachment(Parent);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Piece->SetCanEverAffectNavigation(false);
@@ -39,9 +56,7 @@ void FTownPoseManager::Apply(ACharacter& Owner, UTownLook* Look)
     Profile = Look;
     Phase = (Owner.GetUniqueID()%67)*.21f;
     Rest = FVector(0,0,-Owner.GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight());
-    FVector Neck(0);
-    for (const auto& P : Look->Parts)
-        if (P.Joint == TEXT("Head")) Neck=P.Pivot;
+    bArticulated=Look->Parts.ContainsByPredicate([](const FTownPart& Part){ return Part.Joint==TEXT("ShinL"); });
     for (const auto& Pair : Parts)
     {
         if (Pair.Key==TEXT("Rod")) continue;
@@ -50,7 +65,9 @@ void FTownPoseManager::Apply(ACharacter& Owner, UTownLook* Look)
         Mesh->SetStaticMesh(Art ? Art->Mesh.Get() : nullptr);
         if (!Art) continue;
         FVector Pivot=Art->Pivot;
-        if (Pair.Key==TEXT("Eyes")) Pivot-=Neck;
+        const FName Parent=PoseParent(Pair.Key);
+        if (const auto* Base=Look->Parts.FindByPredicate([Parent](const FTownPart& P){ return P.Joint==Parent; }))
+            Pivot-=Base->Pivot;
         if (Pair.Key==TEXT("Body"))
         {
             Pivot=Rest;
@@ -74,7 +91,8 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     const float Time=World->GetTimeSeconds()+Phase;
     const float Rate=Owner.GetVelocity().Size2D();
     Speed=FMath::FInterpTo(Speed,FMath::Clamp(Rate/305.f,0.f,1.f),Seconds,13.f);
-    Walk=FMath::Fmod(Walk+Rate*Seconds*.057f,2*UE_PI);
+    Run=FMath::FInterpTo(Run,FMath::Clamp((Rate-340.f)/190.f,0.f,1.f),Seconds,10.f);
+    Walk=FMath::Fmod(Walk+Rate*Seconds*(.057f-.013f*Run),2*UE_PI);
     const float Stride=FMath::Sin(Walk)*Speed;
     const bool bFlying=Profile->bFlying;
     const bool bAsleep=ASC->HasMatchingGameplayTag(TownTags::Asleep);
@@ -84,26 +102,60 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     const float Breath=bAsleep ? FMath::Sin(Time*1.5f) : 0.f;
     const float Float=bFlying ? Awake*(5.f*FMath::Sin(Time*3.3f)+4.f) : 0.f;
     const bool bTalking=ASC->HasMatchingGameplayTag(TownTags::Talking);
+    const int32 Tool=TownFieldTools::Equipped(*ASC);
+    const bool bEquipped=Tool!=INDEX_NONE;
     const bool bRod=ASC->HasMatchingGameplayTag(TownTags::Rod);
     const bool bFishing=ASC->HasMatchingGameplayTag(TownTags::Fishing);
     CastAngle=FMath::FInterpTo(CastAngle,bFishing?1.f:0.f,Seconds,8.f);
     auto At=[this](FName Name){return Parts.FindChecked(Name).Get();};
-    At(TEXT("Body"))->SetRelativeLocation(Rest*(1.f-Lie)+FVector(62.f*Lie,0,Float+3.4f*FMath::Abs(Stride)+Lie*(Breath-88.f)));
-    At(TEXT("Body"))->SetRelativeRotation(FRotator(-4.f*Speed+90.f*Lie,3.4f*Stride,2.6f*Stride));
+    const float Lean=-4.f*Speed-8.f*Run;
+    const float Bounce=bArticulated ? (4.5f*Run+1.8f)*Stride*Stride-.6f*Speed : 3.4f*FMath::Abs(Stride);
+    At(TEXT("Body"))->SetRelativeLocation(Rest*(1.f-Lie)+FVector(62.f*Lie,0,Float+Bounce+Lie*(Breath-88.f)));
+    At(TEXT("Body"))->SetRelativeRotation(FRotator(Lean+90.f*Lie,3.4f*Stride,2.6f*Stride));
     At(TEXT("Head"))->SetRelativeRotation(FRotator(7.f+FMath::Sin(Time*(bTalking?7.f:2.1f))*(bTalking?4.f:1.6f)+(bAsleep ? -15.f*(1.f-Lie)+3.f*Breath : 0.f),
         -3.4f*Stride,1.75f*FMath::Sin(Time*1.9f)-2.f*Stride));
     const float Blink=bAsleep ? .09f : FMath::Clamp(FMath::Abs(FMath::Fmod(Time,3.87f)-.13f)*14.f,.09f,1.f);
     At(TEXT("Eyes"))->SetRelativeScale3D(FVector(1,1,Blink));
-    At(TEXT("ArmL"))->SetRelativeRotation(FRotator(bRod ? 26+31*CastAngle : 28*Stride,0,2*FMath::Sin(Time*2.4f)));
-    At(TEXT("ArmR"))->SetRelativeRotation(FRotator(-28*Stride,0,0));
-    At(TEXT("LegL"))->SetRelativeRotation(FRotator(-31*Stride+82*Sit,0,0));
-    At(TEXT("LegR"))->SetRelativeRotation(FRotator(31*Stride+82*Sit,0,0));
-    auto* Rod=At(TEXT("Rod"));
-    if (Rod->IsVisible()!=bRod) Rod->SetVisibility(bRod);
-    if (bRod)
+    auto Limb=[&](float Side,FName Arm,FName Forearm,FName Leg,FName Shin,FName Foot)
     {
-        Rod->SetRelativeLocation(FVector(16+9*CastAngle,34,45+10*CastAngle));
-        Rod->SetRelativeRotation(FRotator(-18-42*CastAngle+2*FMath::Sin(Time*3),0,0));
+        const bool bHolding=Side>0 && bEquipped;
+        const float Swing=Side*Stride*Awake;
+        const float Shoulder=(28.f+12.f*Run)*Swing-17.f*Run;
+        At(Arm)->SetRelativeRotation(FRotator(bHolding ? 26+31*CastAngle : Shoulder,0,Side*2*FMath::Sin(Time*2.4f)));
+        float Hip=82.f*Sit-31.f*Swing;
+        if (bArticulated)
+        {
+            // The recovering foot folds behind the hip, then extends before contact.
+            const float Recovery=FMath::Max(0.f,-Side*FMath::Cos(Walk))*Speed*Awake;
+            const float Bend=(26.f+44.f*Run)*Recovery;
+            Hip+=-Lean-13.f*Run*Swing+.61f*Bend;
+            At(Shin)->SetRelativeRotation(FRotator(-Bend-78.f*Sit,0,0));
+            At(Foot)->SetRelativeRotation(FRotator(-Hip-Lean+Bend*.82f+78.f*Sit,0,0));
+            At(Forearm)->SetRelativeRotation(FRotator(bHolding ? 6.f : 7.f+42.f*Run+9.f*Swing,0,0));
+        }
+        At(Leg)->SetRelativeRotation(FRotator(Hip,0,0));
+    };
+    Limb(1,TEXT("ArmL"),TEXT("ForearmL"),TEXT("LegL"),TEXT("ShinL"),TEXT("FootL"));
+    Limb(-1,TEXT("ArmR"),TEXT("ForearmR"),TEXT("LegR"),TEXT("ShinR"),TEXT("FootR"));
+    auto* Rod=At(TEXT("Rod"));
+    if (HeldTool!=Tool)
+    {
+        HeldTool=Tool;
+        if (bEquipped)
+        {
+            const TCHAR* Asset=TownFieldTools::List()[Tool].Mesh;
+            Rod->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*FString::Printf(
+                TEXT("/Game/SubProject/Object/Collectible/%s.%s"),Asset,Asset)));
+        }
+        Rod->SetVisibility(bEquipped);
+    }
+    if (bEquipped)
+    {
+        const float Cast=bRod ? CastAngle : 0.f;
+        Rod->SetRelativeLocation(FVector(16+9*Cast,34,45+10*Cast));
+        // Tip the wide tools away from the head while keeping the grip in the palm.
+        Rod->SetRelativeRotation(bRod ? FRotator(-18-42*Cast+2*FMath::Sin(Time*3),0,0) :
+            FRotator(-28+2*FMath::Sin(Time*3),35,32));
     }
     if (bFlying)
     {

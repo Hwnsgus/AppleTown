@@ -50,8 +50,8 @@ void UTownRestSubsystem::Wake(ETownPhase Phase)
     bAsleep=false;
     if (auto* PC=GetWorld()->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
         PC->PlayerCameraManager->StartCameraFade(1,0,SleepFade,NightColor);
-    GetWorld()->GetSubsystem<UTownFeedback>()->Notify(FText::Format(NSLOCTEXT("TownRest","Awake","잘 잤다! {0}일째 {1}|hpp(이에요,예요)."),
-        Clock->Day(),UTownClockSubsystem::PhaseName(Clock->Phase())),TEXT("Chat"));
+    GetWorld()->GetSubsystem<UTownFeedback>()->Notify(FText::Format(NSLOCTEXT("TownRest","AwakeDate","잘 잤다!  {0}"),
+        Clock->Label()),TEXT("Chat"));
 }
 
 void UTownRestSubsystem::Deinitialize()

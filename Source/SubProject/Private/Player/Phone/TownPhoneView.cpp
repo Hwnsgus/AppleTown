@@ -194,6 +194,12 @@ void UTownPhoneView::Click(FName Button)
     const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
     if (Button==TEXT("PhoneClose")) { Close(); return; }
     if (Button==TEXT("PhoneBack")) { Back(); return; }
+    if (Is(TEXT("PhoneTool")) && Current==ETownPhonePage::Home)
+    {
+        if (GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ToggleTool(User(),Index)) Close();
+        else Say(TEXT("지금은 이 도구를 들 수 없어요."));
+        return;
+    }
     if (Is(TEXT("PhoneApp")) && Current==ETownPhonePage::Home)
     {
         if (Index>=0 && Index<int32(ETownPhoneApp::Count)) Launch(ETownPhoneApp(Index));

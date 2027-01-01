@@ -2,6 +2,7 @@
 #include "AbilitySystemComponent.h"
 #include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Interaction/TownFieldTools.h"
 #include "Engine/World.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/GAS/TownRestAbility.h"
@@ -343,18 +344,23 @@ bool UTownInteractionSubsystem::HasBite(ATownCharacterBase* User) const
 
 bool UTownInteractionSubsystem::ToggleRod(ATownCharacterBase* User)
 {
-    if (!IsValid(User)) return false;
+    return ToggleTool(User,0);
+}
+
+bool UTownInteractionSubsystem::ToggleTool(ATownCharacterBase* User,int32 Index)
+{
+    const auto Tools=TownFieldTools::List();
+    if (!IsValid(User) || !Tools.IsValidIndex(Index)) return false;
     auto* ASC = User->GetAbilitySystemComponent();
-    if (ASC->HasMatchingGameplayTag(TownTags::Rod))
+    const int32 Previous=TownFieldTools::Equipped(*ASC);
+    const bool bEquip=Index!=Previous;
+    if (bEquip && Tools[Index].Tag==TownTags::Rod && !User->Inventory->Count(TownItems::Rod)) return false;
+    if (Previous!=INDEX_NONE)
     {
-        CancelFor(User);
-        ASC->RemoveLooseGameplayTag(TownTags::Rod);
+        if (Tools[Previous].Tag==TownTags::Rod) CancelFor(User);
+        ASC->RemoveLooseGameplayTag(Tools[Previous].Tag);
     }
-    else
-    {
-        if (!User->Inventory->Count(TownItems::Rod)) return false;
-        ASC->AddLooseGameplayTag(TownTags::Rod);
-    }
+    if (bEquip) ASC->AddLooseGameplayTag(Tools[Index].Tag);
     if (User->IsPlayerControlled()) GetWorld()->GetSubsystem<UTownFeedback>()->Play(TEXT("Equip"));
     return true;
 }

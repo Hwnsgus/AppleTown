@@ -3,6 +3,8 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "AbilitySystemComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/Interaction/TownFieldTools.h"
+#include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Editor.h"
@@ -84,6 +86,16 @@ bool FTownPhoneRoute::Update()
     {
         PC->TogglePhone();
         Test->TestTrue(TEXT("P opens the phone"),PC->IsOnPhone() && Phone->Page()==ETownPhonePage::Home && Phone->Apps().Contains(ETownPhoneApp::Gifts));
+        for (const int32 Tool : {0,1,2,3,3})
+        {
+            auto* ASC=Player->GetAbilitySystemComponent();
+            const int32 Before=TownFieldTools::Equipped(*ASC);
+            PC->ClickBag(FName(TEXT("PhoneTool"),Tool+1));
+            Test->TestEqual(TEXT("Exactly one tool or none"),TownFieldTools::Equipped(*ASC),Before==Tool ? INDEX_NONE : Tool);
+            Test->TestFalse(TEXT("Tool closes phone"),PC->IsOnPhone());
+            PC->TogglePhone();
+        }
+        Test->TestTrue(TEXT("Rod still in bag"),Bag->Count(Rod)==1 && !PC->HasRod());
         App(ETownPhoneApp::Gifts);
         Test->TestTrue(TEXT("The parcel leaves the phone once it is empty"),Saves->PendingGifts()==0 && Bag->Count(Bed)==8 && !Phone->Apps().Contains(ETownPhoneApp::Gifts));
         Bag->TryAdd(Peach,3);
@@ -174,9 +186,11 @@ bool FTownPhoneRoute::Update()
     auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
     if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Storage==Storage->Snapshot() && Read->DiscoveredFinds.Contains(Peach))) return true;
     const auto Kept=Storage->Snapshot();
+    World->GetSubsystem<UTownInteractionSubsystem>()->ToggleTool(Player,2);
     Storage->Restore({});
     Book->Restore({});
     Test->TestTrue(TEXT("Reloaded"),Saves->Restore(Player,Read) && Storage->Snapshot()==Kept && Book->Knows(Peach) && Book->Knows(Keyboard));
+    Test->TestEqual(TEXT("Trial equipment cleared on restore"),TownFieldTools::Equipped(*Player->GetAbilitySystemComponent()),INDEX_NONE);
     Read->Storage.Add({Rod,1});
     Test->TestTrue(TEXT("Broken storage refused before any change"),!Saves->Restore(Player,Read) && Storage->Snapshot()==Kept);
     Read->Storage.Reset();

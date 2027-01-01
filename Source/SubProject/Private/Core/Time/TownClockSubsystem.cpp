@@ -54,12 +54,17 @@ FText UTownClockSubsystem::PhaseName(ETownPhase Phase)
     }
 }
 
+FDateTime UTownClockSubsystem::CalendarAt(double PlaySeconds)
+{
+    // Civil midnight and the 06:00 business reset are independent.
+    return FDateTime(2027,1,1,6,0,0)+FTimespan::FromSeconds(PlaySeconds*86400./DaySeconds);
+}
+
 FText UTownClockSubsystem::Label() const
 {
-    // Ten-minute steps stay readable while the clock runs at six times real speed.
-    const int32 Minutes=FMath::FloorToInt32(Hour()*6.f)*10;
-    return FText::FromString(FString::Printf(TEXT("%d일째  %s  %d:%02d"),Day(),
-        *PhaseName(Phase()).ToString(),Minutes/60,Minutes%60));
+    const FDateTime Now=CalendarAt(Elapsed());
+    return FText::FromString(FString::Printf(TEXT("%d월 %d일  %02d:%02d"),
+        Now.GetMonth(),Now.GetDay(),Now.GetHour(),Now.GetMinute()/10*10));
 }
 
 void UTownClockSubsystem::Set(double Seconds)

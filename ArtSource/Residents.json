@@ -13,9 +13,9 @@
     "pivot": [
       -12,
       0,
-      34
+      37
     ],
-    "triangles": 624
+    "triangles": 276
   },
   "SM_Pip_ArmL": {
     "folder": "Player/Character/Pip",
@@ -24,16 +24,16 @@
       0,
       67
     ],
-    "triangles": 1244
+    "triangles": 336
   },
   "SM_Pip_LegR": {
     "folder": "Player/Character/Pip",
     "pivot": [
       12,
       0,
-      34
+      37
     ],
-    "triangles": 624
+    "triangles": 276
   },
   "SM_Pip_ArmR": {
     "folder": "Player/Character/Pip",
@@ -42,7 +42,7 @@
       0,
       67
     ],
-    "triangles": 1244
+    "triangles": 336
   },
   "SM_Pip_Head": {
     "folder": "Player/Character/Pip",
@@ -421,5 +421,59 @@
       85
     ],
     "triangles": 12720
+  },
+  "SM_Pip_ShinL": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      -12,
+      -1,
+      23
+    ],
+    "triangles": 396
+  },
+  "SM_Pip_FootL": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      -12,
+      0,
+      13
+    ],
+    "triangles": 444
+  },
+  "SM_Pip_ForearmL": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      -30,
+      -1,
+      50
+    ],
+    "triangles": 908
+  },
+  "SM_Pip_ShinR": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      12,
+      -1,
+      23
+    ],
+    "triangles": 396
+  },
+  "SM_Pip_FootR": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      12,
+      0,
+      13
+    ],
+    "triangles": 444
+  },
+  "SM_Pip_ForearmR": {
+    "folder": "Player/Character/Pip",
+    "pivot": [
+      30,
+      -1,
+      50
+    ],
+    "triangles": 908
   }
 }

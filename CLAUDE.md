@@ -1,11 +1,16 @@
 # 사과마을 협업 안내
 
-2026-12-28 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **10**
+2027-01-01 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **10**
 
 새 작업을 시작할 때 [AGENTS.md](AGENTS.md)의 컴포넌트와 GAS 규칙, [전체 인수인계](Docs/Handover.md)의 설계 결정, 수정할 경로의 하위 지침을 먼저 읽는다. 이 파일과 프로젝트 안의 문서로 Claude Code와 Codex가 작업 상태를 공유한다.
 
 ## 최신 작업
 
+- [SUBPJ 공동 작업표](Docs/SubPJ.md)에 Claude 프로젝트 5개 스레드의 결론, 적용된 작업과 미구현 요구를 구분했다. Claude는 주민의 실내 생활과 대화 합류, 새 섬·초기 직원, 문과 전시관을 맡는다. 공용 파일은 수정 직전에 다시 읽는다.
+- Codex 쪽은 [Pip의 관절과 달리기](Docs/OrchardArt.md#플레이어-관절과-손도구), [야외 우클릭 드래그](Docs/Interaction.md), [폰과 손도구](Docs/Phone.md), [게임 달력](Docs/Residents.md)을 적용했다. 새 도구는 장착 시험 단계다. 로컬 원본은 ArtSource/PipRig.blend와 FieldTools.blend다. 저장 필드 변경은 없다.
+
+- 기존 주민 9명은 블렌더와 언리얼에 [SD 얼굴](Docs/OrchardArt.md#주민-얼굴)을 반영했다. [곤충 주민 40명](ArtSource/InsectResidents.blend)은 블렌더와 [외형 도감](Docs/InsectResidents.html)에서 확인한다. 눈은 깜빡임용 `Eyes` 부품을 유지한다. 기본 외형에서 모자와 목도리만 뺐다.
+- `Docs/`와 `Tools/`는 현재 Git에서 제외된다. 다른 PC에서 모델을 다시 생성하려면 로컬 `Tools/Art/`도 필요하다.
 - [스마트폰, 도감, 창고](Docs/Phone.md): **P**로 모든 편의 기능을 연다. 화면에 늘 떠 있는 버튼을 새로 만들지 말고 앱으로 넣는다.
 - [가구 도감 인수인계](Docs/FurnitureCatalog.md)에 **G** 조작, 획득 판정, 저장 호환, 에셋 경로, 재현 명령과 확인 결과가 있다. [가구 57종 명세](Docs/FurnitureList.md)는 아이콘, ID, 크기, 가격과 제작법을 담는다.
 - 새 섬은 **0/57**로 시작한다. 선물 9종은 **이사 선물 받기**로 지급한다. 자동 검사에서 준비물이 필요하면 `UTownOrchardSaveSubsystem::OfferFurniture(Player)`를 한 번 호출한다. 게임 시작 시 일괄 지급하면 처음부터 물음표가 사라진다.

@@ -42,6 +42,7 @@ public:
     double SecondsUntil(ETownPhase Next) const;
 
     static FText PhaseName(ETownPhase Phase);
+    static FDateTime CalendarAt(double PlaySeconds);
     FText Label() const;
 
     // Always moves forward, to the next start of the requested quarter. Returns the seconds skipped.
