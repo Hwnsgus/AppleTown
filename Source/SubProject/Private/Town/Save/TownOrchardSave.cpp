@@ -192,6 +192,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
         GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
     }
     Owner = Player;
+    bNewIsland = !bFounded;
     WatchPerson(*Player);
     WatchIsland(*Player);
     // Old profiles still get their queued upgrades. A new player opens the parcel explicitly.

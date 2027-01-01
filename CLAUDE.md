@@ -6,7 +6,7 @@
 
 ## 최신 작업
 
-- [플레이어 꾸미기](Docs/Customization.md)는 바탕만 있다. 고른 모습은 개인 기록의 `Style`에 ID로 저장하고, 고를 수 있는 것은 `Player/Customization/TownStyleCatalog.cpp`에 한 줄씩 더한다. 종류마다 첫 줄이 지금 핍이다. ID와 칸 이름은 바꾸지 않는다. 모습을 바꿀 때는 `UTownStyleSubsystem::Choose`, 가졌는지는 `MayWear`만 쓴다. `ArtSource/PlayerParts.*`가 있는 동안 `import_orchard.py`는 `-ArtGroup`을 붙여 돌린다.
+- [플레이어 꾸미기](Docs/Customization.md)는 바탕과 폰의 [내 모습](Docs/Customization.md#내-모습-화면) 화면이 있고 정식 부품은 아직 없다. 화면은 목록만 보고 그리므로 줄을 더해도 고치지 않는다. 고르는 중에는 `ATownStyleStage`의 인형만 입고, 저장해야 플레이어와 친구에게 간다. 고른 모습은 개인 기록의 `Style`에 ID로 저장하고, 고를 수 있는 것은 `Player/Customization/TownStyleCatalog.cpp`에 한 줄씩 더한다. 종류마다 첫 줄이 지금 핍이다. ID와 칸 이름은 바꾸지 않는다. 모습을 바꿀 때는 `UTownStyleSubsystem::Choose`, 가졌는지는 `MayWear`만 쓴다. `ArtSource/PlayerParts.*`가 있는 동안 `import_orchard.py`는 `-ArtGroup`을 붙여 돌린다.
 
 - [다섯 주민의 집](Docs/Residents.md#다섯-집의-가구)에 집주인 가구를 놓았다. 저장 버전은 13이고 `FTownRoomLayout.bUseResidentFurniture`는 기본값이 false다. 저장 목록은 플레이어 가구만 담는다. 실제 배치는 `UTownDecorationSubsystem::Pieces(주소)`로 읽는다.
 

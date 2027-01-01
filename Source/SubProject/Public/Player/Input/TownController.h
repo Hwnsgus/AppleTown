@@ -29,6 +29,8 @@ public:
     void ToggleCatalog();
     class UTownNameDesk* NameDesk() const;
     bool IsNaming() const;
+    class UTownStyleDesk* StyleDesk() const;
+    bool IsStyling() const;
     class UTownPhoneView* Phone() const;
     bool IsOnPhone() const;
     void TogglePhone();

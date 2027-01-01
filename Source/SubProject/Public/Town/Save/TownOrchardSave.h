@@ -270,6 +270,8 @@ public:
     FGuid VisitorId();
     // What happens from now on is written to disk.
     bool IsKeeping() const { return Owner.IsValid(); }
+    // The player has moved here just now. False from the next start on.
+    bool IsNewIsland() const { return bNewIsland; }
     UFUNCTION()
     void Schedule();
 #if WITH_DEV_AUTOMATION_TESTS
@@ -282,6 +284,7 @@ private:
     TSet<FName> StarterReceived;
     FGuid Visitor;
     bool bOffering = false;
+    bool bNewIsland = false;
     FTownSaveSlot File;
     // The file as it was when a visit began. Its island goes back to disk unchanged.
     UPROPERTY()

@@ -9,6 +9,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Player/Catalog/TownCatalogView.h"
+#include "Player/Customization/TownStyleDesk.h"
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Input/TownController.h"
 #include "Player/Profile/TownNameDesk.h"
@@ -71,7 +72,7 @@ void UTownPhoneView::Back()
 
 TArray<ETownPhoneApp> UTownPhoneView::Apps() const
 {
-    TArray<ETownPhoneApp> All={ETownPhoneApp::Book,ETownPhoneApp::Bag,ETownPhoneApp::Storage,ETownPhoneApp::Decorate};
+    TArray<ETownPhoneApp> All={ETownPhoneApp::Book,ETownPhoneApp::Bag,ETownPhoneApp::Storage,ETownPhoneApp::Decorate,ETownPhoneApp::Style};
     // The parcel disappears once it is empty.
     if (GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->PendingGifts()>0) All.Add(ETownPhoneApp::Gifts);
     // Only the host looks after guests, and only while the island is open.
@@ -96,6 +97,8 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
     case ETownPhoneApp::Gifts: return TEXT("이사 선물 받기");
     case ETownPhoneApp::Visitors: return TEXT("놀러 온 친구");
     case ETownPhoneApp::Invite: return TEXT("친구 초대");
+    // "꾸미기" is already the furniture.
+    case ETownPhoneApp::Style: return TEXT("내 모습");
     default: break;
     }
     // Homes, the shop, public rooms and the island each have their own word.
@@ -109,7 +112,7 @@ FString UTownPhoneView::AppName(ETownPhoneApp App) const
 
 FName UTownPhoneView::AppArt(ETownPhoneApp App)
 {
-    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts"),NAME_None,NAME_None};
+    static const FName Art[]={TEXT("PhoneBook"),TEXT("PhoneBag"),TEXT("PhoneStorage"),TEXT("PhoneDecorate"),TEXT("PhoneGifts"),NAME_None,NAME_None,NAME_None};
     static_assert(UE_ARRAY_COUNT(Art)==int32(ETownPhoneApp::Count));
     return Art[int32(App)];
 }
@@ -146,6 +149,7 @@ void UTownPhoneView::Launch(ETownPhoneApp App)
         break;
     // Steam's own window comes over the game.
     case ETownPhoneApp::Invite: Close(); GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Invite(); break;
+    case ETownPhoneApp::Style: Close(); PC->StyleDesk()->Open(PC); break;
     default: break;
     }
 }

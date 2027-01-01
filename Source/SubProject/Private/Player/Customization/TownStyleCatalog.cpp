@@ -107,11 +107,11 @@ FLinearColor TownStyles::BrowColor(const FLinearColor& Hair,const FLinearColor& 
     return FLinearColor(Light>=.075f ? FColor(0x1a,0x0e,0x16) : FColor(0xb0,0x7d,0x65));
 }
 
-FTownDress TownStyles::Dress(const FTownStyle& Chosen)
+FTownDress TownStyles::Dress(const FTownStyle& Chosen,bool bBareheaded)
 {
     FTownDress Dress;
     const FTownStyle Style=Clean(Chosen);
-    if (Style.IsPlain()) return Dress;
+    if (Style.IsPlain() && !bBareheaded) return Dress;
     const auto Color=[&Style](EStyle Kind){ return FLinearColor(Worn(Style,Kind).Color); };
     const FLinearColor Skin=Color(EStyle::Skin),Hair=Color(EStyle::HairColor),Top=Color(EStyle::TopColor),Bottom=Color(EStyle::BottomColor);
 
@@ -126,16 +126,16 @@ FTownDress TownStyles::Dress(const FTownStyle& Chosen)
         }
         Dress.Pieces.Add({Joint,Mesh,MoveTemp(Tints)});
     };
-    const auto& Hat=Worn(Style,EStyle::Hat);
+    const FString Hat=bBareheaded ? FString() : Worn(Style,EStyle::Hat).Art;
     const auto& Hairdo=Worn(Style,EStyle::Hair);
     Put(TEXT("Head"),Worn(Style,EStyle::Face).Art,{Skin});
-    Put(TEXT("Hair"),Hat.Art.IsEmpty() || Hairdo.Extra.IsEmpty() ? Hairdo.Art : Hairdo.Extra,{Hair});
+    Put(TEXT("Hair"),Hat.IsEmpty() || Hairdo.Extra.IsEmpty() ? Hairdo.Art : Hairdo.Extra,{Hair});
     Put(TEXT("Eyes"),Worn(Style,EStyle::Eyes).Art,{Color(EStyle::EyeColor)});
     Put(TEXT("Brows"),Worn(Style,EStyle::Brows).Art,{BrowColor(Hair,Skin)});
     Put(TEXT("Nose"),Worn(Style,EStyle::Nose).Art,{Skin});
     Put(TEXT("Mouth"),Worn(Style,EStyle::Mouth).Art,{MouthColor(Skin)});
     Put(TEXT("Blush"),Worn(Style,EStyle::Blush).Art,{Color(EStyle::BlushColor)});
-    Put(TEXT("Hat"),Hat.Art,{Color(EStyle::HatColor)});
+    Put(TEXT("Hat"),Hat,{Color(EStyle::HatColor)});
 
     const auto& Outfit=Worn(Style,EStyle::Outfit);
     Put(TEXT("Body"),Outfit.Art+TEXT("_Body"),{Top,Bottom});

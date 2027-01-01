@@ -125,11 +125,17 @@ void UTownDaylightSubsystem::AddLamp(UPointLightComponent* Lamp)
 
 void UTownDaylightSubsystem::RemoveLamp(UPointLightComponent* Lamp) { Lamps.Remove(Lamp); }
 
+void UTownDaylightSubsystem::HoldNoon(bool bHold)
+{
+    bNoon=bHold;
+    Apply();
+}
+
 void UTownDaylightSubsystem::Apply()
 {
     if (!Sun.IsValid() || !Fill.IsValid() || !Sky.IsValid() || !Grade.IsValid()) return;
-    auto Look=Sample(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Hour());
-    if (!GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone())
+    auto Look=Sample(bNoon ? 12.f : GetWorld()->GetSubsystem<UTownClockSubsystem>()->Hour());
+    if (!bNoon && !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress().IsNone())
     {
         // Houses have their own warm light. Evenings stay noticeable without making a room hard to furnish.
         const auto Day=Sample(12.f);

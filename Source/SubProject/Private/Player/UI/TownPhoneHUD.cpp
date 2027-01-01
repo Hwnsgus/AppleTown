@@ -96,6 +96,15 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
             UI.Box(L+33,T+Tall*.5f-8,15,5,2,Mint);
             UI.Box(L+38,T+Tall*.5f-13,5,15,2,Mint);
         }
+        else if (App==ETownPhoneApp::Style)
+        {
+            // A face under a hat.
+            UI.Box(L+19,T+Tall*.5f-9,23,21,9,Pale);
+            UI.Box(L+15,T+Tall*.5f-9,31,6,3,Coral);
+            UI.Box(L+20,T+Tall*.5f-16,21,10,6,Coral);
+            UI.Box(L+24,T+Tall*.5f+1,4,5,2,Ink);
+            UI.Box(L+33,T+Tall*.5f+1,4,5,2,Ink);
+        }
         else UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+Tall*.5f,FMath::Min(42.f,Tall-5));
         UI.Text(View->AppName(App),X+W*.5f,T+Tall*.5f,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
         if (App==ETownPhoneApp::Gifts)

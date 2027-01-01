@@ -299,6 +299,11 @@ void ATownHUD::DrawHUD()
         DrawMessage(PC);
         return;
     }
+    if (PC->IsStyling())
+    {
+        DrawStyling(PC);
+        return;
+    }
     if (PC->IsReadingCatalog())
     {
         DrawCatalog(PC,User);

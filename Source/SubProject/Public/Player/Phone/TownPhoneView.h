@@ -7,7 +7,7 @@ class ATownCharacterBase;
 class ATownController;
 
 enum class ETownPhonePage : uint8 { Closed, Home, Storage, Visitors };
-enum class ETownPhoneApp : uint8 { Book, Bag, Storage, Decorate, Gifts, Visitors, Invite, Count };
+enum class ETownPhoneApp : uint8 { Book, Bag, Storage, Decorate, Gifts, Visitors, Invite, Style, Count };
 enum class ETownShelfFilter : uint8 { All, Furniture, Finds, Count };
 
 // The phone: one place that opens every tool for looking after belongings. It owns no belongings itself.

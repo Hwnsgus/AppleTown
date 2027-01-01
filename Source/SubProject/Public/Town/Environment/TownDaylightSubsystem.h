@@ -21,6 +21,8 @@ public:
     void AddLamp(UPointLightComponent* Lamp);
     void RemoveLamp(UPointLightComponent* Lamp);
     bool AreLampsLit() const;
+    // While this computer shows a place of its own instead of the village. The clock goes on.
+    void HoldNoon(bool bHold);
 
 private:
     TWeakObjectPtr<UDirectionalLightComponent> Sun;
@@ -35,6 +37,7 @@ private:
     float FillIntensity = 0;
     float SkyIntensity = 0;
     FTimerHandle Timer;
+    bool bNoon = false;
     void Prepare();
     void Apply();
 };

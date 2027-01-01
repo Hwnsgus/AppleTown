@@ -35,7 +35,8 @@ namespace TownStyles
     SUBPROJECT_API FTownStyle Clean(const FTownStyle& Style);
 
     // The meshes and colors of a look. Empty for the original model, also when a mesh is missing.
-    SUBPROJECT_API FTownDress Dress(const FTownStyle& Style);
+    // Bareheaded shows the whole hair, whatever hat was chosen.
+    SUBPROJECT_API FTownDress Dress(const FTownStyle& Style,bool bBareheaded=false);
     // Nobody chooses these two. They stay readable on every skin.
     SUBPROJECT_API FLinearColor MouthColor(const FLinearColor& Skin);
     SUBPROJECT_API FLinearColor BrowColor(const FLinearColor& Hair,const FLinearColor& Skin);
