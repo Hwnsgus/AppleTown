@@ -3,6 +3,23 @@
 #include "Engine/World.h"
 #include "Town/Session/TownNameSubsystem.h"
 
+bool FTownCard::NetSerialize(FArchive& Ar,UPackageMap*,bool& bOutSuccess)
+{
+    uint8 Count=uint8(FMath::Min(Name.Len(),Limit));
+    Ar << Count;
+    bOutSuccess=Count<=Limit;
+    if (!bOutSuccess) Ar.SetError();
+    if (Ar.IsError()) return true;
+    if (Ar.IsLoading()) Name.Reset(Count);
+    for (int32 Index=0;Index<Count && !Ar.IsError();++Index)
+    {
+        uint16 Letter=Ar.IsLoading() ? 0 : uint16(Name[Index]);
+        Ar << Letter;
+        if (Ar.IsLoading() && Letter) Name+=TCHAR(Letter);
+    }
+    return true;
+}
+
 UTownCardComponent::UTownCardComponent()
 {
     PrimaryComponentTick.bCanEverTick=false;

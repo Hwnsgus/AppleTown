@@ -216,7 +216,7 @@ void UTownDecorationSubsystem::Capture(const FFloor& Room,TMap<FName,FTownRoomLa
         if (!Room.ResidentAnchors.Contains(Pair.Key)) Saved.Furniture.Add(Pair.Value);
 }
 
-void UTownDecorationSubsystem::FurnishHome(FFloor& Floor)
+void UTownDecorationSubsystem::FurnishHome(FFloor& Floor,const FFloor* Old)
 {
     if (Floor.Address.IsNone() || (!Floor.bUseResidentFurniture && !Floor.Pieces.IsEmpty())) return;
     const auto Defaults=TownResidentInteriors::ForHome(Floor.Address);
@@ -226,7 +226,7 @@ void UTownDecorationSubsystem::FurnishHome(FFloor& Floor)
     for (const auto& Piece : Defaults)
     {
         if (Floor.Occupants.Contains(Piece.Cell) || CheckPiece(Floor,Piece,false,true)!=ETownEditResult::Ok) continue;
-        if (auto* Visual=Spawn(Floor,Piece))
+        if (auto* Visual=Build(Floor,Piece,Old))
         {
             Record(Floor,Piece,Visual);
             Floor.ResidentAnchors.Add(Piece.Cell);
@@ -437,12 +437,40 @@ ATownFurniture* UTownDecorationSubsystem::Spawn(const FFloor& Floor,const FTownF
     return Actor;
 }
 
+ATownFurniture* UTownDecorationSubsystem::Build(const FFloor& Floor,const FTownFurnishing& Piece,const FFloor* Old) const
+{
+    const auto* Known=Old ? Old->Pieces.Find(Piece.Cell) : nullptr;
+    auto* Visual=Known && Known->Item==Piece.Item ? Old->Visuals.FindRef(Piece.Cell).Get() : nullptr;
+    return IsValid(Visual) ? Visual : Spawn(Floor,Piece);
+}
+
+void UTownDecorationSubsystem::Spare(FFloor& Floor,const FFloor& Other)
+{
+    for (auto It=Floor.Visuals.CreateIterator();It;++It)
+        if (It->Value.IsValid() && Other.Visuals.FindRef(It->Key)==It->Value) It.RemoveCurrent();
+}
+
+void UTownDecorationSubsystem::Replace(FFloor& Old,FFloor&& Next)
+{
+    for (const auto& Pair : Next.Pieces)
+    {
+        const auto* Known=Old.Pieces.Find(Pair.Key);
+        auto* Visual=Next.Visuals.FindRef(Pair.Key).Get();
+        // The same one, turned.
+        if (Known && !(*Known==Pair.Value) && Visual && Old.Visuals.FindRef(Pair.Key)==Visual)
+            Visual->Display(FurnitureMesh(Pair.Value.Item),TownLayout::Pose(*Next.Grid,Pair.Value),Next.Address.IsNone() ? nullptr : InteriorPaint.Get());
+    }
+    Spare(Old,Next);
+    Clear(Old);
+    Old=MoveTemp(Next);
+}
+
 void UTownDecorationSubsystem::Record(FFloor& Floor,const FTownFurnishing& Piece,ATownFurniture* Visual)
 {
     Floor.Pieces.Add(Piece.Cell,Piece);
     TownLayout::Visit(Piece,[&](FIntPoint Cell){ Floor.Occupants.Add(Cell,Piece.Cell); });
     Floor.Visuals.Add(Piece.Cell,Visual);
-    if (Visual) Visual->OnDestroyed.AddDynamic(this,&ThisClass::ReplaceVisual);
+    if (Visual) Visual->OnDestroyed.AddUniqueDynamic(this,&ThisClass::ReplaceVisual);
 }
 
 void UTownDecorationSubsystem::Forget(FFloor& Floor,FIntPoint Anchor,bool bDestroy)
@@ -839,18 +867,19 @@ bool UTownDecorationSubsystem::ValidateRoom(FName Address,const FTownRoomLayout&
     return true;
 }
 
-bool UTownDecorationSubsystem::Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture)
+bool UTownDecorationSubsystem::Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture,const FFloor* Old)
 {
     for (const auto& Piece : Furniture)
     {
         if (CheckPiece(Floor,Piece,false,true)==ETownEditResult::Ok)
         {
-            if (auto* Visual=Spawn(Floor,Piece))
+            if (auto* Visual=Build(Floor,Piece,Old))
             {
                 Record(Floor,Piece,Visual);
                 continue;
             }
         }
+        if (Old) Spare(Floor,*Old);
         Clear(Floor);
         return false;
     }
@@ -940,12 +969,13 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
         if (!Meshes.FindRef(TownDecoration::PathArt(Pair.Value)) ||
             CheckSpace(Island,Pair.Key,{1,1},false,true)!=ETownEditResult::Ok) return false;
 
+    // What stays where it was keeps its actor, so nobody loses the bed they lie in because a chair was moved.
     // Commit only after both visible spaces could be built. Loading a save, even
     // from within a house, must never consume another item from the player's bag.
     FFloor Outside;
     TMap<FName,FFloor> Inside;
     Outside.Grid=Island.Grid;
-    if (!Stage(Outside,Layout.Furniture)) return false;
+    if (!Stage(Outside,Layout.Furniture,&Island)) return false;
     for (const auto& Pair : Rooms)
     {
         const auto& Room=Pair.Value;
@@ -956,21 +986,24 @@ bool UTownDecorationSubsystem::Restore(const FTownIslandLayout& Layout)
         Next.Doorways=Room.Doorways;
         Next.bFrontStep=Room.bFrontStep;
         const auto* Saved=Layout.Rooms.Find(Pair.Key);
-        if (!Saved || Stage(Next,Saved->Furniture))
+        if (!Saved || Stage(Next,Saved->Furniture,&Room))
         {
             Next.bUseResidentFurniture=Saved && Saved->bUseResidentFurniture;
-            FurnishHome(Next);
+            FurnishHome(Next,&Room);
             continue;
         }
-        for (auto& Built : Inside) Clear(Built.Value);
+        for (auto& Built : Inside)
+        {
+            Spare(Built.Value,Rooms.FindChecked(Built.Key));
+            Clear(Built.Value);
+        }
+        Spare(Outside,Island);
         Clear(Outside);
         return false;
     }
-    Clear(Island);
-    for (auto& Pair : Rooms) Clear(Pair.Value);
     Gifts.Reset();
-    Island=MoveTemp(Outside);
-    Rooms=MoveTemp(Inside);
+    Replace(Island,MoveTemp(Outside));
+    for (auto& Pair : Rooms) Replace(Pair.Value,MoveTemp(Inside.FindChecked(Pair.Key)));
     Unloaded=Layout.Rooms;
     for (const auto& Pair : Rooms) Unloaded.Remove(Pair.Key);
     Surface->Clear();

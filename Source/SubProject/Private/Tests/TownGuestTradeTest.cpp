@@ -204,7 +204,8 @@ bool FTownGuestStallTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Known shape"),Table->Show(TownItems::Plank));
         P[1].PC()->ClickBag(TEXT("CraftMake"));
         TestTrue(TEXT("At work"),P[1].Get<UTownCraftingSubsystem>()->IsWorking(P[1].Player()) && Held(P[1],TownItems::Branch)==S.Before);
-        return true;
+        // The host rearranges the island in the meantime.
+        return TestTrue(TEXT("A chair is turned"),P[0].Get<UTownDecorationSubsystem>()->Rotate(P.Chair.Cell)==ETownEditResult::Ok);
     });
     Step(TEXT("Made"),[this,Party,Scene,&P,&S]
     {
@@ -214,7 +215,8 @@ bool FTownGuestStallTest::RunTest(const FString& Parameters)
     });
     Step(TEXT("Known to the host"),[this,Party,Scene,&P,&S]
     {
-        if (See(P[0],P[1])->Inventory->Count(TownItems::Plank)!=S.Total+3) return false;
+        if (See(P[0],P[1])->Inventory->Count(TownItems::Plank)!=S.Total+3 ||
+            P[1].Get<UTownDecorationSubsystem>()->PieceAt(NAME_None,P.Chair.Cell).Turns==P.Chair.Turns) return false;
         TestTrue(TEXT("Not in the host's own bag"),!Held(P[0],TownItems::Plank) && !Held(P[2],TownItems::Plank));
         // Second thoughts.
         auto* Table=P[1].PC()->GetLocalPlayer()->GetSubsystem<UTownCraftTable>();

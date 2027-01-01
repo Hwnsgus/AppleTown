@@ -142,10 +142,11 @@ private:
     void Leave(FName Address);
     static void Capture(const FFloor& Room,TMap<FName,FTownRoomLayout>& Out);
     bool ValidateRoom(FName Address,const FTownRoomLayout& Layout) const;
-    bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
+    // Where the same piece already stands on the old floor, its actor is used again.
+    bool Stage(FFloor& Floor,const TArray<FTownFurnishing>& Furniture,const FFloor* Old=nullptr);
     // Stages a saved room, moving pieces that a later fixture now covers.
     bool Settle(FFloor& Floor,const TArray<FTownFurnishing>& Furniture);
-    void FurnishHome(FFloor& Floor);
+    void FurnishHome(FFloor& Floor,const FFloor* Old=nullptr);
     void Clear(FFloor& Floor,bool bDestroy=true);
     ETownEditResult CheckSpace(const FFloor& Floor,FIntPoint Cell,FIntPoint Size,bool bFurniture,bool bRestore,const APawn* Planter=nullptr) const;
     ETownEditResult CheckPiece(const FFloor& Floor,const FTownFurnishing& Piece,bool bRotate,bool bRestore) const;
@@ -157,6 +158,10 @@ private:
     ETownEditResult Pave(FIntPoint Cell,ETownPath Type);
     void DrawPath(FIntPoint Cell);
     ATownFurniture* Spawn(const FFloor& Floor,const FTownFurnishing& Piece) const;
+    ATownFurniture* Build(const FFloor& Floor,const FTownFurnishing& Piece,const FFloor* Old) const;
+    // Leaves alone what the other floor shows as well.
+    static void Spare(FFloor& Floor,const FFloor& Other);
+    void Replace(FFloor& Old,FFloor&& Next);
     UFUNCTION()
     void ReplaceVisual(AActor* Destroyed);
 };

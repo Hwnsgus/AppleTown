@@ -121,6 +121,8 @@ void ATownController::BeginPlay()
     bEnableClickEvents = true;
     SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
     GetWorld()->GetSubsystem<UTownRoomSubsystem>()->OnSetOut.AddUObject(this,&ThisClass::PutAway);
+    // Nothing stays lit over the night.
+    GetWorld()->GetSubsystem<UTownRestSubsystem>()->OnNight.AddUObject(this,&ThisClass::PutAway);
 }
 
 void ATownController::ClientWasKicked_Implementation(const FText& Reason)
@@ -453,7 +455,7 @@ void ATownController::ToggleRod()
 void ATownController::ClickBag(FName Button)
 {
     auto* User = Cast<ATownCharacterBase>(GetPawn());
-    if (!User) return;
+    if (!User || GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep()) return;
     if (IsNaming()) { NameDesk()->Click(Button); return; }
     if (IsReadingCatalog()) { CatalogView()->Click(Button); return; }
     if (Button==TEXT("Phone")) { TogglePhone(); return; }

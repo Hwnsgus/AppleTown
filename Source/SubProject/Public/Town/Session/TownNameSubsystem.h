@@ -41,6 +41,14 @@ public:
 private:
     // Those whose arrival has been announced.
     TSet<TWeakObjectPtr<const APlayerState>> Known;
+    struct FShown
+    {
+        FString Wish;
+        double Next = 0;
+        bool bDue = false;
+    };
+    TMap<TWeakObjectPtr<ATownCharacterBase>,FShown> Shown;
+    void Take(ATownCharacterBase& User);
     void Accept(APlayerState& State,const FString& Wish,bool bHost) const;
     void Announce(const APlayerState* State);
 };

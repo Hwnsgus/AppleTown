@@ -8,7 +8,7 @@ class UTownInteractionPoint;
 enum class ETownPhase : uint8;
 
 // The players' sleep: everybody on the island in a bed, a fade, the clock, then everything that grows with time.
-// Alone, the player chooses when to wake up. Together it is always the next morning.
+// Alone, the player chooses when to wake up, also once everybody else has gone. Together it is always the next morning.
 // The host counts and decides. A guest's computer shows the same night at the same time.
 UCLASS()
 class SUBPROJECT_API UTownRestSubsystem : public UWorldSubsystem
@@ -25,6 +25,8 @@ public:
     int32 InBed() const { return Lying; }
     int32 People() const { return Everybody; }
     bool IsAsleep() const { return bAsleep; }
+    // The screen of this computer is about to go dark.
+    FSimpleMulticastDelegate OnNight;
     bool SleepUntil(ATownCharacterBase* User,ETownPhase Phase);
     // The one place that decides whether the village's time may jump because this person is in bed:
     // on the host's computer, and only once everybody on the island is in bed too.
@@ -43,7 +45,7 @@ private:
     int32 Lying = 0;
     int32 Everybody = 0;
     bool bAsleep = false;
-    // More than one person has been here since the first of them went to bed.
+    // Somebody is in bed, and not alone on the island. Those who are just arriving count.
     bool bTogether = false;
     double Since = 0;
     FTimerHandle Timer;

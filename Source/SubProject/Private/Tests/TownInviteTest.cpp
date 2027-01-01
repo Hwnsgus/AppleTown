@@ -6,6 +6,53 @@
 #include "Player/Phone/TownPhoneView.h"
 #include "Town/Session/TownFriendLine.h"
 #include "Town/Session/TownNameSubsystem.h"
+#include "Town/Session/TownOneRoom.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownOneRoomTest,"SubProject.Multiplayer.OneRoom",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTownOneRoomTest::RunTest(const FString& Parameters)
+{
+    // As Steam does it: a room exists from the moment it is asked for until it has been left.
+    FString Room,Done;
+    FTownOneRoom Turn([&]{ return !Room.IsEmpty(); },[&]{ Done+=TEXT("-")+Room+TEXT(" "); });
+    const auto Enter=[&](const TCHAR* Name){ Turn.Begin([&,Name]{ Room=Name; Done+=FString(TEXT("+"))+Name+TEXT(" "); }); };
+    const auto Gone=[&]{ Room.Reset(); Turn.Gone(); };
+    const auto Did=[&](const TCHAR* What,const TCHAR* Expected){ TestEqual(What,Done,FString(Expected)); Done.Reset(); };
+    Turn.Depart();
+    Did(TEXT("Nothing to leave"),TEXT(""));
+    Enter(TEXT("A"));
+    TestTrue(TEXT("Wanted"),Turn.Answer());
+    Enter(TEXT("B"));
+    Did(TEXT("The old one first"),TEXT("+A -A "));
+    Gone();
+    Did(TEXT("Then the new one"),TEXT("+B "));
+    // Another invitation before the answer.
+    Enter(TEXT("C"));
+    Did(TEXT("Not before the answer"),TEXT(""));
+    TestFalse(TEXT("Nobody goes to B"),Turn.Answer());
+    Did(TEXT("Left at once"),TEXT("-B "));
+    Gone();
+    Did(TEXT("On to C"),TEXT("+C "));
+    TestTrue(TEXT("C it is"),Turn.Answer());
+    Turn.Depart();
+    Turn.Depart();
+    Did(TEXT("Left once"),TEXT("-C "));
+    // Accepted while the old one is being left, and then not wanted.
+    Enter(TEXT("D"));
+    Turn.Depart();
+    Gone();
+    Did(TEXT("Nowhere"),TEXT(""));
+    // One that fails after the player has changed their mind.
+    Enter(TEXT("E"));
+    Enter(TEXT("F"));
+    Room.Reset();
+    TestFalse(TEXT("E is forgotten"),Turn.Answer());
+    Did(TEXT("Straight to F"),TEXT("+E +F "));
+    Turn.Depart();
+    TestFalse(TEXT("F was given up"),Turn.Answer());
+    Gone();
+    Did(TEXT("And nothing after it"),TEXT("-F "));
+    return true;
+}
 
 namespace TownInviteTest
 {
@@ -155,7 +202,32 @@ bool FTownInviteTest::RunTest(const FString& Parameters)
         L.Of[1]->OnInvited(&L.Sign);
         return true;
     });
-    Step(TEXT("On the way"),[Party,Lines,&P,&L]{ if (L.Of[1]->Followed!=2) return false; L.Before=L.Of[1]->Left; L.Of[1]->OnWay(P.Address); return true; });
+    // The engine cannot even start the trip.
+    Step(TEXT("The trip fails"),[Party,Lines,&P,&L]
+    {
+        if (L.Of[1]->Followed!=2) return false;
+        L.Before=L.Of[1]->Left;
+        L.Of[1]->OnWay(TEXT("127.0.0.1:1"));
+        GEngine->BroadcastTravelFailure(P[1].World(),ETravelFailure::ClientTravelFailure,TEXT("Test"));
+        return true;
+    });
+    // It loads our own island again, and the friend's room is left there.
+    Step(TEXT("Out of the room"),[Party,Lines,&P,&L]{ return L.Of[1]->Left>L.Before; });
+    Reads(1,TEXT("연결하지 못했어요"));
+    Step(TEXT("And again"),[this,Party,Lines,&P,&L]
+    {
+        L.Of[1]->OnInvited(&L.Sign);
+        return true;
+    });
+    // A second thought while the first room has not answered: the late answer leads nowhere.
+    Step(TEXT("Changes the mind"),[this,Party,Lines,&P,&L]
+    {
+        if (L.Of[1]->Followed!=3) return false;
+        L.Of[1]->OnInvited(&L.Sign);
+        L.Of[1]->OnWay(TEXT("127.0.0.1:1"));
+        return TestTrue(TEXT("Stays for the other one"),P[1].AtHome() && P[1].Session()->Notice().IsEmpty());
+    });
+    Step(TEXT("On the way"),[Party,Lines,&P,&L]{ if (L.Of[1]->Followed!=4) return false; L.Before=L.Of[1]->Left; L.Of[1]->OnWay(P.Address); return true; });
     Step(TEXT("There"),[this,Party,Lines,&P,&L]
     {
         if (!P[1].Away() || !See(P[0],P[1])) return false;

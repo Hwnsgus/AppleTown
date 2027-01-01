@@ -11,6 +11,16 @@ struct SUBPROJECT_API FTownCard
     GENERATED_BODY()
     UPROPERTY()
     FString Name;
+
+    // Letters that are sent at most. UTownNameSubsystem cuts a name much shorter.
+    static constexpr int32 Limit = 64;
+    // A new field has to be added here too. Anything longer than the limit ends the connection before it is read.
+    bool NetSerialize(FArchive& Ar,class UPackageMap* Map,bool& bOutSuccess);
+};
+
+template<> struct TStructOpsTypeTraits<FTownCard> : TStructOpsTypeTraitsBase2<FTownCard>
+{
+    enum { WithNetSerializer = true };
 };
 
 // The card of one player. It only keeps and carries it. UTownNameSubsystem reads it on both sides.

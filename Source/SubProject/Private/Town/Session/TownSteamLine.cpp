@@ -1,4 +1,5 @@
 #include "Town/Session/TownFriendLine.h"
+#include "Town/Session/TownOneRoom.h"
 #include "Interfaces/OnlineExternalUIInterface.h"
 #include "Interfaces/OnlineIdentityInterface.h"
 #include "Interfaces/OnlineSessionInterface.h"
@@ -23,12 +24,15 @@ public:
         Joined=Sessions->AddOnJoinSessionCompleteDelegate_Handle(FOnJoinSessionCompleteDelegate::CreateRaw(this,&FLine::HearJoined));
         Left=Sessions->AddOnDestroySessionCompleteDelegate_Handle(FOnDestroySessionCompleteDelegate::CreateRaw(this,&FLine::HearLeft));
         Accepted=Sessions->AddOnSessionUserInviteAcceptedDelegate_Handle(FOnSessionUserInviteAcceptedDelegate::CreateRaw(this,&FLine::HearAccepted));
-        if (Windows) Window=Windows->AddOnExternalUIChangeDelegate_Handle(FOnExternalUIChangeDelegate::CreateLambda([this](bool bOpening){ if (bOpening && OnWindow) OnWindow(); }));
+        if (Windows) Window=Windows->AddOnExternalUIChangeDelegate_Handle(FOnExternalUIChangeDelegate::CreateLambda([this](bool bOpening)
+        {
+            UE_LOG(LogTemp,Display,TEXT("Steam window open: %d"),bOpening);
+            if (bOpening && OnWindow) OnWindow();
+        }));
     }
 
     virtual ~FLine() override
     {
-        Next=nullptr;
         FLine::Depart();
         Sessions->ClearOnCreateSessionCompleteDelegate_Handle(Made);
         Sessions->ClearOnJoinSessionCompleteDelegate_Handle(Joined);
@@ -55,7 +59,7 @@ public:
         Room.Set(GameKey,Sign.Game,EOnlineDataAdvertisementType::ViaOnlineService);
         Room.Set(VersionKey,Sign.Version,EOnlineDataAdvertisementType::ViaOnlineService);
         Room.Set(DoorKey,Sign.Key,EOnlineDataAdvertisementType::ViaOnlineService);
-        Afterwards([this,Room]{ Sessions->CreateSession(0,NAME_GameSession,Room); });
+        Turn.Begin([this,Room]{ Sessions->CreateSession(0,NAME_GameSession,Room); });
     }
 
     virtual bool AskFriends() override { return Windows && Windows->ShowInviteUI(0,NAME_GameSession); }
@@ -63,17 +67,11 @@ public:
     virtual void Follow() override
     {
         if (!Invitation.IsValid()) { if (OnWay) OnWay(FString()); return; }
-        Afterwards([this,Room=MoveTemp(Invitation)]{ Sessions->JoinSession(0,NAME_GameSession,Room); });
+        Turn.Begin([this,Room=MoveTemp(Invitation)]{ Sessions->JoinSession(0,NAME_GameSession,Room); });
         Invitation=FOnlineSessionSearchResult();
     }
 
-    virtual void Depart() override
-    {
-        const auto* Room=Sessions->GetNamedSession(NAME_GameSession);
-        // One that is still being made is given up as soon as it is there.
-        bUnwanted=Room && (Room->SessionState==EOnlineSessionState::Creating || !Room->SessionInfo.IsValid());
-        if (Room && !bUnwanted && Room->SessionState!=EOnlineSessionState::Destroying) Sessions->DestroySession(NAME_GameSession);
-    }
+    virtual void Depart() override { Turn.Depart(); }
 
 private:
     IOnlineSessionPtr Sessions;
@@ -81,42 +79,30 @@ private:
     IOnlineExternalUIPtr Windows;
     FDelegateHandle Made,Joined,Left,Accepted,Window;
     FOnlineSessionSearchResult Invitation;
-    TFunction<void()> Next;
-    bool bUnwanted=false;
-
-    // Steam allows one room at a time. The old one is given up first.
-    void Afterwards(TFunction<void()> Step)
-    {
-        if (!Sessions->GetNamedSession(NAME_GameSession)) { Next=nullptr; bUnwanted=false; Step(); return; }
-        Next=MoveTemp(Step);
-        Depart();
-    }
+    FTownOneRoom Turn{[this]{ return Sessions->GetNamedSession(NAME_GameSession)!=nullptr; },[this]{ Sessions->DestroySession(NAME_GameSession); }};
 
     void HearMade(FName Name,bool bMade)
     {
         if (Name!=NAME_GameSession) return;
         UE_LOG(LogTemp,Display,TEXT("Steam room made: %d"),bMade);
-        if (bUnwanted) { bUnwanted=false; if (bMade) Depart(); else HearLeft(Name,true); return; }
-        if (OnRoom) OnRoom(bMade);
+        if (Turn.Answer() && OnRoom) OnRoom(bMade);
     }
 
     void HearJoined(FName Name,EOnJoinSessionCompleteResult::Type Result)
     {
         if (Name!=NAME_GameSession) return;
         UE_LOG(LogTemp,Display,TEXT("Steam room entered: %s"),LexToString(Result));
-        if (bUnwanted) { bUnwanted=false; if (Result==EOnJoinSessionCompleteResult::Success) Depart(); else HearLeft(Name,true); return; }
+        if (!Turn.Answer()) return;
         FString Address;
         if (Result!=EOnJoinSessionCompleteResult::Success || !Sessions->GetResolvedConnectString(NAME_GameSession,Address)) Address.Reset();
         // The address is the host's Steam number. The driver keeps it, and everybody else, the log included, gets a stand-in.
         if (OnWay) OnWay(Address.IsEmpty() ? FString() : UTownSteamNetDriver::Hide(Address));
     }
 
-    void HearLeft(FName Name,bool)
+    void HearLeft(FName Name,bool bLeft)
     {
-        if (Name!=NAME_GameSession || !Next) return;
-        const auto Step=MoveTemp(Next);
-        Next=nullptr;
-        Step();
+        UE_LOG(LogTemp,Display,TEXT("Steam room left: %d"),bLeft);
+        if (Name==NAME_GameSession) Turn.Gone();
     }
 
     void HearAccepted(bool bFound,int32,FUniqueNetIdPtr,const FOnlineSessionSearchResult& Room)

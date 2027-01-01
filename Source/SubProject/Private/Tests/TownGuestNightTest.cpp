@@ -22,9 +22,38 @@ bool FTownNameTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Nothing to see"),Clean(FString(TEXT(" \n"))+TCHAR(0x200B)+TCHAR(0x3164)+TCHAR(0x2800)+TCHAR(0xFEFF)),FString());
     TestEqual(TEXT("No turned around text"),Clean(FString(TEXT("토"))+TCHAR(0x202E)+TEXT("리")),FString(TEXT("토리")));
     TestEqual(TEXT("No emoji"),Clean(TEXT("토리\U0001F34E")),FString(TEXT("토리")));
+    TestEqual(TEXT("No marks on letters"),Clean(FString(TEXT("토"))+TCHAR(0x180F)+TCHAR(0x17B4)+TCHAR(0x0E31)+TCHAR(0x0E49)+TCHAR(0x0650)+TCHAR(0x3099)+TEXT("리")),FString(TEXT("토리")));
     TestEqual(TEXT("Full width"),Clean(TEXT("ＡＢ")),FString(TEXT("AB")));
     TestEqual(TEXT("Cut"),Clean(TEXT("가나다라마바사아자차카타")),FString(TEXT("가나다라마바사아자차")));
     TestEqual(TEXT("Cut before a space"),Clean(TEXT("가나다라마바사아자 차카")),FString(TEXT("가나다라마바사아자")));
+
+    // A card on its way to the host.
+    const auto Send=[this](const FString& Name)
+    {
+        FBitWriter Out(0,true);
+        bool bFine=false;
+        FTownCard Card{Name};
+        Card.NetSerialize(Out,nullptr,bFine);
+        TestTrue(TEXT("Sent"),bFine && !Out.IsError());
+        FBitReader In(Out.GetData(),Out.GetNumBits());
+        FTownCard Read{TEXT("old")};
+        Read.NetSerialize(In,nullptr,bFine);
+        TestTrue(TEXT("Read"),bFine && !In.IsError());
+        return Read.Name;
+    };
+    TestEqual(TEXT("The same name"),Send(TEXT("토리 Bear 7")),FString(TEXT("토리 Bear 7")));
+    TestEqual(TEXT("No name"),Send(FString()),FString());
+    TestEqual(TEXT("Only the beginning"),Send(FString::ChrN(5000,TEXT('가'))).Len(),FTownCard::Limit);
+    // A game that sends more all the same is cut off before anything is read.
+    FBitWriter Out(0,true);
+    uint8 Count=200;
+    Out << Count;
+    for (int32 I=0;I<200;++I) { uint16 Letter='a'; Out << Letter; }
+    FBitReader In(Out.GetData(),Out.GetNumBits());
+    FTownCard Read;
+    bool bFine=true;
+    Read.NetSerialize(In,nullptr,bFine);
+    TestTrue(TEXT("Refused"),!bFine && In.IsError() && Read.Name.IsEmpty());
     return true;
 }
 
@@ -46,6 +75,9 @@ struct FNight
     FTownFurnishing Bed;
     TSet<int32> Told,Slept,Woken;
     double Clock=0;
+    FString Last;
+    int32 Sent=0,Changes=0;
+    TWeakObjectPtr<AActor> Chair,Mattress;
     FVector Stood=FVector::ZeroVector;
     bool Once(TSet<int32>& Done,int32 Who,bool bNow) { if (bNow) Done.Add(Who); return Done.Contains(Who); }
 };
@@ -100,6 +132,23 @@ bool FTownGuestNightTest::RunTest(const FString& Parameters)
     Step(TEXT("Cut short"),[Party,Everywhere]{ return Everywhere({TEXT("토리"),FString::ChrN(10,TEXT('가')),TEXT("보리")}); });
     Step(TEXT("The host's name taken"),[Party,&P]{ P[1].Player()->Card->ServerShow({TEXT("토 리")}); return true; });
     Step(TEXT("Told apart"),[Party,Everywhere]{ return Everywhere({TEXT("토리"),TEXT("토 리 2"),TEXT("보리")}); });
+    Step(TEXT("A moment"),[Party,&P]{ P.Since=FPlatformTime::Seconds(); return true; });
+    Step(TEXT("Many names at once"),[Party,Night,&P,&N]
+    {
+        if (FPlatformTime::Seconds()-P.Since<1.3) return false;
+        N.Last=Called(P[0],P[1]);
+        return true;
+    });
+    Step(TEXT("Only a few are shown"),[this,Party,Night,&P,&N]
+    {
+        const FString Now=Called(P[0],P[1]);
+        N.Changes+=Now!=N.Last;
+        N.Last=Now;
+        // One in every frame.
+        if (N.Sent<30) P[1].Player()->Card->ServerShow({FString::Printf(TEXT("이름%d"),++N.Sent)});
+        // At most one in a second, and never without the last one.
+        return Now==TEXT("이름30") && TestTrue(TEXT("Changed seldom"),N.Changes<=3);
+    });
     Step(TEXT("Back to the chosen name"),[Party,&P]{ P[1].Get<UTownNameSubsystem>()->Introduce(*P[1].Player()); return true; });
 
     // A bed on the lawn with room for three around it.
@@ -147,6 +196,14 @@ bool FTownGuestNightTest::RunTest(const FString& Parameters)
             {
                 bAll&=N.Once(N.Slept,I,Rest(P[I])->IsAsleep() && Dark(P[I])>.95f);
                 if (!N.Slept.Contains(I)) continue;
+                if (Rest(P[I])->IsAsleep())
+                {
+                    // Nothing stays over the dark screen, and nothing opens there.
+                    P[I].PC()->ClickBag(TEXT("Bag"));
+                    P[I].PC()->ToggleBag();
+                    P[I].PC()->TogglePhone();
+                    TestTrue(TEXT("Put away"),!P[I].PC()->bBagOpen && !P[I].PC()->IsReadingCatalog() && !P[I].PC()->IsOnPhone());
+                }
                 // The new day is never seen before the screen is dark, and it is there when the picture comes back.
                 if (!Rest(P[I])->IsAsleep()) TestTrue(TEXT("Morning"),P[I].Get<UTownClockSubsystem>()->Phase()==ETownPhase::Morning);
                 bAll&=N.Once(N.Woken,I,!Rest(P[I])->IsAsleep() && Dark(P[I])<.05f && Said(P[I]).Contains(TEXT("잘 잤다!")));
@@ -198,7 +255,23 @@ bool FTownGuestNightTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("In the bed"),See(P[2],P[0])->GetBerth()->Pose().GetLocation().Equals(
             FVector(P[0].Get<UTownDecorationSubsystem>()->PieceTransform(NAME_None,N.Bed).GetLocation())*FVector(1,1,0)+FVector(0,0,See(P[2],P[0])->GetBerth()->Pose().GetLocation().Z),20.));
         TestTrue(TEXT("Where they stood"),FVector::Dist(See(P[0],P[1])->GetActorLocation(),P[1].Player()->GetActorLocation())<20.);
+        // Somebody moves the furniture while the guest lies there.
+        const auto* Seen=P[1].Get<UTownDecorationSubsystem>();
+        N.Chair=Seen->PieceActor(NAME_None,P.Chair.Cell);
+        N.Mattress=Seen->PieceActor(NAME_None,N.Bed.Cell);
+        TestTrue(TEXT("Furniture"),N.Chair.IsValid() && N.Mattress.IsValid());
+        TestTrue(TEXT("The host turns a chair"),P[0].Get<UTownDecorationSubsystem>()->Rotate(P.Chair.Cell)==ETownEditResult::Ok);
+        P.Since=FPlatformTime::Seconds();
         return true;
+    });
+    Step(TEXT("Nobody is thrown out of bed"),[this,Party,Night,&P,&N,Count]
+    {
+        const auto* Seen=P[1].Get<UTownDecorationSubsystem>();
+        const auto Chair=Seen->PieceAt(NAME_None,P.Chair.Cell);
+        if (Chair.Turns==P.Chair.Turns || FPlatformTime::Seconds()-P.Since<1.5) return false;
+        TestTrue(TEXT("The same bed and the same chair"),Seen->PieceActor(NAME_None,N.Bed.Cell)==N.Mattress && Seen->PieceActor(NAME_None,P.Chair.Cell)==N.Chair);
+        TestTrue(TEXT("The chair is turned"),N.Chair.IsValid() && N.Chair->GetActorTransform().Equals(Seen->PieceTransform(NAME_None,Chair),.5));
+        return TestTrue(TEXT("Still in bed"),Count(2,3) && Rest(P[1])->IsWaiting(P[1].Player()) && Rest(P[0])->IsWaiting(See(P[0],P[1])));
     });
     ToBed(2);
     Step(TEXT("All of them"),[this,Party,&P]
@@ -219,6 +292,7 @@ bool FTownGuestNightTest::RunTest(const FString& Parameters)
         return true;
     });
     ToBed(1);
+    Step(TEXT("Looks into the bag"),[this,Party,&P]{ P[1].PC()->ToggleBag(); return TestTrue(TEXT("In bed"),P[1].PC()->bBagOpen && !Rest(P[1])->IsAsleep()); });
     Sleeps({0,1,2},TEXT("The first night"));
 
     // The one who is still up goes in three ways. Those in bed do not wait for them.
@@ -247,6 +321,50 @@ bool FTownGuestNightTest::RunTest(const FString& Parameters)
         Step(TEXT("Slow again"),[Party,Night,&P,&N]{ Slow(P[2],200); N.Told.Reset(); return true; });
         Step(TEXT("The count is back"),[Party,Count]{ return Count(0,3); });
     }
+
+    // The last guest goes while the host waits in bed. From then on it is as it is alone.
+    const auto Alone=[this,Party,Night,&P,&N,Step]
+    {
+        Step(TEXT("Chooses again"),[Party,&P]{ P.Since=FPlatformTime::Seconds(); return Rest(P[0])->IsChoosing(P[0].Player()); });
+        Step(TEXT("Nobody is in a hurry"),[this,Party,Night,&P,&N]
+        {
+            TestTrue(TEXT("Awake, and up to the host"),!Rest(P[0])->IsAsleep() && Rest(P[0])->IsChoosing(P[0].Player()) && !Has(P[0].Player(),TownTags::Resting));
+            return FPlatformTime::Seconds()-P.Since>2.;
+        });
+    };
+    ToBed(0);
+    Step(TEXT("The last guest leaves"),[this,Party,&P,Count]{ if (!Count(1,2)) return false; P[1].Session()->Leave(); return true; });
+    Alone();
+    Step(TEXT("Home as well"),[Party,&P]{ P.Since=FPlatformTime::Seconds(); return P[1].AtHome(); });
+    // Somebody who is still loading the island counts.
+    Step(TEXT("On the way back"),[this,Party,&P]
+    {
+        if (FPlatformTime::Seconds()-P.Since<1.) return false;
+        Slow(P[0],2500);
+        return TestTrue(TEXT("Knocks"),Visit(P,1));
+    });
+    Step(TEXT("At the door"),[this,Party,&P]
+    {
+        if (!P[0].Session()->Arriving()) return false;
+        TestTrue(TEXT("Not yet here"),!See(P[0],P[1]) && !Rest(P[0])->MaySkipTime(P[0].Player()) && !Rest(P[0])->SleepUntil(P[0].Player(),ETownPhase::Night));
+        return Rest(P[0])->IsWaiting(P[0].Player()) && TestEqual(TEXT("Counted"),Rest(P[0])->People(),2);
+    });
+    Step(TEXT("Takes too long"),[this,Party,&P]
+    {
+        // As if it had been hanging there for a while.
+        P[0].Session()->ArrivalLimit=.1;
+        if (P[0].Session()->Arriving()) return false;
+        TestTrue(TEXT("Still at the door"),!See(P[0],P[1]));
+        return Rest(P[0])->IsChoosing(P[0].Player()) && TestTrue(TEXT("Nobody waits any more"),Rest(P[0])->MaySkipTime(P[0].Player()));
+    });
+    Step(TEXT("Here after all"),[this,Party,&P,Count]
+    {
+        if (!P[1].Away() || !See(P[0],P[1]) || !Count(1,2)) return false;
+        Slow(P[0],200);
+        Slow(P[1],200);
+        P[0].Get<UTownInteractionSubsystem>()->CancelFor(P[0].Player());
+        return true;
+    });
 
     // The host closes the island while the guest lies in bed.
     ToBed(1);

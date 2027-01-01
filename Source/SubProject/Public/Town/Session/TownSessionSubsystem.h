@@ -8,6 +8,7 @@
 #include "TownSessionSubsystem.generated.h"
 
 class APlayerController;
+class UNetConnection;
 class UNetDriver;
 
 // The only place that opens, joins and leaves connections. Friends find each other through ITownFriendLine.
@@ -51,6 +52,10 @@ public:
     void Remember(const APlayerController& Guest,const FString& Options);
 
     bool IsOpen() const;
+    // How many have been let in and are still loading the island.
+    int32 Arriving() const;
+    // Seconds after which nobody waits for them any more. Tests are in more of a hurry.
+    double ArrivalLimit = 45.;
     // The port in use. Another one than asked for when that was taken.
     int32 Port() const;
     const FText& Notice() const { return Pending; }
@@ -76,6 +81,9 @@ private:
     FTSTicker::FDelegateHandle Packing;
     bool SetOut();
     void OnWay(const FString& Address);
+    void GiveUpRoom();
+    // An invitation that came while there was no island to show anything on.
+    FTSTicker::FDelegateHandle Doorbell;
     void OnArrived(UWorld* World);
 
     FTimerHandle Closing;
@@ -96,6 +104,8 @@ private:
     void SeeOff();
     TMap<TWeakObjectPtr<const APlayerController>,FString> Callers;
     TSet<FString> Unwelcome;
+    // When somebody was first seen waiting at the door.
+    mutable TMap<TWeakObjectPtr<const UNetConnection>,double> Doorway;
     FText Pending;
     bool IsKnocking(const UNetDriver* Driver) const;
     void OnNetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Type,const FString& Error);

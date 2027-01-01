@@ -13,14 +13,18 @@
 
 namespace
 {
+// A name changes this often at most, whatever a guest's game sends. The last one counts.
+constexpr double CardPause=1.;
+
 struct FGlyphRange { uint32 First,Last; };
 
 // Nothing that cannot be seen, turns the text around or sits on top of another letter. The font has no emoji either.
 bool IsHiddenGlyph(uint32 Code)
 {
-    static constexpr FGlyphRange Hidden[]={{0x0000,0x001F},{0x007F,0x009F},{0x00AD,0x00AD},{0x0300,0x036F},{0x061C,0x061C},
-        {0x1100,0x11FF},{0x180B,0x180E},{0x1AB0,0x1AFF},{0x1DC0,0x1DFF},{0x200B,0x200F},{0x2028,0x202E},{0x2060,0x206F},
-        {0x20D0,0x20FF},{0x3164,0x3164},{0xA960,0xA97F},{0xD7B0,0xF8FF},{0xFE00,0xFE0F},{0xFE20,0xFE2F},{0xFEFF,0xFEFF},
+    static constexpr FGlyphRange Hidden[]={{0x0000,0x001F},{0x007F,0x009F},{0x00AD,0x00AD},{0x0300,0x036F},{0x0483,0x0489},{0x0591,0x05BD},
+        {0x0610,0x061A},{0x061C,0x061C},{0x064B,0x065F},{0x0E31,0x0E31},{0x0E34,0x0E3A},{0x0E47,0x0E4E},
+        {0x1100,0x11FF},{0x17B4,0x17B5},{0x180B,0x180F},{0x1AB0,0x1AFF},{0x1DC0,0x1DFF},{0x200B,0x200F},{0x2028,0x202E},{0x2060,0x206F},
+        {0x20D0,0x20FF},{0x302A,0x302F},{0x3099,0x309A},{0x3164,0x3164},{0xA960,0xA97F},{0xD7B0,0xF8FF},{0xFE00,0xFE0F},{0xFE20,0xFE2F},{0xFEFF,0xFEFF},
         {0xFFA0,0xFFA0},{0xFFF0,0x10FFFF}};
     for (const auto& Range : Hidden) if (Code>=Range.First && Code<=Range.Last) return true;
     return false;
@@ -118,7 +122,24 @@ void UTownNameSubsystem::Accept(APlayerState& State,const FString& Wish,bool bHo
 void UTownNameSubsystem::OnShown(ATownCharacterBase& User,const FTownCard& Card)
 {
     if (!User.IsRemoteGuest() || !User.GetPlayerState()) return;
-    Accept(*User.GetPlayerState(),Clean(Card.Name.Left(64)),false);
+    for (auto It=Shown.CreateIterator();It;++It) if (!It->Key.IsValid()) It.RemoveCurrent();
+    auto& Last=Shown.FindOrAdd(&User);
+    Last.Wish=Clean(Card.Name);
+    if (Last.bDue) return;
+    const double Wait=Last.Next-GetWorld()->GetTimeSeconds();
+    if (Wait<=0) { Take(User); return; }
+    Last.bDue=true;
+    FTimerHandle Due;
+    GetWorld()->GetTimerManager().SetTimer(Due,FTimerDelegate::CreateWeakLambda(&User,[this,&User]{ Take(User); }),float(Wait),false);
+}
+
+void UTownNameSubsystem::Take(ATownCharacterBase& User)
+{
+    auto* Last=Shown.Find(&User);
+    if (!Last || !User.GetPlayerState()) return;
+    Last->bDue=false;
+    Last->Next=GetWorld()->GetTimeSeconds()+CardPause;
+    Accept(*User.GetPlayerState(),Last->Wish,false);
     Announce(User.GetPlayerState());
 }
 

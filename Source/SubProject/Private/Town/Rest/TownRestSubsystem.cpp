@@ -10,6 +10,7 @@
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Core/Trade/TownDealSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -19,6 +20,7 @@
 #include "TimerManager.h"
 #include "Town/Session/TownGameState.h"
 #include "Town/Session/TownNameSubsystem.h"
+#include "Town/Session/TownSessionSubsystem.h"
 #include "Town/Session/TownVisitSubsystem.h"
 
 namespace
@@ -70,6 +72,8 @@ bool UTownRestSubsystem::IsLying(const ATownCharacterBase& User) const
 bool UTownRestSubsystem::MaySkipTime(const ATownCharacterBase* User) const
 {
     if (!User || !User->IsPlayerControlled() || GetWorld()->GetNetMode()==NM_Client) return false;
+    // Somebody is at the door, and their game is still loading the island.
+    if (GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Arriving()) return false;
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
     {
         // Also those who are just arriving.
@@ -100,7 +104,8 @@ void UTownRestSubsystem::Tend()
     if (bAsleep) return;
     auto* Interactions=GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
     TArray<ATownCharacterBase*> Players;
-    Everybody=Lying=0;
+    Everybody=GetWorld()->GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->Arriving();
+    Lying=0;
     bool bAnybody=false;
     for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
     {
@@ -113,7 +118,7 @@ void UTownRestSubsystem::Tend()
         bAnybody|=BedOf(User)!=nullptr;
         Lying+=IsLying(*User);
     }
-    bTogether=bAnybody && (bTogether || Everybody>1);
+    bTogether=bAnybody && Everybody>1;
     for (int32 I=Sleepers.Num()-1;I>=0;--I)
     {
         auto* User=Sleepers[I].User.Get();
@@ -267,6 +272,7 @@ void UTownRestSubsystem::TendGuest()
 
 void UTownRestSubsystem::Darken() const
 {
+    OnNight.Broadcast();
     if (const auto* PC=GetWorld()->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
         PC->PlayerCameraManager->StartCameraFade(0,1,SleepFade,NightColor,false,true);
 }

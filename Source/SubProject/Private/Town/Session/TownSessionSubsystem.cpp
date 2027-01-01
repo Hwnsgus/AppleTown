@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/NetConnection.h"
 #include "Engine/NetDriver.h"
 #include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
@@ -30,7 +31,7 @@ const TCHAR* const VersionOption=TEXT("Build");
 const TCHAR* const KeyOption=TEXT("Door");
 const TCHAR* const GameTitle=TEXT("AppleTown");
 // Raise this when two games with the same save version no longer understand each other.
-constexpr int32 TalkVersion=1;
+constexpr int32 TalkVersion=2;
 const TCHAR* const AddressDriver=TEXT("/Script/OnlineSubsystemUtils.IpNetDriver");
 
 // Which kind of connection the next world opens or joins with.
@@ -59,6 +60,7 @@ void UTownSessionSubsystem::Deinitialize()
     }
     FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
     FTSTicker::RemoveTicker(Packing);
+    FTSTicker::RemoveTicker(Doorbell);
     Line.Reset();
     Super::Deinitialize();
 }
@@ -143,7 +145,21 @@ void UTownSessionSubsystem::AskFriends()
 void UTownSessionSubsystem::OnInvited(const FTownRoomSign* Sign)
 {
     auto* World=GetWorld();
-    if (!World) return;
+    FTSTicker::RemoveTicker(Doorbell);
+    Doorbell.Reset();
+    if (!World || !World->HasBegunPlay())
+    {
+        // Between two maps, or while the game is still starting. Nobody could read an answer yet.
+        Doorbell=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,[this,Kept=Sign ? *Sign : FTownRoomSign()](float)
+        {
+            if (!GetWorld() || !GetWorld()->HasBegunPlay()) return true;
+            const FTownRoomSign Now=Kept;
+            Doorbell.Reset();
+            OnInvited(&Now);
+            return false;
+        }),.25f);
+        return;
+    }
     if (!Sign || Sign->Game!=GameTitle || Sign->Key.IsEmpty()) { Tell(LOCTEXT("BadInvitation","끝난 초대이거나 이 게임의 초대가 아니에요.")); return; }
     if (Sign->Version!=Version()) { Tell(LOCTEXT("Version","친구와 게임 버전이 달라요.")); return; }
     // Nobody is sent home because their host went out.
@@ -178,10 +194,19 @@ bool UTownSessionSubsystem::SetOut()
 
 void UTownSessionSubsystem::OnWay(const FString& Address)
 {
+    // The player has accepted another invitation in the meantime. That one is next.
+    if (Packing.IsValid()) return;
     if (!Address.IsEmpty() && !TheirKey.IsEmpty() && Go(Address,Line->Driver())) return;
     TheirKey.Reset();
     Line->Depart();
     Tell(LOCTEXT("NoAnswer","친구의 섬에 연결하지 못했어요."));
+}
+
+void UTownSessionSubsystem::GiveUpRoom()
+{
+    if (!Line || TheirKey.IsEmpty() || Packing.IsValid()) return;
+    TheirKey.Reset();
+    Line->Depart();
 }
 
 void UTownSessionSubsystem::OnArrived(UWorld* World)
@@ -288,6 +313,22 @@ bool UTownSessionSubsystem::IsOpen() const
     return GetWorld() && GetWorld()->GetNetMode()==NM_ListenServer;
 }
 
+int32 UTownSessionSubsystem::Arriving() const
+{
+    const auto* Driver=IsOpen() ? GetWorld()->GetNetDriver() : nullptr;
+    if (!Driver) return 0;
+    for (auto It=Doorway.CreateIterator();It;++It) if (!It->Key.IsValid()) It.RemoveCurrent();
+    const double Now=FPlatformTime::Seconds();
+    int32 Count=0;
+    for (const UNetConnection* Guest : Driver->ClientConnections)
+    {
+        // Past the door, and no character yet. A game that never finishes loading is not waited for.
+        if (!Guest || Guest->PlayerController || Guest->GetConnectionState()!=USOCK_Open || Guest->ClientLoginState!=EClientLoginState::Welcomed) continue;
+        Count+=Now-Doorway.FindOrAdd(Guest,Now)<ArrivalLimit;
+    }
+    return Count;
+}
+
 int32 UTownSessionSubsystem::Port() const
 {
     auto* Driver=GetWorld() ? GetWorld()->GetNetDriver() : nullptr;
@@ -359,7 +400,7 @@ void UTownSessionSubsystem::OnNetworkFailure(UWorld* World,UNetDriver* Driver,EN
     // Several windows can share one engine. While still knocking, the engine names only the connection.
     if (World ? World->GetGameInstance()!=GetGameInstance() : !IsKnocking(Driver)) return;
     // Turned away at the door, so no map is loaded that would tell us.
-    if (!World && Line && !TheirKey.IsEmpty()) { TheirKey.Reset(); Line->Depart(); }
+    if (!World) GiveUpRoom();
     // A host hears about every guest who drops out.
     if (!Pending.IsEmpty() || IsOpen()) return;
     UE_LOG(LogTemp,Display,TEXT("Connection ended: %s %s"),ENetworkFailure::ToString(Type),*Error);
