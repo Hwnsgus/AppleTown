@@ -1,5 +1,6 @@
 #include "Town/Museum/TownExhibit.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/Art/TownIndoorFinish.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Inventory/TownItems.h"
 #include "Engine/StaticMesh.h"
@@ -56,6 +57,7 @@ void ATownExhibit::Show(bool bOpen)
         const FString Name=TEXT("SM_")+Spec->Art.ToString();
         Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/SubProject/Object/Collectible/%s.%s"),*Name,*Name));
     }
+    Model->EmptyOverrideMaterials();
     Model->SetStaticMesh(Mesh);
     if (!Mesh) return;
     if (!Display)
@@ -68,6 +70,7 @@ void ATownExhibit::Show(bool bOpen)
         Model->SetRelativeScale3D(FVector(Scale));
         Model->SetRelativeLocation(FVector(0,0,-(Bounds.Origin.Z-Bounds.BoxExtent.Z)*Scale));
     }
-    if (auto* Finish=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SubProject/Core/Art/M_Interior.M_Interior"))) Model->SetMaterial(0,Finish);
+    auto* Finish=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/SubProject/Core/Art/M_Interior.M_Interior"));
+    TownIndoorFinish::Apply(*Model,Mesh,Finish);
 }
 #undef LOCTEXT_NAMESPACE

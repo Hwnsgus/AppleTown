@@ -1,0 +1,803 @@
+{
+  "SM_Rose0": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3768,
+    "bounds_lo": [
+      -24.56,
+      -20.52,
+      -2.49
+    ],
+    "bounds_hi": [
+      25.02,
+      20.36,
+      24.36
+    ],
+    "size_cm": [
+      49.58,
+      40.88,
+      26.85
+    ],
+    "materials": [
+      "M_RealRose"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Rose_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Rose_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Rose_ORM.png"
+    }
+  },
+  "SM_Rose1": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5886,
+    "bounds_lo": [
+      -24.56,
+      -20.71,
+      -2.49
+    ],
+    "bounds_hi": [
+      25.02,
+      20.36,
+      40.22
+    ],
+    "size_cm": [
+      49.58,
+      41.07,
+      42.71
+    ],
+    "materials": [
+      "M_RealRose"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Rose_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Rose_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Rose_ORM.png"
+    }
+  },
+  "SM_Rose2": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 13746,
+    "bounds_lo": [
+      -24.56,
+      -20.52,
+      -2.49
+    ],
+    "bounds_hi": [
+      25.02,
+      23.15,
+      48.83
+    ],
+    "size_cm": [
+      49.58,
+      43.67,
+      51.32
+    ],
+    "materials": [
+      "M_RealRose"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Rose_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Rose_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Rose_ORM.png"
+    }
+  },
+  "SM_FossilAmmonite": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8936,
+    "bounds_lo": [
+      -17.87,
+      -9.34,
+      -15.43
+    ],
+    "bounds_hi": [
+      17.83,
+      9.57,
+      8.15
+    ],
+    "size_cm": [
+      35.7,
+      18.9,
+      23.57
+    ],
+    "materials": [
+      "M_RealFossilAmmonite"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilAmmonite_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilAmmonite_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilAmmonite_ORM.png"
+    }
+  },
+  "SM_FossilTrilobite": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5600,
+    "bounds_lo": [
+      -16.96,
+      -10.11,
+      -15.99
+    ],
+    "bounds_hi": [
+      16.92,
+      9.88,
+      6.0
+    ],
+    "size_cm": [
+      33.88,
+      19.99,
+      21.99
+    ],
+    "materials": [
+      "M_RealFossilTrilobite"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilTrilobite_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilTrilobite_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilTrilobite_ORM.png"
+    }
+  },
+  "SM_FossilFish": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6330,
+    "bounds_lo": [
+      -19.48,
+      -7.69,
+      -14.86
+    ],
+    "bounds_hi": [
+      19.55,
+      7.7,
+      3.35
+    ],
+    "size_cm": [
+      39.03,
+      15.39,
+      18.22
+    ],
+    "materials": [
+      "M_RealFossilFish"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilFish_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilFish_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilFish_ORM.png"
+    }
+  },
+  "SM_FossilLeaf": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4996,
+    "bounds_lo": [
+      -16.72,
+      -9.31,
+      -15.67
+    ],
+    "bounds_hi": [
+      16.64,
+      9.1,
+      5.61
+    ],
+    "size_cm": [
+      33.35,
+      18.41,
+      21.28
+    ],
+    "materials": [
+      "M_RealFossilLeaf"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilLeaf_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilLeaf_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilLeaf_ORM.png"
+    }
+  },
+  "SM_FossilTooth": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4872,
+    "bounds_lo": [
+      -9.66,
+      -9.04,
+      -12.22
+    ],
+    "bounds_hi": [
+      9.71,
+      9.05,
+      16.05
+    ],
+    "size_cm": [
+      19.37,
+      18.09,
+      28.27
+    ],
+    "materials": [
+      "M_RealFossilTooth"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilTooth_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilTooth_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilTooth_ORM.png"
+    }
+  },
+  "SM_FossilFootprint": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8400,
+    "bounds_lo": [
+      -18.07,
+      -11.67,
+      -18.64
+    ],
+    "bounds_hi": [
+      18.11,
+      11.64,
+      9.52
+    ],
+    "size_cm": [
+      36.18,
+      23.31,
+      28.17
+    ],
+    "materials": [
+      "M_RealFossilFootprint"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilFootprint_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilFootprint_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilFootprint_ORM.png"
+    }
+  },
+  "SM_FossilEgg": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 8000,
+    "bounds_lo": [
+      -17.0,
+      -13.5,
+      -11.99
+    ],
+    "bounds_hi": [
+      16.98,
+      13.48,
+      15.2
+    ],
+    "size_cm": [
+      33.98,
+      26.98,
+      27.2
+    ],
+    "materials": [
+      "M_RealFossilEgg"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilEgg_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilEgg_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilEgg_ORM.png"
+    }
+  },
+  "SM_FossilAmber": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5094,
+    "bounds_lo": [
+      -12.9,
+      -9.88,
+      -12.57
+    ],
+    "bounds_hi": [
+      13.0,
+      10.01,
+      11.82
+    ],
+    "size_cm": [
+      25.9,
+      19.89,
+      24.39
+    ],
+    "materials": [
+      "M_RealFossilAmber_Inner",
+      "M_RealFossilAmber_Shell"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FossilAmber_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FossilAmber_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FossilAmber_ORM.png"
+    }
+  },
+  "SM_RhinoBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 6304,
+    "bounds_lo": [
+      -11.74,
+      -16.44,
+      -6.97
+    ],
+    "bounds_hi": [
+      11.74,
+      16.44,
+      6.97
+    ],
+    "size_cm": [
+      23.48,
+      32.88,
+      13.93
+    ],
+    "materials": [
+      "M_RealRhinoBeetle"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_RhinoBeetle_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_RhinoBeetle_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_RhinoBeetle_ORM.png"
+    }
+  },
+  "SM_StagBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5788,
+    "bounds_lo": [
+      -10.36,
+      -16.97,
+      -3.35
+    ],
+    "bounds_hi": [
+      10.36,
+      16.97,
+      3.35
+    ],
+    "size_cm": [
+      20.73,
+      33.94,
+      6.69
+    ],
+    "materials": [
+      "M_RealStagBeetle"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_StagBeetle_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_StagBeetle_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_StagBeetle_ORM.png"
+    }
+  },
+  "SM_LonghornBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 5328,
+    "bounds_lo": [
+      -16.94,
+      -14.09,
+      -3.65
+    ],
+    "bounds_hi": [
+      16.94,
+      14.09,
+      3.65
+    ],
+    "size_cm": [
+      33.88,
+      28.17,
+      7.3
+    ],
+    "materials": [
+      "M_RealLonghornBeetle"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_LonghornBeetle_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_LonghornBeetle_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_LonghornBeetle_ORM.png"
+    }
+  },
+  "SM_JewelBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4500,
+    "bounds_lo": [
+      -10.07,
+      -15.46,
+      -3.52
+    ],
+    "bounds_hi": [
+      10.07,
+      15.47,
+      3.51
+    ],
+    "size_cm": [
+      20.15,
+      30.93,
+      7.03
+    ],
+    "materials": [
+      "M_RealJewelBeetle"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_JewelBeetle_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_JewelBeetle_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_JewelBeetle_ORM.png"
+    }
+  },
+  "SM_FlowerBeetle": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 4796,
+    "bounds_lo": [
+      -12.61,
+      -13.18,
+      -3.29
+    ],
+    "bounds_hi": [
+      12.61,
+      13.19,
+      3.29
+    ],
+    "size_cm": [
+      25.21,
+      26.37,
+      6.57
+    ],
+    "materials": [
+      "M_RealFlowerBeetle"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_FlowerBeetle_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_FlowerBeetle_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_FlowerBeetle_ORM.png"
+    }
+  },
+  "SM_Snowflake": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1848,
+    "bounds_lo": [
+      -8.3,
+      -0.69,
+      -9.5
+    ],
+    "bounds_hi": [
+      8.3,
+      0.69,
+      9.5
+    ],
+    "size_cm": [
+      16.59,
+      1.38,
+      19.0
+    ],
+    "materials": [
+      "M_RealSnowflake"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Snowflake_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Snowflake_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Snowflake_ORM.png"
+    }
+  },
+  "SM_Petal": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 476,
+    "bounds_lo": [
+      -6.95,
+      -1.96,
+      -9.28
+    ],
+    "bounds_hi": [
+      6.95,
+      1.96,
+      9.28
+    ],
+    "size_cm": [
+      13.9,
+      3.93,
+      18.56
+    ],
+    "materials": [
+      "M_RealPetal"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Petal_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Petal_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Petal_ORM.png"
+    }
+  },
+  "SM_MapleLeaf": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 756,
+    "bounds_lo": [
+      -10.3,
+      -2.85,
+      -10.34
+    ],
+    "bounds_hi": [
+      10.3,
+      2.85,
+      10.34
+    ],
+    "size_cm": [
+      20.61,
+      5.71,
+      20.68
+    ],
+    "materials": [
+      "M_RealMapleLeaf"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_MapleLeaf_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_MapleLeaf_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_MapleLeaf_ORM.png"
+    }
+  },
+  "SM_GinkgoLeaf": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 560,
+    "bounds_lo": [
+      -9.7,
+      -1.77,
+      -9.17
+    ],
+    "bounds_hi": [
+      9.7,
+      1.77,
+      9.17
+    ],
+    "size_cm": [
+      19.4,
+      3.54,
+      18.34
+    ],
+    "materials": [
+      "M_RealGinkgoLeaf"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_GinkgoLeaf_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_GinkgoLeaf_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_GinkgoLeaf_ORM.png"
+    }
+  },
+  "SM_Ember": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 434,
+    "bounds_lo": [
+      -9.15,
+      -2.58,
+      -6.15
+    ],
+    "bounds_hi": [
+      9.15,
+      2.58,
+      6.15
+    ],
+    "size_cm": [
+      18.3,
+      5.17,
+      12.3
+    ],
+    "materials": [
+      "M_RealEmber"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Ember_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Ember_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Ember_ORM.png"
+    }
+  },
+  "SM_Flower": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3250,
+    "bounds_lo": [
+      -16.49,
+      -8.55,
+      -11.29
+    ],
+    "bounds_hi": [
+      16.3,
+      2.13,
+      26.51
+    ],
+    "size_cm": [
+      32.79,
+      10.68,
+      37.8
+    ],
+    "materials": [
+      "M_RealFlower"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Flower_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Flower_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Flower_ORM.png"
+    }
+  },
+  "SM_Shell": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 3104,
+    "bounds_lo": [
+      -16.0,
+      -6.15,
+      -11.3
+    ],
+    "bounds_hi": [
+      16.0,
+      6.15,
+      12.41
+    ],
+    "size_cm": [
+      32.0,
+      12.31,
+      23.71
+    ],
+    "materials": [
+      "M_RealShell"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Shell_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Shell_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Shell_ORM.png"
+    }
+  },
+  "SM_Stone": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1920,
+    "bounds_lo": [
+      -18.55,
+      -12.99,
+      -12.37
+    ],
+    "bounds_hi": [
+      18.55,
+      12.99,
+      6.39
+    ],
+    "size_cm": [
+      37.1,
+      25.98,
+      18.76
+    ],
+    "materials": [
+      "M_RealStone"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Stone_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Stone_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Stone_ORM.png"
+    }
+  },
+  "SM_Branch": {
+    "folder": "Object/Collectible",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 1644,
+    "bounds_lo": [
+      -25.45,
+      -20.88,
+      -10.52
+    ],
+    "bounds_hi": [
+      32.4,
+      20.17,
+      2.28
+    ],
+    "size_cm": [
+      57.85,
+      41.05,
+      12.8
+    ],
+    "materials": [
+      "M_RealBranch"
+    ],
+    "textures": {
+      "base_color": "ArtSource/Textures/RealFinds/T_Branch_BaseColor.png",
+      "normal": "ArtSource/Textures/RealFinds/T_Branch_Normal.png",
+      "orm": "ArtSource/Textures/RealFinds/T_Branch_ORM.png"
+    }
+  }
+}

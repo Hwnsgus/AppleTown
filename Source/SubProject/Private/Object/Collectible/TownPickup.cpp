@@ -11,6 +11,15 @@
 #include "GameFramework/PlayerController.h"
 #include "Net/UnrealNetwork.h"
 
+namespace
+{
+// Wildflower bouquets and scallop shells face +X in mesh space; turn 180 degrees to face the island camera.
+float PickupBaseYaw(FName Id)
+{
+    return (Id == TownItems::Flower || Id == TownItems::Shell) ? 180.f : 0.f;
+}
+}
+
 ATownPickup::ATownPickup()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -61,6 +70,7 @@ void ATownPickup::Release(FName Id, const FVector& End, float Delay, bool bInsta
     const FString Art = TownItems::IsFossil(Id) ? FString(TEXT("FossilCommon")) : Spec->Art.ToString();
     const FString Path = FString::Printf(TEXT("/Game/SubProject/Object/Collectible/SM_%s.SM_%s"),*Art,*Art);
     Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*Path));
+    Visual->SetRelativeRotation(FRotator(0.f, PickupBaseYaw(Id), 0.f));
     if (HasAuthority()) Fall={Id,Origin,End,Delay,bInstant};
     if (bInstant) SetActorLocation(End);
     Point->bEnabled = bInstant;
@@ -97,5 +107,5 @@ void ATownPickup::Tick(float Seconds)
         }
     }
     SetActorLocation(P);
-    Visual->SetRelativeRotation(FRotator(0,0,22.f*FMath::Sin(Fraction*UE_PI)));
+    Visual->SetRelativeRotation(FRotator(0.f, PickupBaseYaw(Item), 22.f*FMath::Sin(Fraction*UE_PI)));
 }
