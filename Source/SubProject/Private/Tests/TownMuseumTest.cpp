@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "AbilitySystemComponent.h"
+#include "Camera/CameraComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownInteractionPoint.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
@@ -78,6 +79,30 @@ struct FWing { FName Address,Section,Toy; };
 const FWing Wings[]={{TEXT("MuseumFruit"),TEXT("Fruit"),TownItems::PlushApple},{TEXT("MuseumFish"),TEXT("Fish"),TownItems::PlushWhale},
     {TEXT("MuseumFossil"),TEXT("Fossil"),TownItems::HornSkull}};
 FTownFurnishing Spot(FName Toy) { return {Toy,{5,15},1}; }
+}
+
+namespace TownMuseumTest
+{
+// Where the picture of a wing ends: on its walls and its floor, never beyond them.
+bool FillsPicture(const ATownRoomCamera& Lens,const FVector& Center,double Aspect)
+{
+    constexpr double Half=1200,Top=640,Foyer=-2040;
+    const auto* View=Lens.GetCameraComponent();
+    // The height of the picture is fixed, a wider window shows more at the sides.
+    const double Tall=FMath::Tan(FMath::DegreesToRadians(View->FieldOfView*.5))/View->AspectRatio;
+    const FVector Eye=View->GetComponentLocation()-Center;
+    for (const double Side : {-1.,0.,1.})
+        for (const double Up : {-1.,1.})
+        {
+            const FVector Ray=View->GetComponentRotation().RotateVector(FVector(1,Side*Tall*Aspect,Up*Tall));
+            double Reach=(Half-Eye.X)/Ray.X;
+            if (Ray.Y) Reach=FMath::Min(Reach,(FMath::Sign(Ray.Y)*Half-Eye.Y)/Ray.Y);
+            if (Ray.Z<0) Reach=FMath::Min(Reach,-Eye.Z/Ray.Z);
+            const FVector Hit=Eye+Ray*Reach;
+            if (Ray.X<=0 || Hit.Z>Top || Hit.X<Foyer) return false;
+        }
+    return true;
+}
 }
 
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownMuseumRoute,FAutomationTestBase*,Test,TSharedPtr<TownMuseumTest::FVisit>,Visit);
@@ -220,6 +245,21 @@ bool FTownMuseumRoute::Update()
     case 3:
     {
         Test->TestTrue(TEXT("The view moved"),FVector::Dist2D(Visit->View,PC->GetViewTarget()->GetActorLocation())>150.);
+        auto* Lens=Cast<ATownRoomCamera>(PC->GetViewTarget());
+        if (!Test->TestNotNull(TEXT("The view of the wing"),Lens)) return true;
+        int32 Walls=0;
+        for (TActorIterator<AActor> It(World);It;++It) Walls+=It->ActorHasTag(TEXT("Gallery"));
+        Test->TestEqual(TEXT("One set of tall walls"),Walls,1);
+        Test->TestTrue(TEXT("Seen from the height of a visitor"),Lens->GetActorRotation().Pitch>-30. && Lens->GetActorLocation().Z<700.);
+        const FVector Middle=Rooms->CurrentGrid()->GetActorLocation();
+        for (const double X : {-1150.,0.,1150.})
+            for (const double Y : {-1150.,0.,1150.})
+            {
+                Stand(Middle+FVector(X,Y,0));
+                Lens->Follow(Player,Middle);
+                for (const double Aspect : {1.6,16./9.,21./9.})
+                    Test->TestTrue(FString::Printf(TEXT("No empty margin from %.0f %.0f at %.2f"),X,Y,Aspect),TownMuseumTest::FillsPicture(*Lens,Middle,Aspect));
+            }
         if (Wing.Section==TEXT("Fossil"))
         {
             ATownExhibit* Bones=nullptr;

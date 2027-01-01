@@ -1,0 +1,29 @@
+{
+  "SM_GalleryFruit": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 92364
+  },
+  "SM_GalleryFish": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 108324
+  },
+  "SM_GalleryFossil": {
+    "folder": "Object/Building/Interiors",
+    "pivot": [
+      0,
+      0,
+      0
+    ],
+    "triangles": 63966
+  }
+}

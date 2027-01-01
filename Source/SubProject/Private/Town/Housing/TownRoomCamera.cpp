@@ -21,6 +21,20 @@ void ATownRoomCamera::Follow(const AActor* Visitor,const FVector& RoomCenter)
     SetActorTickEnabled(true);
 }
 
+void ATownRoomCamera::Exhibit(const FVector& RoomCenter)
+{
+    // Low enough to see the far wall, high enough to see over the visitor's head. The top edge of the picture
+    // still points below the horizon, so it ends on the wall at any distance.
+    constexpr double Pitch=24,Length=1050,Eye=90;
+    double Sine,Cosine;
+    FMath::SinCos(&Sine,&Cosine,FMath::DegreesToRadians(Pitch));
+    Home=RoomCenter+FVector(-Length*Cosine,0,Eye+Length*Sine);
+    // Stay between the side walls. Forwards and back the view goes all the way with the visitor.
+    Travel=FVector2D(1200,980);
+    SetActorRotation(FRotator(-Pitch,0,0));
+    if (Target.IsValid()) SetActorLocation(Home+Offset());
+}
+
 FVector ATownRoomCamera::Offset() const
 {
     const FVector Away=Target->GetActorLocation()-Center;

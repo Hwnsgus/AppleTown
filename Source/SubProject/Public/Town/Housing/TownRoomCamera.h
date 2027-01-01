@@ -30,6 +30,8 @@ public:
     FVector2D Travel = FVector2D(700,700);
 
     void Follow(const AActor* Visitor,const FVector& RoomCenter);
+    // Looks along a hall from behind the visitor instead of down on its floor plan. Needs tall walls around the room.
+    void Exhibit(const FVector& RoomCenter);
 
 private:
     TWeakObjectPtr<const AActor> Target;
