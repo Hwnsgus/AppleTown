@@ -11,23 +11,24 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 
-void FTownWalkMap::Build(UWorld& World,const ATownGrid& Island,const UTownDecorationSubsystem& Decoration)
+void FTownWalkMap::Build(UWorld& World,const ATownGrid& Ground,const UTownDecorationSubsystem& Decoration)
 {
-    Grid=&Island;
+    Grid=&Ground;
     Layout=&Decoration;
-    Size=Island.Dimensions;
+    bRoom=&Ground!=Decoration.IslandGrid();
+    Size=Ground.Dimensions;
     Fixed.Init(true,Size.X*Size.Y);
-    const FIntPoint Land=Island.WalkableSize();
+    const FIntPoint Land=Ground.WalkableSize();
     const FIntPoint First=(Size-Land)/2;
     const FCollisionShape Body=FCollisionShape::MakeCapsule(37.f,80.f);
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(TownWalkMap),false,&Island);
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(TownWalkMap),false,&Ground);
     TArray<FOverlapResult> Hits;
     for (int32 Y=First.Y;Y<First.Y+Land.Y;++Y)
         for (int32 X=First.X;X<First.X+Land.X;++X)
         {
             const FIntPoint Cell(X,Y);
             Hits.Reset();
-            World.OverlapMultiByChannel(Hits,Island.CellCenter(Cell)+FVector(0,0,95),FQuat::Identity,ECC_Pawn,Body,Params);
+            World.OverlapMultiByChannel(Hits,Ground.CellCenter(Cell)+FVector(0,0,95),FQuat::Identity,ECC_Pawn,Body,Params);
             Fixed[Index(Cell)]=Hits.ContainsByPredicate([](const FOverlapResult& Hit)
             {
                 const auto* Actor=Hit.GetActor();
@@ -37,10 +38,10 @@ void FTownWalkMap::Build(UWorld& World,const ATownGrid& Island,const UTownDecora
     // Only the person at work goes behind the counter.
     for (TActorIterator<ATownCafe> It(&World);It;++It)
         for (const FVector& Place : It->StaffLane())
-            if (FIntPoint Cell; Island.WorldToCell(Place,Cell)) Fixed[Index(Cell)]=true;
+            if (FIntPoint Cell; Ground.WorldToCell(Place,Cell)) Fixed[Index(Cell)]=true;
     // People with a job never step aside.
     for (TActorIterator<ATownServiceNPC> It(&World);It;++It)
-        if (FIntPoint Cell; Island.WorldToCell(It->GetActorLocation(),Cell)) Fixed[Index(Cell)]=true;
+        if (FIntPoint Cell; Ground.WorldToCell(It->GetActorLocation(),Cell)) Fixed[Index(Cell)]=true;
 }
 
 void FTownWalkMap::Reset()
@@ -53,7 +54,7 @@ void FTownWalkMap::Reset()
 bool FTownWalkMap::IsOpen(FIntPoint Cell) const
 {
     return Cell.X>=0 && Cell.Y>=0 && Cell.X<Size.X && Cell.Y<Size.Y && !Fixed[Index(Cell)] &&
-        Layout.IsValid() && Layout->IslandPiece(Cell).Item.IsNone();
+        Layout.IsValid() && (bRoom ? Layout->ActiveGrid()==Grid.Get() && Layout->At(Cell).Item.IsNone() : Layout->IslandPiece(Cell).Item.IsNone());
 }
 
 FIntPoint FTownWalkMap::CellAt(const FVector& World) const
@@ -122,7 +123,7 @@ bool FTownWalkMap::Find(const FVector& From,FIntPoint Goal,TArray<FVector>& Rout
             if (!IsOpen(To) || Done[Index(To)]) continue;
             // Never squeeze diagonally between two blocked corners.
             if (I>=4 && (!IsOpen(Node.Cell+FIntPoint(Steps[I].X,0)) || !IsOpen(Node.Cell+FIntPoint(0,Steps[I].Y)))) continue;
-            const float Step=(I<4 ? 1.f : 1.4142f)*(Layout->IslandPath(To)==ETownPath::Grass ? 1.f : RoadCost);
+            const float Step=(I<4 ? 1.f : 1.4142f)*(bRoom || Layout->IslandPath(To)==ETownPath::Grass ? 1.f : RoadCost);
             const float Total=Cost[Index(Node.Cell)]+Step;
             if (Total>=Cost[Index(To)]) continue;
             Cost[Index(To)]=Total;

@@ -6,6 +6,9 @@
 
 ## 최신 작업
 
+- 주민 한 명이 12~24시에 [몽글 카페](Docs/Cafe.md)에서 일하고, 집에 깨어 있는 주민은 [초대 없이 만난다](Docs/Residents.md). 마을 공통의 무작위는 `UTownIslandSubsystem::Stream(목적, 날짜)`로 뽑는다.
+- 새 섬은 [시드마다 강, 집, 시설의 자리가 다르다](Docs/Island.md#시드로-만드는-새-섬). 시드가 0인 기존 저장은 레벨 배치 그대로 연다. 배치 규칙을 바꾸면 이미 만든 섬이 움직이므로 `SubProject.Island.Plan`의 고정값을 고치지 않는다. 좌표를 고정해 쓰는 시험은 `-IslandSeed=0`으로 연다.
+- [현관문](Docs/Island.md#출입과-실내)은 드나드는 동안 `ATownDoorLeaf`가 대신 선다. 건물 모델을 고치면 `build_doors.py`도 다시 돌린다. [전시관](Docs/MuseumModels.md#방-구성)의 높은 벽과 시점은 `UTownGallerySubsystem`이 입장할 때 덧씌운다. 손님이 있는 집의 주민은 [집 안을 돌아다닌다](Docs/Residents.md).
 - [SUBPJ 공동 작업표](Docs/SubPJ.md)에 Claude 프로젝트 5개 스레드의 결론, 적용된 작업과 미구현 요구를 구분했다. Claude는 주민의 실내 생활과 대화 합류, 새 섬·초기 직원, 문과 전시관을 맡는다. 공용 파일은 수정 직전에 다시 읽는다.
 - Codex 쪽은 [Pip의 관절과 달리기](Docs/OrchardArt.md#플레이어-관절과-손도구), [야외 우클릭 드래그](Docs/Interaction.md), [폰과 손도구](Docs/Phone.md), [게임 달력](Docs/Residents.md)을 적용했다. [삽·돋보기·잠자리채](Docs/FieldTools.md)는 야외에서 E로 쓴다. R로 심을 식물과 뽑기를 바꾼다. v12에서 기준일, 마지막 저장 UTC, 식물과 당일 발굴·채집 기록을 더했다. 새 섬은 윈도우 날짜와 시각으로 시작하고, 종료 중에는 실제 하루가 게임 하루다.
 

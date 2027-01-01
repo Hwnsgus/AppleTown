@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "NPC/Character/TownNPCCharacter.h"
 #include "NPC/Dialogue/TownDialogue.h"
 #include "NPC/Personality/TownResidentData.h"
@@ -67,19 +68,63 @@ FText Words(ETownErrand Errand,ETownPersonality Who)
     default: return FText::GetEmpty();
     }
 }
+
+// What a host does next while a guest is around.
+enum class EHomeLife : uint8 { Sit, Look, Chat, Wander };
+
+TConstArrayView<EHomeLife> HomeLife(ETownPersonality Who)
+{
+    using E=EHomeLife;
+    static const E Lazy[]={E::Sit,E::Sit,E::Sit,E::Look,E::Chat},Diligent[]={E::Look,E::Look,E::Wander,E::Wander,E::Chat},
+        Chatty[]={E::Chat,E::Chat,E::Chat,E::Sit,E::Wander},Grumpy[]={E::Sit,E::Sit,E::Look,E::Wander},
+        Shy[]={E::Look,E::Wander,E::Sit,E::Look,E::Chat};
+    switch (Who)
+    {
+    case ETownPersonality::Lazy: return Lazy;
+    case ETownPersonality::Diligent: return Diligent;
+    case ETownPersonality::Chatty: return Chatty;
+    case ETownPersonality::Grumpy: return Grumpy;
+    default: return Shy;
+    }
+}
+
+FText Greeting(ETownPersonality Who)
+{
+    switch (Who)
+    {
+    case ETownPersonality::Lazy: return LOCTEXT("HelloLazy","왔어? 편하게 있어~");
+    case ETownPersonality::Diligent: return LOCTEXT("HelloDiligent","어서 와! 방금 치웠어.");
+    case ETownPersonality::Chatty: return LOCTEXT("HelloChatty","우와, 놀러 왔구나!");
+    case ETownPersonality::Grumpy: return LOCTEXT("HelloGrumpy","…신발은 털고 들어와.");
+    default: return LOCTEXT("HelloShy","아, 안녕… 어서 와.");
+    }
+}
+
+FText Company(ETownPersonality Who)
+{
+    switch (Who)
+    {
+    case ETownPersonality::Lazy: return LOCTEXT("NearLazy","같이 뒹굴래?");
+    case ETownPersonality::Diligent: return LOCTEXT("NearDiligent","뭐 필요한 거 있어?");
+    case ETownPersonality::Chatty: return LOCTEXT("NearChatty","있지, 뭐 보고 있어?");
+    case ETownPersonality::Grumpy: return LOCTEXT("NearGrumpy","…뭐 찾아?");
+    default: return LOCTEXT("NearShy","저기… 심심하지 않아?");
+    }
+}
 }
 
 TConstArrayView<ETownErrand> UTownRoutineSubsystem::Plan(ETownPersonality Personality,ETownPhase Phase)
 {
     using E=ETownErrand;
+    // Home comes first only for those who are in for the whole quarter. See IsAwake.
     static const E Home[]={E::Home};
-    static const E LazyDay[]={E::Nap,E::Nap,E::Stroll},LazyEvening[]={E::Cafe,E::Seat,E::Market};
+    static const E LazyDay[]={E::Nap,E::Nap,E::Stroll},LazyEvening[]={E::Cafe,E::Seat,E::Market,E::Home};
     static const E DiligentMorning[]={E::Stroll,E::Cafe,E::Market},DiligentDay[]={E::Admire,E::Admire,E::Stroll},
-        DiligentEvening[]={E::Seat,E::Seat,E::Stroll};
+        DiligentEvening[]={E::Seat,E::Seat,E::Stroll,E::Home};
     static const E ChattyMorning[]={E::Social,E::Social,E::Market},ChattyDay[]={E::Social,E::Social,E::Cafe},
-        ChattyEvening[]={E::Seat,E::Social};
+        ChattyEvening[]={E::Seat,E::Social,E::Home};
     static const E GrumpyDay[]={E::Yard},GrumpyEvening[]={E::Cafe,E::Admire,E::Market},GrumpyNight[]={E::Lamp,E::Lamp,E::Stroll};
-    static const E ShyMorning[]={E::Yard},ShyDay[]={E::Pond,E::Yard},ShyEvening[]={E::Quiet};
+    static const E ShyMorning[]={E::Yard},ShyDay[]={E::Pond,E::Yard,E::Home},ShyEvening[]={E::Quiet,E::Home};
     using P=ETownPhase;
     switch (Personality)
     {
@@ -194,6 +239,7 @@ void UTownRoutineSubsystem::Stop()
         Rooms->OnVacateRoom.RemoveAll(this);
     }
     Map.Reset();
+    Homes.Reset();
     Doors.Reset();
     Known.Reset();
 }
@@ -208,7 +254,11 @@ void UTownRoutineSubsystem::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
     GetWorld()->GetSubsystem<UTownNeighborSubsystem>()->TickConversations(Now());
-    for (auto* Resident : Residents()) Step(*Resident);
+    for (auto* Resident : Residents())
+    {
+        Step(*Resident);
+        if (Resident->Routine->HasGuest()) Watch(*Resident,DeltaTime);
+    }
 }
 
 void UTownRoutineSubsystem::Step(ATownNPCCharacter& Resident)
@@ -222,6 +272,11 @@ void UTownRoutineSubsystem::Step(ATownNPCCharacter& Resident)
         return;
     }
     if (Routine.Stance()==ETownStance::Away) return;
+    if (Routine.HasGuest() && !Routine.Route().IsEmpty())
+    {
+        WalkAtHome(Resident);
+        return;
+    }
     if (Routine.Stance()!=ETownStance::Walking)
     {
         if (Now()<Routine.Deadline()) return;
@@ -282,7 +337,9 @@ void UTownRoutineSubsystem::Decide(ATownNPCCharacter& Resident,bool bInstant)
 
 bool UTownRoutineSubsystem::Beside(const ATownNPCCharacter& Resident,const FTownFurnishing& Piece,FPlanStop& Stop) const
 {
-    const FTransform Pose=Decoration().PieceTransform(false,Piece);
+    const auto* Home=Resident.Routine->HasGuest() ? Homes.Find(Resident.Resident->Address) : nullptr;
+    const auto& Ground=Home ? *Home : Map;
+    const FTransform Pose=Decoration().PieceTransform(Home!=nullptr,Piece);
     const FVector Front=Pose.GetUnitAxis(EAxis::X);
     const FIntPoint Size=Piece.Size();
     double Best=-TNumericLimits<double>::Max();
@@ -292,10 +349,10 @@ bool UTownRoutineSubsystem::Beside(const ATownNPCCharacter& Resident,const FTown
             const FIntPoint Cell=Piece.Cell+FIntPoint(X,Y);
             // Leave the footprint itself free even after the piece is gone, so it can be put straight back.
             const bool bInside=X>=0 && Y>=0 && X<Size.X && Y<Size.Y;
-            if (bInside || !Map.IsOpen(Cell)) continue;
-            const FVector Offset=Map.Center(Cell)-Pose.GetLocation();
+            if (bInside || !Ground.IsOpen(Cell)) continue;
+            const FVector Offset=Ground.Center(Cell)-Pose.GetLocation();
             const double Score=(Offset.GetSafeNormal2D()|Front)*300.-Offset.Size2D()-
-                .1*FVector::Dist2D(Map.Center(Cell),Resident.GetActorLocation());
+                .1*FVector::Dist2D(Ground.Center(Cell),Resident.GetActorLocation());
             if (Score<=Best) continue;
             Best=Score;
             Stop.Cell=Cell;
@@ -642,7 +699,9 @@ void UTownRoutineSubsystem::GoIndoors(ATownNPCCharacter& Resident)
     Resident.SetActorHiddenInGame(true);
     Resident.TalkPoint->bEnabled=false;
     Resident.Routine->Release();
-    Resident.Routine->Arrive(ETownStance::Indoors,Soon(30,60),NAME_None);
+    // Somebody who comes home in the middle of the day stays for a while.
+    const bool bBed=IsBedtime(Resident.Resident->Personality,GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase());
+    Resident.Routine->Arrive(ETownStance::Indoors,bBed ? Soon(30,60) : Soon(90,180),NAME_None);
     if (GetWorld()->GetSubsystem<UTownRoomSubsystem>()->CurrentAddress()==Resident.Resident->Address) Welcome(Resident);
 }
 
@@ -656,7 +715,9 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
     Resident.SetActorHiddenInGame(false);
     Resident.TalkPoint->bEnabled=true;
     Resident.Routine->SetGuest(true);
-    Resident.Routine->Arrive(ETownStance::Indoors,Now()+30.,TownTopics::AtHome);
+    Resident.Routine->Arrive(ETownStance::Indoors,Soon(6,11),TownTopics::AtHome);
+    Homes.FindOrAdd(Resident.Resident->Address).Build(*GetWorld(),*Grid,Decoration());
+    if (!bSleepy) Resident.Routine->Say(Greeting(Resident.Resident->Personality),Now()+4.);
 
     // Use what the player furnished: a bed when sleepy, otherwise any seat.
     const auto Pieces=Decoration().Pieces(true);
@@ -668,7 +729,7 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
             const auto* Use=UseOf(Piece.Item);
             if (!Use || Use->bLie!=bBed || !Rest(Resident,true,Piece,0,bSleepy)) continue;
             Resident.Routine->SetOut(ETownErrand::Home,{},Piece,0,false);
-            Resident.Routine->Arrive(ETownStance::Indoors,Now()+30.,TownTopics::AtHome);
+            Resident.Routine->Arrive(ETownStance::Indoors,Soon(9,16),TownTopics::AtHome);
             return;
         }
     }
@@ -685,6 +746,7 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
         // Movement stays off, but nobody should walk through the host.
         Resident.SetActorEnableCollision(true);
         Resident.GetAbilitySystemComponent()->SetLooseGameplayTagCount(TownTags::Asleep,bSleepy ? 1 : 0);
+        if (const auto* Guest=bSleepy ? nullptr : GuestOf(Resident)) FaceTo(Resident,Guest->GetActorLocation());
         return;
     }
     // Every spot is furnished. The host squeezes out of sight.
@@ -722,9 +784,153 @@ void UTownRoutineSubsystem::TurnIn(ATownNPCCharacter& Resident)
     // A host goes to bed, or gets up, with the guest still in the room. The way out never asks for permission.
     Resident.Routine->SetDeadline(Now()+30.);
     const auto Phase=GetWorld()->GetSubsystem<UTownClockSubsystem>()->Phase();
-    if (Resident.IsHidden() || IsAsleepAtHome(Resident)==IsBedtime(Resident.Resident->Personality,Phase)) return;
+    if (Resident.IsHidden()) return;
+    if (IsAsleepAtHome(Resident)==IsBedtime(Resident.Resident->Personality,Phase))
+    {
+        if (!IsAsleepAtHome(Resident)) Potter(Resident);
+        return;
+    }
     GetUp(Resident,Resident.GetActorLocation());
     Welcome(Resident);
+}
+
+const AActor* UTownRoutineSubsystem::GuestOf(const ATownNPCCharacter& Resident) const
+{
+    const auto* Home=Homes.Find(Resident.Resident->Address);
+    const AActor* Nearest=nullptr;
+    double Best=TNumericLimits<double>::Max();
+    for (auto It=GetWorld()->GetPlayerControllerIterator();Home && It;++It)
+    {
+        const AActor* Guest=It->IsValid() ? (*It)->GetPawn() : nullptr;
+        if (!Guest || Home->CellAt(Guest->GetActorLocation()).X<0) continue;
+        const double Distance=FVector::DistSquared2D(Guest->GetActorLocation(),Resident.GetActorLocation());
+        if (Distance>=Best) continue;
+        Best=Distance;
+        Nearest=Guest;
+    }
+    return Nearest;
+}
+
+void UTownRoutineSubsystem::Potter(ATownNPCCharacter& Resident)
+{
+    const auto* Home=Homes.Find(Resident.Resident->Address);
+    if (!Home || !Home->IsReady()) return;
+    auto& Routine=*Resident.Routine;
+    const auto Before=Routine.Target();
+    FPlanStop Stop;
+    FVector From=Resident.GetActorLocation();
+    // Somebody who sits gets up on the free side. Boxed in by furniture they stay where they are.
+    if (!Before.Item.IsNone())
+    {
+        if (!Beside(Resident,Before,Stop)) return;
+        From=Home->Center(Stop.Cell);
+    }
+    const auto* Guest=GuestOf(Resident);
+    const FIntPoint Taken=Guest ? Home->CellAt(Guest->GetActorLocation()) : FIntPoint(-1,-1);
+    // Not in the doorway and not on the guest.
+    const auto IsGood=[&](FIntPoint Cell)
+    {
+        return Cell!=Taken && Home->IsOpen(Cell) && Decoration().CanPlace({TownItems::Lamp,Cell,0})!=ETownEditResult::Reserved;
+    };
+    const auto Near=[&](FIntPoint Middle,int32 Radius)
+    {
+        for (int32 Attempt=0;Attempt<12;++Attempt)
+            if (Home->FindOpenNear(Middle,Radius,Random,Stop.Cell) && IsGood(Stop.Cell)) return true;
+        return false;
+    };
+    TArray<EHomeLife,TInlineAllocator<8>> Options(HomeLife(Resident.Resident->Personality));
+    while (!Options.IsEmpty())
+    {
+        const int32 Pick=Random.RandRange(0,Options.Num()-1);
+        const auto Life=Options[Pick];
+        Options.RemoveAtSwap(Pick);
+        Stop=FPlanStop{};
+        bool bFound=false;
+        if (Life==EHomeLife::Sit || Life==EHomeLife::Look)
+        {
+            auto Pieces=Decoration().Pieces(true).FilterByPredicate([&](const FTownFurnishing& Piece)
+            {
+                const auto* Use=UseOf(Piece.Item);
+                return !(Piece==Before) && (Life==EHomeLife::Sit ? Use && !Use->bLie : !Use || Use->bLie);
+            });
+            if (!Pieces.IsEmpty() && Beside(Resident,Pieces[Random.RandRange(0,Pieces.Num()-1)],Stop) && IsGood(Stop.Cell))
+            {
+                bFound=true;
+                if (Life==EHomeLife::Sit) Stop.Seat=Random.RandRange(0,UseOf(Stop.Piece.Item)->Seats.Num()-1);
+            }
+        }
+        else if (Life==EHomeLife::Chat)
+            bFound=Guest && FVector::Dist2D(Guest->GetActorLocation(),Resident.GetActorLocation())>190. && Near(Taken,1);
+        else bFound=Near(Home->CellAt(From),3);
+        TArray<FVector> Route;
+        if (!bFound || !Home->Find(From,Stop.Cell,Route)) continue;
+        GetUp(Resident,From);
+        Routine.SetGuest(true);
+        Routine.SetOut(ETownErrand::Home,{},Stop.Piece,Stop.Seat,Life==EHomeLife::Chat);
+        Routine.Arrive(ETownStance::Indoors,Now()+30.,TownTopics::AtHome);
+        Routine.Reroute(MoveTemp(Route));
+        return;
+    }
+    Routine.SetDeadline(Soon(8,16));
+}
+
+void UTownRoutineSubsystem::WalkAtHome(ATownNPCCharacter& Resident)
+{
+    auto& Routine=*Resident.Routine;
+    const auto* Home=Homes.Find(Resident.Resident->Address);
+    const FVector Feet=Resident.GetActorLocation();
+    FVector Waypoint;
+    const bool bOn=Home && Routine.Next(Feet,Waypoint);
+    if (bOn && Home->IsOpen(Home->CellAt(Waypoint)) && !Routine.IsStuck(Feet,Now()))
+    {
+        Resident.AddMovementInput((Waypoint-Feet).GetSafeNormal2D());
+        return;
+    }
+    // The guest stands in the way, or has just put something down there.
+    if (bOn) Routine.Release();
+    SettleAtHome(Resident);
+}
+
+void UTownRoutineSubsystem::SettleAtHome(ATownNPCCharacter& Resident)
+{
+    auto& Routine=*Resident.Routine;
+    const auto Who=Resident.Resident->Personality;
+    const auto Piece=Routine.Target();
+    const int32 Seat=Routine.Seat();
+    const bool bChat=Routine.IsCurious();
+    Resident.GetCharacterMovement()->StopMovementImmediately();
+    Routine.Arrive(ETownStance::Indoors,Soon(9,18),TownTopics::AtHome);
+    if (!Piece.Item.IsNone() && Decoration().At(Piece.Cell)==Piece)
+    {
+        if (Seat!=INDEX_NONE && Rest(Resident,true,Piece,Seat,false))
+        {
+            Routine.SetDeadline(Soon(16,32));
+            Routine.Say(Words(ETownErrand::Seat,Who),Now()+3.5);
+            return;
+        }
+        FaceTo(Resident,Decoration().PieceTransform(true,Piece).GetLocation());
+        Routine.Say(Words(ETownErrand::Admire,Who),Now()+3.5);
+    }
+    else if (const auto* Guest=bChat ? GuestOf(Resident) : nullptr)
+    {
+        FaceTo(Resident,Guest->GetActorLocation());
+        Routine.Say(Company(Who),Now()+4.);
+    }
+    // Only somebody who sits keeps the piece for themselves.
+    Routine.Release();
+    Routine.Arrive(ETownStance::Indoors,Routine.Deadline(),TownTopics::AtHome);
+}
+
+void UTownRoutineSubsystem::Watch(ATownNPCCharacter& Resident,float Seconds) const
+{
+    const auto* ASC=Resident.GetAbilitySystemComponent();
+    const auto& Routine=*Resident.Routine;
+    if (!Routine.Route().IsEmpty() || Resident.IsHidden() || !Routine.Target().Item.IsNone() ||
+        ASC->HasMatchingGameplayTag(TownTags::Asleep) || ASC->HasMatchingGameplayTag(TownTags::Resting)) return;
+    const auto* Guest=GuestOf(Resident);
+    const FVector Way=Guest ? (Guest->GetActorLocation()-Resident.GetActorLocation())*FVector(1,1,0) : FVector::ZeroVector;
+    if (Way.Size()<20. || Way.Size()>260.) return;
+    Resident.SetActorRotation(FMath::RInterpTo(Resident.GetActorRotation(),FRotator(0,Way.Rotation().Yaw,0),Seconds,5.f));
 }
 
 void UTownRoutineSubsystem::OnPhase(int32 Day,ETownPhase Phase)
@@ -760,6 +966,13 @@ void UTownRoutineSubsystem::OnLayout()
         const bool bHome=Routine.Stance()==ETownStance::Indoors;
         const auto Current=!bHome ? Decoration().IslandPiece(Piece.Cell) : bInRoom ? Decoration().At(Piece.Cell) : FTownFurnishing{};
         if (Current==Piece) continue;
+        if (bHome && !Routine.Route().IsEmpty())
+        {
+            // On the way there. Nothing to jump up from yet.
+            Routine.Release();
+            Routine.Arrive(ETownStance::Indoors,Soon(2,4),TownTopics::AtHome);
+            continue;
+        }
         // The player took or turned the piece in use.
         if (bHome)
         {
@@ -825,6 +1038,7 @@ void UTownRoutineSubsystem::OnVacated()
         if (Door) Hold(*Resident,Door->Landing(),Resident->GetActorRotation());
         Resident->SetActorHiddenInGame(true);
         Resident->TalkPoint->bEnabled=false;
+        Homes.Remove(Resident->Resident->Address);
         Resident->Routine->Arrive(ETownStance::Indoors,Soon(12,40),NAME_None);
     }
 }

@@ -4,10 +4,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Core/Inventory/TownInventoryComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "Object/Building/TownDoor.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Player/Input/TownController.h"
+#include "Town/Environment/TownIslandSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "TimerManager.h"
 
@@ -67,6 +70,14 @@ void Visit(UWorld* World,bool bVerify)
         return Fail(TEXT("version, order, contents or unknown slot"));
     if (!bUpgrade && (Book->Count()!=10 || Saves->PendingGifts()!=0 || Bag->Count(TownItems::Chair)!=6))
         return Fail(TEXT("new game or repeated starter"));
+    // An island from before the seeds keeps the village of the level. A new one grows from its seed, also after a relaunch.
+    const int32 Seed=World->GetSubsystem<UTownIslandSubsystem>()->Seed();
+    bool bMoved=false;
+    for (TActorIterator<ATownDoor> It(World);It;++It)
+        if (!It->bExit && It->Address==TEXT("Miso"))
+            bMoved=FVector::Dist2D(It->GetActorLocation(),FVector(1300,0,0))>1.;
+    if (Seed!=OnDisk->IslandSeed || bMoved!=(Seed>0) || (bUpgrade && OldVersion<11 && Seed!=0)) return Fail(TEXT("the village is not where it was"));
+    UE_LOG(LogTemp,Display,TEXT("CatalogProfile island %d"),Seed);
     UE_LOG(LogTemp,Display,TEXT("CatalogProfile v%d to v%d %s OK, %d known"),OldVersion,OnDisk->Version,
         bRead ? TEXT("relaunch") : TEXT("autosave"),Book->Count());
     FPlatformMisc::RequestExit(false);

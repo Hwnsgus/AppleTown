@@ -610,4 +610,170 @@ bool FTownVisitTest::RunTest(const FString& Parameters)
     ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
     return true;
 }
+
+namespace TownHostTest
+{
+struct FDay
+{
+    double Deadline=FPlatformTime::Seconds()+75;
+    double Next=.4;
+    double Until=0;
+    int32 Phase=0;
+    FVector Last=FVector::ZeroVector;
+    FIntPoint Chair=FIntPoint(0,0);
+    int32 Walks=0;
+    bool bWalking=false;
+    bool bSat=false;
+    bool bStood=false;
+};
+}
+
+DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTownStayWithAHost,FAutomationTestBase*,Test,TSharedPtr<TownHostTest::FDay>,Day);
+
+bool FTownStayWithAHost::Update()
+{
+    if (FPlatformTime::Seconds()>Day->Deadline)
+    {
+        Test->AddError(FString::Printf(TEXT("The host timed out in phase %d after %d walks, sat %d, stood %d"),Day->Phase,Day->Walks,Day->bSat,Day->bStood));
+        return true;
+    }
+    UWorld* World=GEditor->PlayWorld;
+    if (!World || !World->HasBegunPlay() || World->GetTimeSeconds()<Day->Next) return false;
+    auto* PC=World->GetFirstPlayerController();
+    auto* Player=PC ? PC->GetPawn<ATownPlayerCharacter>() : nullptr;
+    if (!Test->TestNotNull(TEXT("Player"),Player)) return true;
+    auto* Routines=World->GetSubsystem<UTownRoutineSubsystem>();
+    auto* Rooms=World->GetSubsystem<UTownRoomSubsystem>();
+    auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
+    if (Rooms->IsChangingRooms()) return false;
+    auto* Miso=World->GetSubsystem<UTownNeighborSubsystem>()->ResidentAt(TEXT("Miso"));
+    auto& Routine=*Miso->Routine;
+    auto* ASC=Miso->GetAbilitySystemComponent();
+    const auto Use=[&](FName Address)
+    {
+        for (TActorIterator<ATownDoor> It(World);It;++It)
+        {
+            if (It->bExit!=Address.IsNone() || (!It->bExit && It->Address!=Address)) continue;
+            FVector Place=It->bExit ? It->Point->GetComponentLocation()+FVector(79,0,0) : It->Landing();
+            if (!It->bExit) Place.Z=92;
+            Player->SetActorLocation(Place,false,nullptr,ETeleportType::TeleportPhysics);
+            Player->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
+            return Rooms->IsChangingRooms();
+        }
+        return false;
+    };
+    const auto Wait=[&](float Seconds)
+    {
+        ++Day->Phase;
+        Day->Next=World->GetTimeSeconds()+Seconds;
+        return false;
+    };
+    const auto Put=[&](FName Item,FIntPoint Cell)
+    {
+        Player->Inventory->TryAdd(Item,1);
+        return Layout->Place(Player,Player->Inventory->FindSlot(Item),{Item,Cell,0})==ETownEditResult::Ok;
+    };
+    // Watches one visit. Nothing may stand still for good, leave the room or turn invisible.
+    const auto Observe=[&]
+    {
+        FIntPoint Cell;
+        if (!Rooms->CurrentGrid()->WorldToCell(Miso->GetActorLocation(),Cell) || Miso->IsHidden() || !Routine.HasGuest() || Routine.Stance()!=ETownStance::Indoors)
+            Test->AddError(FString::Printf(TEXT("The host left the room at %s"),*Miso->GetActorLocation().ToString()));
+        const bool bMoving=!Routine.Route().IsEmpty();
+        if (bMoving && Miso->GetVelocity().Size2D()>20. && !Day->bWalking)
+        {
+            Day->bWalking=true;
+            ++Day->Walks;
+        }
+        if (!bMoving)
+        {
+            Day->bWalking=false;
+            (ASC->HasMatchingGameplayTag(TownTags::Resting) ? Day->bSat : Day->bStood)=true;
+            // No need to wait for the next idea.
+            Routine.SetDeadline(FMath::Min(Routine.Deadline(),World->GetTimeSeconds()+.6));
+        }
+    };
+    switch (Day->Phase)
+    {
+    case 0:
+        Routines->Start();
+        Routines->Send(*Miso,ETownErrand::Home,true);
+        Test->TestTrue(TEXT("Visit Miso"),Use(TEXT("Miso")));
+        return Wait(.6f);
+    case 1:
+        Test->TestTrue(TEXT("A greeting at the door"),Rooms->CurrentAddress()==TEXT("Miso") && Routine.HasGuest() && !Routine.Bubble(World->GetTimeSeconds()).IsEmpty());
+        // An empty room first. The guest steps out of the way.
+        Player->SetActorLocation(Rooms->CurrentGrid()->CellCenter({1,5})+FVector(0,0,92),false,nullptr,ETeleportType::TeleportPhysics);
+        World->GetWorldSettings()->SetTimeDilation(3.f);
+        return Wait(.1f);
+    case 2:
+        Observe();
+        if (Day->Walks<3) return false;
+        Test->TestTrue(TEXT("Moves about in an empty room"),Day->bStood && !Day->bSat);
+        return Wait(0.f);
+    case 3:
+    {
+        // Chairs along the wall, away from wherever the host is now.
+        FIntPoint Cell;
+        Rooms->CurrentGrid()->WorldToCell(Miso->GetActorLocation(),Cell);
+        Day->Chair=Cell.X<4 ? FIntPoint(6,1) : FIntPoint(1,1);
+        Test->TestTrue(TEXT("Furnish"),Put(TownItems::Chair,Day->Chair) && Put(TownItems::Lamp,Day->Chair+FIntPoint(0,2)));
+        Day->bSat=Day->bStood=false;
+        Day->Walks=0;
+        return Wait(0.f);
+    }
+    case 4:
+        Observe();
+        if (!ASC->HasMatchingGameplayTag(TownTags::Resting)) return false;
+        Test->TestTrue(TEXT("Sits on the new chair"),Routine.Target().Item==TownItems::Chair && Routine.Target().Cell==Day->Chair);
+        // Talking keeps the host in the seat.
+        ASC->AddLooseGameplayTag(TownTags::Talking);
+        Day->Last=Miso->GetActorLocation();
+        Routine.SetDeadline(0);
+        return Wait(1.5f);
+    case 5:
+        Test->TestTrue(TEXT("Nobody walks off in the middle of a talk"),Miso->GetActorLocation().Equals(Day->Last,1.));
+        ASC->RemoveLooseGameplayTag(TownTags::Talking);
+        Day->bStood=false;
+        return Wait(0.f);
+    case 6:
+        Observe();
+        if (!Day->bStood) return false;
+        Test->TestFalse(TEXT("Gets up again"),ASC->HasMatchingGameplayTag(TownTags::Resting));
+        Day->bSat=false;
+        return Wait(0.f);
+    case 7:
+        Observe();
+        if (!Day->bSat) return false;
+        Test->TestTrue(TEXT("The chair is taken away"),Layout->Take(Player,Day->Chair)==ETownEditResult::Ok);
+        Test->TestTrue(TEXT("Up in surprise, still at home"),!ASC->HasMatchingGameplayTag(TownTags::Resting) && Routine.HasGuest() && Routine.Target().Item.IsNone());
+        return Wait(.2f);
+    case 8:
+        // Leave while the host is on the way somewhere.
+        Observe();
+        if (!Day->bWalking) return false;
+        World->GetWorldSettings()->SetTimeDilation(1.f);
+        Test->TestTrue(TEXT("Out while the host is walking"),Use(NAME_None));
+        return Wait(.6f);
+    case 9:
+        Test->TestTrue(TEXT("Back to normal behind the closed door"),Rooms->CurrentAddress().IsNone() && Miso->IsHidden() && !Routine.HasGuest() &&
+            Routine.Stance()==ETownStance::Indoors && Routine.Route().IsEmpty() && !ASC->HasMatchingGameplayTag(TownTags::Talking) && !ASC->HasMatchingGameplayTag(TownTags::Resting));
+        Test->TestTrue(TEXT("And out for a walk"),Routines->Send(*Miso,ETownErrand::Stroll) && !Miso->IsHidden());
+        Routines->Stop();
+        return true;
+    default: return true;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownHostTest,"SubProject.Residents.HostPIE",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FTownHostTest::RunTest(const FString& Parameters)
+{
+    FAutomationEditorCommonUtils::LoadMap(FPaths::ProjectContentDir()/TEXT("SubProject/Town/Orchard/L_Orchard.umap"));
+    ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
+    ADD_LATENT_AUTOMATION_COMMAND(FTownStayWithAHost(this,MakeShared<TownHostTest::FDay>()));
+    ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+    return true;
+}
 #endif

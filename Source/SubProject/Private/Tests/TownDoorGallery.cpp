@@ -5,6 +5,8 @@
 #include "AbilitySystemComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
 #include "Core/Interaction/TownInteractionPoint.h"
+#include "Core/Inventory/TownInventoryComponent.h"
+#include "Core/Inventory/TownItems.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/FileManager.h"
@@ -18,6 +20,7 @@
 #include "Player/Input/TownController.h"
 #include "Player/UI/TownHUD.h"
 #include "TimerManager.h"
+#include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Harvest/TownForageSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "UnrealClient.h"
@@ -117,6 +120,35 @@ void Stage(UWorld* World,int32 Step)
         Later(.3f);
         break;
     case 11: Snap(TEXT("NeighbourIn"),.5f); break;
+    case 12:
+        // At home with a guest.
+        Routines->Send(*Nari,ETownErrand::Home,true);
+        Stand(Home->Landing(),Home->GetActorLocation());
+        Later(.3f);
+        break;
+    case 13:
+        User->GetAbilitySystemComponent()->TryActivateAbilityByClass(UTownInteractAbility::StaticClass());
+        Later(1.3f);
+        break;
+    case 14: Snap(TEXT("HostHello")); break;
+    case 15:
+    {
+        auto* Layout=World->GetSubsystem<UTownDecorationSubsystem>();
+        const struct { FName Key; FIntPoint Value; } Things[]={{TownItems::Sofa,{1,1}},{TownItems::Chair,{6,2}},{TownItems::Planter,{6,0}},{TownItems::Lamp,{0,1}},{TownItems::Shelf,{3,0}}};
+        for (const auto& Thing : Things)
+        {
+            User->Inventory->TryAdd(Thing.Key,1);
+            Layout->Place(User,User->Inventory->FindSlot(Thing.Key),{Thing.Key,Thing.Value,0});
+        }
+        Later(.2f);
+        break;
+    }
+    case 16: case 18: case 20: case 22:
+        // Whatever comes to mind next.
+        Nari->Routine->SetDeadline(0);
+        Later(2.6f);
+        break;
+    case 17: case 19: case 21: case 23: Snap(FString::Printf(TEXT("Host%d"),(Step-Count*2-15)/2)); break;
     default:
         UE_LOG(LogTemp,Display,TEXT("DoorGallery finished"));
         FPlatformMisc::RequestExit(false);

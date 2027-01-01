@@ -57,6 +57,8 @@ private:
 
     bool bRunning=false;
     FTownWalkMap Map;
+    // The rooms of residents who have a guest, by address.
+    TMap<FName,FTownWalkMap> Homes;
     FRandomStream Random;
     TMap<FName,TWeakObjectPtr<ATownDoor>> Doors;
     TMap<FIntPoint,FTownFurnishing> Known;
@@ -86,6 +88,13 @@ private:
     void GoIndoors(ATownNPCCharacter& Resident);
     void Welcome(ATownNPCCharacter& Resident);
     void TurnIn(ATownNPCCharacter& Resident);
+    // At home with a guest: walks over to a seat, to something worth looking at, to the guest, or just about.
+    void Potter(ATownNPCCharacter& Resident);
+    void WalkAtHome(ATownNPCCharacter& Resident);
+    void SettleAtHome(ATownNPCCharacter& Resident);
+    void Watch(ATownNPCCharacter& Resident,float Seconds) const;
+    // Whoever visits this resident and stands closest, or nobody.
+    const AActor* GuestOf(const ATownNPCCharacter& Resident) const;
     void FaceTo(ATownNPCCharacter& Resident,const FVector& Point) const;
     FVector StandingSpot(const ATownNPCCharacter& Resident) const;
 

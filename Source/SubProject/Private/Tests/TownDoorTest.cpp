@@ -163,11 +163,12 @@ bool FTownUseDoors::Update()
         return Wait(1.f);
     case 11:
         Test->TestTrue(TEXT("Shut after Miso"),!ATownDoorLeaf::Find(*Home) && Home->Model->IsVisible());
-        Test->TestTrue(TEXT("Out again"),Routines->Send(*Miso,ETownErrand::Stroll) && !Miso->IsHidden() && ATownDoorLeaf::Find(*Home));
+        Test->TestTrue(TEXT("Out again"),Routines->SendTo(*Miso,ETownErrand::Stroll,Home->Landing()+Home->GetActorForwardVector()*300.) &&
+            !Miso->IsHidden() && ATownDoorLeaf::Find(*Home));
         Test->TestTrue(TEXT("From the doorstep"),FVector::Dist2D(Miso->GetActorLocation(),ATownDoorLeaf::Step(*Home))<5.);
         return Wait(1.6f);
     case 12:
-        Test->TestTrue(TEXT("On the way"),FVector::Dist2D(Miso->GetActorLocation(),ATownDoorLeaf::Step(*Home))>80.);
+        Test->TestTrue(FString::Printf(TEXT("On the way, %s from %s"),*Miso->GetActorLocation().ToString(),*Home->Landing().ToString()),FVector::Dist2D(Miso->GetActorLocation(),ATownDoorLeaf::Step(*Home))>80.);
         // Skipped time shows nobody at the door.
         Routines->Send(*Miso,ETownErrand::Home,true);
         Test->TestTrue(TEXT("Nothing moves for an instant arrival"),Routines->IsHome(*Miso) && Miso->IsHidden());
