@@ -14,6 +14,7 @@ public:
     virtual FString InitNewPlayer(APlayerController* NewPlayer,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal=TEXT("")) override;
     virtual void StartPlay() override;
     virtual void PostLogin(APlayerController* NewPlayer) override;
+    virtual void Logout(AController* Exiting) override;
     virtual void ChangeName(AController* Player,const FString& Name,bool bNameChange) override;
     virtual APawn* SpawnDefaultPawnFor_Implementation(AController* NewPlayer,AActor* StartSpot) override;
 };

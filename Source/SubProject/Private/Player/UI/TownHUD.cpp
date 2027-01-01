@@ -210,11 +210,26 @@ void ATownHUD::DrawSleep(ATownController* PC,ATownCharacterBase* User)
     }
 }
 
+// In bed while others are still up.
+void ATownHUD::DrawWaiting(ATownController* PC,float PromptY)
+{
+    FBagCanvas UI(*this,Canvas,PC);
+    const auto* Rest=GetWorld()->GetSubsystem<UTownRestSubsystem>();
+    const int32 All=Rest->People(),Down=Rest->InBed();
+    const float X=UI.Width*.5f-210,Y=PromptY-150;
+    UI.Box(X-3,Y+5,426,110,34,Ink);
+    UI.Box(X,Y,420,106,32,Cream);
+    for (int32 I=0;I<All;++I) UI.Box(X+210+(I-.5f*(All-1))*34-11,Y+14,22,22,11,I<Down ? Teal : Mist);
+    UI.Text(FString::Printf(TEXT("%d명 중 %d명이 누웠어요"),All,Down),X+210,Y+54,23,Ink,380);
+    UI.Text(Down>=All ? TEXT("모두 잘 자요!") : TEXT("모두 누우면 다음 날 아침이 와요"),X+210,Y+84,17,Teal,380);
+}
+
 void ATownHUD::DrawBubbles(ATownController* PC,ATownCharacterBase* User)
 {
     FBagCanvas UI(*this,Canvas,PC);
     const auto* Active=GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User);
-    TArray<FBox2D> Taken;
+    // Words go above a name.
+    TArray<FBox2D> Taken=DrawNames(PC,User);
     for (const auto* Resident : GetWorld()->GetSubsystem<UTownNeighborSubsystem>()->Residents())
     {
         if (Resident->IsHidden() || (Active && Active->GetOwner()==Resident) ||
@@ -274,6 +289,12 @@ void ATownHUD::DrawHUD()
     }
     if (const FText Notice=GetGameInstance()->GetSubsystem<UTownSessionSubsystem>()->TakeNotice(); !Notice.IsEmpty())
         GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Notice,TEXT("Full"));
+    if (PC->IsNaming())
+    {
+        DrawNaming(PC);
+        DrawMessage(PC);
+        return;
+    }
     if (PC->IsReadingCatalog())
     {
         DrawCatalog(PC,User);
@@ -326,7 +347,7 @@ void ATownHUD::DrawHUD()
         UI.Icon(Icons.FindRef(TownItems::Rod),115,H-55,40);
     }
     auto* Manager = GetWorld()->GetSubsystem<UTownInteractionSubsystem>();
-    const FText Prompt = Manager->GetPrompt(User);
+    const FText Prompt = Rest->IsWaiting(User) ? NSLOCTEXT("Town","UpAgain","일어나기") : Manager->GetPrompt(User);
     const auto* Active = Manager->ActivePoint(User);
     if (!Active && !bIndoors && !PC->bBagOpen)
     {
@@ -347,6 +368,7 @@ void ATownHUD::DrawHUD()
     else if (Manager->NeedsRodHint(User))
         UI.Prompt(TEXT("I"),TEXT("가방에서 낚싯대 장착하기"),W*.5f,PromptY,313);
     if (Rest->IsChoosing(User)) DrawSleep(PC,User);
+    if (Rest->IsWaiting(User)) DrawWaiting(PC,PromptY);
     if (Active)
     {
         if (bSpeaking)

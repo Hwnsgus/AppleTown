@@ -13,7 +13,9 @@ public:
     void Display(class UStaticMesh* Mesh, const FTransform& Pose, class UMaterialInterface* Finish);
     // Adds what this kind of furniture can do. A bed offers sleep, a bench offers crafting and a lamp gives light.
     void Equip(FName Item);
+    FName Item() const { return Kind; }
 private:
+    FName Kind;
     UPROPERTY()
     TObjectPtr<class UStaticMeshComponent> Model;
 

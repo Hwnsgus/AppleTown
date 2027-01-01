@@ -13,7 +13,8 @@ class SUBPROJECT_API UTownNameField : public ULocalPlayerSubsystem
 public:
     virtual void Deinitialize() override;
 
-    void Begin(const FString& Initial);
+    // The hint stands in the empty field. Whoever begins hears about Enter and Escape.
+    void Begin(const FString& Initial,const FText& Hint,FSimpleDelegate Enter,FSimpleDelegate Escape);
     void Finish();
     bool IsOpen() const { return bOpen; }
     FString Text() const;
@@ -26,6 +27,7 @@ public:
     // Closes a field whose page has disappeared.
     void Sweep();
 
+    // The keys of whoever began last.
     FSimpleDelegate OnEnter;
     FSimpleDelegate OnEscape;
 

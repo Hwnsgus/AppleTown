@@ -6,12 +6,11 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/GameSession.h"
-#include "GameFramework/GameStateBase.h"
-#include "GameFramework/PlayerState.h"
 #include "NPC/Schedule/TownRoutineSubsystem.h"
 #include "Town/Harvest/TownForageSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownGameState.h"
+#include "Town/Session/TownNameSubsystem.h"
 #include "Town/Session/TownSessionSubsystem.h"
 #include "Town/Session/TownVisitSubsystem.h"
 
@@ -45,23 +44,19 @@ FString ATownGameMode::InitNewPlayer(APlayerController* NewPlayer,const FUniqueN
 
 void ATownGameMode::PostLogin(APlayerController* NewPlayer)
 {
-    if (NewPlayer->PlayerState)
-    {
-        // Until there is a way to choose a name. Whatever a computer sends along is not used.
-        FString Name=TEXT("방장");
-        TSet<FString> Used;
-        for (const APlayerState* Other : GameState->PlayerArray)
-            if (Other && Other!=NewPlayer->PlayerState) Used.Add(Other->GetPlayerName());
-        for (int32 Number=1;!NewPlayer->IsLocalController() && (Number==1 || Used.Contains(Name));++Number)
-            Name=FString::Printf(TEXT("손님 %d"),Number);
-        Super::ChangeName(NewPlayer,Name,false);
-    }
+    GetWorld()->GetSubsystem<UTownNameSubsystem>()->Welcome(*NewPlayer);
     Super::PostLogin(NewPlayer);
+}
+
+void ATownGameMode::Logout(AController* Exiting)
+{
+    if (auto* Names=GetWorld()->GetSubsystem<UTownNameSubsystem>(); Names && Exiting) Names->Farewell(*Exiting);
+    Super::Logout(Exiting);
 }
 
 void ATownGameMode::ChangeName(AController* Player,const FString& Name,bool bNameChange)
 {
-    // The names above are the only ones.
+    // Whatever a computer sends along is not used. See UTownNameSubsystem.
 }
 
 APawn* ATownGameMode::SpawnDefaultPawnFor_Implementation(AController* NewPlayer,AActor* StartSpot)

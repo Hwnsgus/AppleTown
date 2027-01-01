@@ -7,6 +7,7 @@
 
 class UGameplayAbility;
 class UTownAttributeSet;
+class UTownBerthComponent;
 
 UCLASS(Abstract, Blueprintable)
 class SUBPROJECT_API ATownCharacterBase : public ACharacter, public IAbilitySystemInterface
@@ -18,6 +19,10 @@ public:
     virtual void OnConstruction(const FTransform& Transform) override;
     virtual void Tick(float DeltaSeconds) override;
     FVector RodTip() const { return Pose.RodTip(); }
+    // Null for residents, who really go where they rest.
+    const UTownBerthComponent* GetBerth() const { return Berth; }
+    // Just above the head, wherever this person is seen.
+    FVector HeadSpot() const;
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Appearance")
     TSoftObjectPtr<UTownLook> Look;
@@ -62,6 +67,8 @@ protected:
     // Players only.
     UPROPERTY()
     TObjectPtr<class UTownHostLineComponent> HostLine;
+    UPROPERTY()
+    TObjectPtr<UTownBerthComponent> Berth;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "GAS")
     TObjectPtr<UAbilitySystemComponent> AbilitySystem;

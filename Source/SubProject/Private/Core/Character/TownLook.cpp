@@ -1,4 +1,5 @@
 #include "Core/Character/TownLook.h"
+#include "Core/Character/TownBerthComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -103,9 +104,11 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     const float Breath=bAsleep ? FMath::Sin(Time*1.5f) : 0.f;
     const float Float=bFlying ? Awake*(5.f*FMath::Sin(Time*3.3f)+4.f) : 0.f;
     const bool bTalking=ASC->HasMatchingGameplayTag(TownTags::Talking);
-    const int32 Tool=TownFieldTools::Equipped(*ASC);
+    const auto* Bed=Owner.GetBerth();
+    const bool bInBed=Bed && Bed->IsTaken();
+    const int32 Tool=bInBed ? INDEX_NONE : TownFieldTools::Equipped(*ASC);
     const bool bEquipped=Tool!=INDEX_NONE;
-    const bool bRod=ASC->HasMatchingGameplayTag(TownTags::Rod);
+    const bool bRod=!bInBed && ASC->HasMatchingGameplayTag(TownTags::Rod);
     const bool bFishing=ASC->HasMatchingGameplayTag(TownTags::Fishing);
     CastAngle=FMath::FInterpTo(CastAngle,bFishing?1.f:0.f,Seconds,8.f);
     auto At=[this](FName Name){return Parts.FindChecked(Name).Get();};
@@ -114,8 +117,16 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     const float Sweep=Tool==3 ? Stroke : 0.f;
     const float Lean=-4.f*Speed-8.f*Run-15.f*Stroke+11.f*Sweep;
     const float Bounce=bArticulated ? (4.5f*Run+1.8f)*Stride*Stride-.6f*Speed : 3.4f*FMath::Abs(Stride);
-    At(TEXT("Body"))->SetRelativeLocation(Rest*(1.f-Lie)+FVector(62.f*Lie,0,Float+Bounce+Lie*(Breath-88.f)));
-    At(TEXT("Body"))->SetRelativeRotation(FRotator(Lean+90.f*Lie,3.4f*Stride,2.6f*Stride));
+    FTransform Body(FRotator(Lean+90.f*Lie,3.4f*Stride,2.6f*Stride),Rest*(1.f-Lie)+FVector(62.f*Lie,0,Float+Bounce+Lie*(Breath-88.f)));
+    if (bInBed) Berth=Bed->Pose();
+    if (Berth)
+    {
+        // Seen in the bed, although the character still stands next to it.
+        const float There=FMath::Max(Sit,Lie);
+        if (!bInBed && There<.02f) Berth.Reset();
+        else Body.Blend(Body,(Body*(*Berth)).GetRelativeTransform(Owner.GetActorTransform()),There);
+    }
+    At(TEXT("Body"))->SetRelativeLocationAndRotation(Body.GetLocation(),Body.GetRotation());
     At(TEXT("Head"))->SetRelativeRotation(FRotator(7.f+FMath::Sin(Time*(bTalking?7.f:2.1f))*(bTalking?4.f:1.6f)+(bAsleep ? -15.f*(1.f-Lie)+3.f*Breath : 0.f),
         -3.4f*Stride,1.75f*FMath::Sin(Time*1.9f)-2.f*Stride));
     const float Blink=bAsleep ? .09f : FMath::Clamp(FMath::Abs(FMath::Fmod(Time,3.87f)-.13f)*14.f,.09f,1.f);

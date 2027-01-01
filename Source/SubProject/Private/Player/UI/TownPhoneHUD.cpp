@@ -11,6 +11,7 @@
 #include "Player/UI/TownCanvas.h"
 #include "Town/Housing/TownStorageSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
+#include "Town/Session/TownNameSubsystem.h"
 
 namespace TownPhoneUI
 {
@@ -58,8 +59,16 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
     const auto RowColor=FLinearColor::FromSRGBColor(FColor(43,78,78));
     UI.Box(X-5,Y-4,W+10,H+11,44,Ink);
     UI.Box(X,Y,W,H,40,Glass);
-    UI.Box(X+26,Y+29,12,12,6,Coral);
-    UI.Text(TEXT("사과마을"),X+93,Y+35,21,Cream,96);
+    // My own name, which others see over my head.
+    {
+        const FString Name=UTownNameSubsystem::Chosen(User);
+        const bool bHover=UI.Hover(X+20,Y+18,166,34);
+        UI.Box(X+20,Y+18,166,34,16,bHover ? Honey : RowColor);
+        UI.Box(X+24,Y+22,46,26,12,Mint);
+        UI.Text(TEXT("이름"),X+47,Y+35,15,Ink,40);
+        UI.Text(Name.IsEmpty() ? TEXT("정하기") : Name,X+126,Y+35,18,bHover ? Ink : Cream,104);
+        UI.Hit(TEXT("PhoneName"),X+20,Y+18,166,34);
+    }
     UI.Text(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Label().ToString(),X+W-110,Y+35,17,Hush,170);
     // The tools below stay where they are when the list grows.
     const float Pitch=FMath::Min(59.f,306.f/Apps.Num()),Tall=Pitch-6;

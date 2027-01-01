@@ -37,6 +37,7 @@ void ATownFurniture::Display(UStaticMesh* Mesh, const FTransform& Pose, UMateria
 
 void ATownFurniture::Equip(FName Item)
 {
+    Kind=Item;
     const int32 GlowHeight=Item==TownItems::Lamp ? 217 : Item==TownItems::Campfire ? 62 :
         Item==TownItems::TulipLight ? 135 : Item==TownItems::StarLantern ? 54 : Item==TownItems::FloorLight ? 32 : 0;
     if (GlowHeight)

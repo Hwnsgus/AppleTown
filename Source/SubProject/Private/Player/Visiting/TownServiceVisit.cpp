@@ -22,14 +22,6 @@
 
 #define LOCTEXT_NAMESPACE "TownService"
 
-void UTownServiceVisit::Initialize(FSubsystemCollectionBase& Collection)
-{
-    Super::Initialize(Collection);
-    auto* Field=Collection.InitializeDependency<UTownNameField>();
-    Field->OnEnter.BindUObject(this,&ThisClass::Submit);
-    Field->OnEscape.BindUObject(this,&ThisClass::Leave);
-}
-
 ATownCharacterBase* UTownServiceVisit::User() const
 {
     const auto* PC=GetLocalPlayer()->GetPlayerController(GetWorld());
@@ -64,7 +56,8 @@ ETownServicePage UTownServiceVisit::Page()
 void UTownServiceVisit::Turn(ETownServicePage Next,FName Topic)
 {
     auto* Field=GetLocalPlayer()->GetSubsystem<UTownNameField>();
-    if (Next==ETownServicePage::Name) Field->Begin(PickedName);
+    if (Next==ETownServicePage::Name) Field->Begin(PickedName,NSLOCTEXT("TownDesk","NameHint","가게 이름을 써 주세요"),
+        FSimpleDelegate::CreateUObject(this,&ThisClass::Submit),FSimpleDelegate::CreateUObject(this,&ThisClass::Leave));
     else Field->Finish();
     Current=Next;
     if (auto* NPC=Host()) Speech=FText::Format(NPC->Manager->Say(User(),Topic),FText::FromString(PickedName));

@@ -74,6 +74,7 @@ UTownOrchardSave* Filled()
     Person.DiscoveredFurniture={TownItems::Chair,TownItems::Table};
     Person.DiscoveredFinds={TownItems::Koi};
     Person.Visitor=FGuid(1,2,3,4);
+    Person.Name=TEXT("토리");
     return Save;
 }
 
@@ -118,7 +119,7 @@ bool FTownSaveFormatTest::RunTest(const FString& Parameters)
         TestEqual(Name+TEXT(" island"),Differences(Back->Island,Full->Island),0);
         // Files from before visits have no number to be told apart by. One is made up later.
         auto Person=Full->Personal;
-        if (Number<13) Person.Visitor.Invalidate();
+        if (Number<13) { Person.Visitor.Invalidate(); Person.Name.Reset(); }
         TestEqual(Name+TEXT(" person"),Differences(Back->Personal,Person),0);
         TestEqual(Name+TEXT(" writing changes nothing"),Differences(Save->Island,Full->Island)+Differences(Save->Personal,Full->Personal),0);
     }

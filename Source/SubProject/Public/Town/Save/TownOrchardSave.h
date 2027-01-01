@@ -138,6 +138,9 @@ struct SUBPROJECT_API FTownPersonalRecord
     // Made up once. Hosts tell visitors apart by it. Older files get one when they are next written.
     UPROPERTY(SaveGame)
     FGuid Visitor;
+    // What friends call this player. Empty until they have been asked.
+    UPROPERTY(SaveGame)
+    FString Name;
 };
 
 // One file holds both records, so an item can never be written in one place and missing from the other.
@@ -261,6 +264,8 @@ public:
     bool OfferFurniture(ATownCharacterBase* Player);
     int32 PendingGifts() const;
     FGuid VisitorId();
+    // What happens from now on is written to disk.
+    bool IsKeeping() const { return Owner.IsValid(); }
     UFUNCTION()
     void Schedule();
 #if WITH_DEV_AUTOMATION_TESTS

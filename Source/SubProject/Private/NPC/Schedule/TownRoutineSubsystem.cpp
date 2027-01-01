@@ -23,36 +23,12 @@
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownGrid.h"
 #include "Town/Housing/TownRoomSubsystem.h"
+#include "Object/Furniture/TownSeats.h"
 
 #define LOCTEXT_NAMESPACE "TownRoutine"
 
 namespace
 {
-// How a body fits each piece, in centimetres from its centre. +X is the front of every piece.
-struct FFurnitureUse
-{
-    FName Item;
-    bool bLie;
-    float Height;
-    float Forward;
-    TArray<float,TInlineAllocator<2>> Seats;
-};
-
-const FFurnitureUse* UseOf(FName Item)
-{
-    static const FFurnitureUse Uses[]={
-        {TownItems::Chair,false,55.f,8.f,{0.f}},
-        {TownItems::Bench,false,50.f,9.f,{-38.f,38.f}},
-        {TownItems::Stool,false,49.f,2.f,{0.f}},
-        {TownItems::Sofa,false,55.f,13.f,{-34.f,34.f}},
-        {TownItems::ShellSeat,false,48.f,10.f,{0.f}},
-        {TownItems::Deckchair,false,39.f,14.f,{0.f}},
-        {TownItems::MoonBed,true,72.f,0.f,{-39.f,39.f}},
-        {TownItems::Bed,true,66.f,0.f,{0.f}}};
-    for (const auto& Use : Uses) if (Use.Item==Item) return &Use;
-    return nullptr;
-}
-
 FText Words(ETownErrand Errand,ETownPersonality Who)
 {
     const bool bGrumpy=Who==ETownPersonality::Grumpy;
@@ -373,7 +349,7 @@ bool UTownRoutineSubsystem::ChooseSeat(const ATownNPCCharacter& Resident,bool bN
     const auto Others=Residents();
     for (const auto& Piece : Decoration().Pieces(NAME_None))
     {
-        const auto* Use=UseOf(Piece.Item);
+        const auto* Use=TownSeats::Find(Piece.Item);
         if (!Use || (Use->bLie && !bNap)) continue;
         for (int32 Seat=0;Seat<Use->Seats.Num();++Seat)
         {
@@ -644,7 +620,7 @@ void UTownRoutineSubsystem::GetUp(ATownNPCCharacter& Resident,const FVector& Gro
 
 bool UTownRoutineSubsystem::Rest(ATownNPCCharacter& Resident,FName Address,const FTownFurnishing& Piece,int32 Seat,bool bSleep)
 {
-    const auto* Use=UseOf(Piece.Item);
+    const auto* Use=TownSeats::Find(Piece.Item);
     auto* Furniture=Decoration().PieceActor(Address,Piece.Cell);
     if (!Use || !Furniture || !Use->Seats.IsValidIndex(Seat)) return false;
     auto* ASC=Resident.GetAbilitySystemComponent();
@@ -653,9 +629,7 @@ bool UTownRoutineSubsystem::Rest(ATownNPCCharacter& Resident,FName Address,const
     if (!ASC->TryActivateAbilityByClass(Ability)) return false;
     const FTransform Pose=Decoration().PieceTransform(Address,Piece);
     const float Scale=Resident.Look.IsValid() ? Resident.Look->Scale : 1.f;
-    const double Raise=Use->bLie ? Use->Height+17. : Use->Height-35.*Scale;
-    FVector Location=Pose.TransformPosition(FVector(Use->Forward,Use->Seats[Seat],0));
-    Location.Z+=Resident.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Raise;
+    const FVector Location=TownSeats::Place(*Use,Seat,Pose,Resident.GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Scale);
     Hold(Resident,Location,Pose.Rotator());
     Resident.AttachToActor(Furniture,FAttachmentTransformRules::KeepWorldTransform);
     ASC->SetLooseGameplayTagCount(TownTags::Asleep,bSleep ? 1 : 0);
@@ -726,7 +700,7 @@ void UTownRoutineSubsystem::Welcome(ATownNPCCharacter& Resident)
         if (bBed && !bSleepy) continue;
         for (const auto& Piece : Pieces)
         {
-            const auto* Use=UseOf(Piece.Item);
+            const auto* Use=TownSeats::Find(Piece.Item);
             if (!Use || Use->bLie!=bBed || !Rest(Resident,Address,Piece,0,bSleepy)) continue;
             Resident.Routine->SetOut(ETownErrand::Home,{},Piece,0,false);
             Resident.Routine->Arrive(ETownStance::Indoors,Soon(9,16),TownTopics::AtHome);
@@ -851,13 +825,13 @@ void UTownRoutineSubsystem::Potter(ATownNPCCharacter& Resident)
         {
             auto Pieces=Decoration().Pieces(Address).FilterByPredicate([&](const FTownFurnishing& Piece)
             {
-                const auto* Use=UseOf(Piece.Item);
+                const auto* Use=TownSeats::Find(Piece.Item);
                 return !(Piece==Before) && (Life==EHomeLife::Sit ? Use && !Use->bLie : !Use || Use->bLie);
             });
             if (!Pieces.IsEmpty() && Beside(Resident,Pieces[Random.RandRange(0,Pieces.Num()-1)],Stop) && IsGood(Stop.Cell))
             {
                 bFound=true;
-                if (Life==EHomeLife::Sit) Stop.Seat=Random.RandRange(0,UseOf(Stop.Piece.Item)->Seats.Num()-1);
+                if (Life==EHomeLife::Sit) Stop.Seat=Random.RandRange(0,TownSeats::Find(Stop.Piece.Item)->Seats.Num()-1);
             }
         }
         else if (Life==EHomeLife::Chat)

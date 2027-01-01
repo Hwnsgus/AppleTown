@@ -15,9 +15,11 @@ void UTownNameField::Deinitialize()
     Super::Deinitialize();
 }
 
-void UTownNameField::Begin(const FString& Initial)
+void UTownNameField::Begin(const FString& Initial,const FText& Hint,FSimpleDelegate Enter,FSimpleDelegate Escape)
 {
     Finish();
+    OnEnter=MoveTemp(Enter);
+    OnEscape=MoveTemp(Escape);
     Draft=Initial;
     bOpen=true;
     bWantsFocus=true;
@@ -29,7 +31,7 @@ void UTownNameField::Begin(const FString& Initial)
     const TWeakObjectPtr<UTownNameField> Weak(this);
     SAssignNew(Entry,SEditableText)
         .Text(FText::FromString(Draft))
-        .HintText(NSLOCTEXT("TownDesk","NameHint","가게 이름을 써 주세요"))
+        .HintText(Hint)
         .ColorAndOpacity(FLinearColor::FromSRGBColor(FColor(45,66,65)))
         .Justification(ETextJustify::Center)
         .ClearKeyboardFocusOnCommit(false)

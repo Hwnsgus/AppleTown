@@ -11,6 +11,7 @@
 #include "Player/Catalog/TownCatalogView.h"
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Input/TownController.h"
+#include "Player/Profile/TownNameDesk.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Housing/TownRoomSubsystem.h"
 #include "Town/Housing/TownStorageSubsystem.h"
@@ -233,6 +234,8 @@ void UTownPhoneView::Click(FName Button)
     const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
     if (Button==TEXT("PhoneClose")) { Close(); return; }
     if (Button==TEXT("PhoneBack")) { Back(); return; }
+    // The page lies over the phone, like the book.
+    if (Button==TEXT("PhoneName") && Current==ETownPhonePage::Home) { Holder->NameDesk()->Open(Holder.Get()); return; }
     if (Is(TEXT("PhoneTool")) && Current==ETownPhonePage::Home)
     {
         if (GetWorld()->GetSubsystem<UTownInteractionSubsystem>()->ToggleTool(User(),Index)) Close();

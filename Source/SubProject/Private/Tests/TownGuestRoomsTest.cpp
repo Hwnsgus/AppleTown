@@ -278,8 +278,7 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Not for guests to move"),Layout->Take(P[2].Player(),S.Chair)==ETownEditResult::Unavailable && Layout->Rotate(S.Chair)==ETownEditResult::Unavailable);
         for (TObjectIterator<UTownInteractionPoint> It;It;++It)
             if (It->Action==ETownAction::Sleep && (It->GetWorld()==P[2].World() || It->GetWorld()==P[0].World()))
-                TestTrue(TEXT("Nor to sleep in"),P[0].World()==It->GetWorld() ? P[0].Get<UTownInteractionSubsystem>()->CheckInteraction(See(P[0],P[2]),*It)!=ETownInteractionResult::Available :
-                    P[2].Get<UTownInteractionSubsystem>()->CheckInteraction(P[2].Player(),*It)!=ETownInteractionResult::Available);
+                TestTrue(TEXT("But to sleep in"),It->IsShared() && It->IsForEverybody());
         // The host moves something in front of the guest.
         TestTrue(TEXT("Turned"),P[0].Get<UTownDecorationSubsystem>()->Rotate(S.Chair)==ETownEditResult::Ok);
         return true;
@@ -312,17 +311,25 @@ bool FTownGuestRoomsTest::RunTest(const FString& Parameters)
         const auto* Bed=StandAt(Host,*Host.Player(),ETownAction::Sleep,[](const AActor&){ return true; });
         if (!TestNotNull(TEXT("A bed"),Bed)) return true;
         Host.Get<UTownInteractionSubsystem>()->Advance(Host.Player());
-        TestTrue(TEXT("Only the host decides"),Rest->MaySkipTime(Host.Player()) && !Rest->MaySkipTime(See(P[0],P[1])) &&
+        TestTrue(TEXT("Not while others are up"),!Rest->MaySkipTime(Host.Player()) && !Rest->MaySkipTime(See(P[0],P[1])) &&
             !P[1].Get<UTownRestSubsystem>()->MaySkipTime(P[1].Player()) && !P[1].Get<UTownRestSubsystem>()->SleepUntil(P[1].Player(),ETownPhase::Night));
-        return TestTrue(TEXT("Good night"),Rest->SleepUntil(Host.Player(),ETownPhase::Night));
-    });
-    Step(TEXT("Night for everybody"),[Party,Scene,&P,&S]
-    {
-        // The notice comes with the new time and is gone again after a moment.
-        for (int32 I=1;I<3;++I)
-            if (P[I].Get<UTownClockSubsystem>()->Phase()==ETownPhase::Night && Said(P[I]).Contains(TEXT("자고 일어났어요"))) S.Told.Add(I);
-        if (S.Told.Num()<2 || P[0].Get<UTownClockSubsystem>()->Phase()!=ETownPhase::Night) return false;
         P.Since=FPlatformTime::Seconds();
+        return true;
+    });
+    Step(TEXT("The others hear of it and stay up"),[this,Party,Scene,&P,&S]
+    {
+        // Indoors or at the water, the notice is gone again after a moment.
+        for (int32 I=1;I<3;++I) if (Said(P[I]).Contains(TEXT("자려고 누웠어요"))) S.Told.Add(I);
+        if (S.Told.Num()<2 || FPlatformTime::Seconds()-P.Since<2.5) return false;
+        TestTrue(TEXT("The same day goes on"),!P[0].Get<UTownRestSubsystem>()->IsAsleep() && P[0].Get<UTownClockSubsystem>()->Phase()!=ETownPhase::Night);
+        // Evening comes by itself.
+        P[0].Get<UTownInteractionSubsystem>()->CancelFor(P[0].Player());
+        P[0].Get<UTownClockSubsystem>()->SkipTo(ETownPhase::Night);
+        return true;
+    });
+    Step(TEXT("Night for everybody"),[Party,&P]
+    {
+        for (const auto& Window : P.Windows) if (Window.Get<UTownClockSubsystem>()->Phase()!=ETownPhase::Night) return false;
         return true;
     });
     Step(TEXT("Miso falls asleep"),[this,Party,Scene,&P,&S]

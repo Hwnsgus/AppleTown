@@ -121,6 +121,23 @@ struct SUBPROJECT_API FTownDoorNews
     TArray<FName> Rattling;
 };
 
+// Who is in bed, and the night that everybody sleeps through together.
+USTRUCT()
+struct SUBPROJECT_API FTownRestNews
+{
+    GENERATED_BODY()
+    UPROPERTY()
+    uint8 InBed = 0;
+    UPROPERTY()
+    uint8 People = 0;
+    UPROPERTY()
+    bool bAsleep = false;
+    // The village time at which the last night ended.
+    UPROPERTY()
+    double WokeAt = 0;
+    bool operator==(const FTownRestNews& Other) const = default;
+};
+
 // Carries the news from the host to the guests. It decides nothing.
 UCLASS()
 class SUBPROJECT_API ATownGameState : public AGameStateBase
@@ -138,6 +155,9 @@ public:
 
     UPROPERTY(Replicated)
     FTownDoorNews Doors;
+
+    UPROPERTY(Replicated)
+    FTownRestNews Rest;
 
     // What is for sale at the stall, the cafe and the host's own shop.
     UPROPERTY(Replicated)

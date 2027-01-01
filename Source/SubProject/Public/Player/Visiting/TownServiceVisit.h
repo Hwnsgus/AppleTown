@@ -20,8 +20,6 @@ class SUBPROJECT_API UTownServiceVisit : public ULocalPlayerSubsystem
 public:
     static constexpr int32 Sums[]={100,500,1000,5000};
 
-    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-
     ATownCharacterBase* User() const;
     // Whoever this player is talking to, if they have a job to offer.
     ATownServiceNPC* Host() const;

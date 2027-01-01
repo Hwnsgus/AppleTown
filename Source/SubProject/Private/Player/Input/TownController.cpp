@@ -9,6 +9,7 @@
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Owning/TownOwnerDesk.h"
 #include "Player/Phone/TownPhoneView.h"
+#include "Player/Profile/TownNameDesk.h"
 #include "Player/Shopping/TownShopVisit.h"
 #include "Player/UI/TownNameField.h"
 #include "Player/Visiting/TownServiceVisit.h"
@@ -43,7 +44,7 @@ bool IsArriving(const ATownController& PC)
     const auto* Hud=Cast<ATownHUD>(PC.GetHUD());
     return (Hud && Hud->IsLoadingVillage()) || PC.GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms() ||
         PC.GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep() ||
-        PC.GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving();
+        PC.GetWorld()->GetSubsystem<UTownVisitSubsystem>()->IsArriving() || PC.IsNaming();
 }
 
 // Guests leave things behind only where the host lets them. Say so instead of ignoring the key.
@@ -131,6 +132,7 @@ void ATownController::PutAway()
 {
     // Keeps what has been typed so far.
     if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
+    if (IsNaming()) NameDesk()->Close();
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
@@ -145,6 +147,7 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
+    if (IsNaming()) NameDesk()->Close();
     if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
     if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
         Enhanced->RemoveMappingContext(TownMapping);
@@ -185,6 +188,17 @@ void ATownController::ToggleCatalog()
     }
 }
 
+UTownNameDesk* ATownController::NameDesk() const
+{
+    return ULocalPlayer::GetSubsystem<UTownNameDesk>(GetLocalPlayer());
+}
+
+bool ATownController::IsNaming() const
+{
+    auto* Desk=NameDesk();
+    return Desk && Desk->IsOpen();
+}
+
 UTownPhoneView* ATownController::Phone() const
 {
     return ULocalPlayer::GetSubsystem<UTownPhoneView>(GetLocalPlayer());
@@ -222,6 +236,7 @@ void ATownController::PlayerTick(float DeltaSeconds)
     Super::PlayerTick(DeltaSeconds);
     if (!bMovedThisFrame) SetRunning(GetPawn(),false);
     bMovedThisFrame=false;
+    if (!IsArriving(*this)) NameDesk()->AskOnce(this);
     if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer()); View && View->Active())
     {
         if (!CanPanOutside(*this)) View->Reset();
@@ -310,6 +325,11 @@ bool ATownController::InputKey(const FInputKeyEventArgs& Params)
 
 void ATownController::DecorationKey(FKey Key)
 {
+    if (IsNaming())
+    {
+        if (Key==EKeys::Escape) NameDesk()->Cancel();
+        return;
+    }
     if (IsReadingCatalog())
     {
         if (Key==EKeys::Escape || Key==EKeys::B) CatalogView()->Close();
@@ -434,6 +454,7 @@ void ATownController::ClickBag(FName Button)
 {
     auto* User = Cast<ATownCharacterBase>(GetPawn());
     if (!User) return;
+    if (IsNaming()) { NameDesk()->Click(Button); return; }
     if (IsReadingCatalog()) { CatalogView()->Click(Button); return; }
     if (Button==TEXT("Phone")) { TogglePhone(); return; }
     if (IsOnPhone()) { Phone()->Click(Button); return; }

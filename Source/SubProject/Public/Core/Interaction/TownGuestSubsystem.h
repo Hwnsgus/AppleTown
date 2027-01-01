@@ -31,6 +31,7 @@ public:
 
     // While the host closes the island, guests finish what they have and start nothing new.
     void SetClosing(bool bNow);
+    bool IsClosing() const { return bClosing; }
     // The same for one guest who is being sent home.
     void SetLeaving(const ATownCharacterBase& Guest);
     // Deliveries not confirmed yet, by one guest or by all of them.

@@ -67,5 +67,7 @@ private:
     float StrokeTime = 0;
     float Sit = 0;
     float Lie = 0;
+    // Where the body is seen instead of with its character, until it has got up again.
+    TOptional<FTransform> Berth;
     bool bLeftStep = false;
 };

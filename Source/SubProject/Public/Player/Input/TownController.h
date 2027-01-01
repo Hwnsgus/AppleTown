@@ -27,6 +27,8 @@ public:
     class UTownCatalogView* CatalogView() const;
     bool IsReadingCatalog() const;
     void ToggleCatalog();
+    class UTownNameDesk* NameDesk() const;
+    bool IsNaming() const;
     class UTownPhoneView* Phone() const;
     bool IsOnPhone() const;
     void TogglePhone();

@@ -1,4 +1,5 @@
 #include "Town/Save/TownOrchardSave.h"
+#include "Town/Session/TownNameSubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/Character/TownCharacterBase.h"
@@ -367,6 +368,7 @@ FTownPersonalRecord UTownOrchardSaveSubsystem::CapturePersonal(const ATownCharac
     if (const auto* Work=Player.FindComponentByClass<UTownWorkRecordComponent>()) Data.Work=Work->Snapshot();
     Data.StarterReceived=StarterReceived;
     Data.Visitor=Visitor;
+    Data.Name=UTownNameSubsystem::Chosen(&Player);
     Data.Bag=Player.Inventory->Snapshot();
     Data.bRodEquipped=Player.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
     return Data;
@@ -454,6 +456,7 @@ void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrch
     if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass())) ASC->CancelAbilityHandle(Spec->Handle);
     StarterReceived=Person.StarterReceived;
     Visitor=Person.Visitor;
+    GetWorld()->GetSubsystem<UTownNameSubsystem>()->Restore(*Player,Person.Name);
     if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Person.Friends);
     if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Person.Coins);
     if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Person.Recipes);

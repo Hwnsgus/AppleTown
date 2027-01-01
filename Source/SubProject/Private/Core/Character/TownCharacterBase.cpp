@@ -1,11 +1,13 @@
 #include "Core/Character/TownCharacterBase.h"
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystemComponent.h"
+#include "Core/Character/TownBerthComponent.h"
 #include "Core/Character/TownShownStateComponent.h"
 #include "Core/Audio/TownFeedback.h"
 #include "Core/GAS/TownAttributeSet.h"
 #include "Core/Interaction/TownHostLineComponent.h"
 #include "Core/GAS/TownInteractAbility.h"
+#include "Core/GAS/TownRestAbility.h"
 #include "Core/Interaction/TownGuestSubsystem.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Engine/World.h"
@@ -27,6 +29,12 @@ ATownCharacterBase::ATownCharacterBase(const FObjectInitializer& Initializer) : 
 UAbilitySystemComponent* ATownCharacterBase::GetAbilitySystemComponent() const
 {
     return AbilitySystem;
+}
+
+FVector ATownCharacterBase::HeadSpot() const
+{
+    const FVector Place=Berth && Berth->IsTaken() ? Berth->Pose().GetLocation() : GetActorLocation();
+    return Place+FVector(0,0,AbilitySystem->HasMatchingGameplayTag(TownTags::Lying) ? 40 : 95);
 }
 
 bool ATownCharacterBase::IsVisitor() const

@@ -16,12 +16,15 @@
 #include "Object/Building/TownCounter.h"
 #include "Object/Collectible/TownAppleTree.h"
 #include "Player/Phone/TownPhoneView.h"
+#include "Player/Profile/TownNameDesk.h"
 #include "Player/Shopping/TownShopVisit.h"
 #include "Player/Working/TownCafeShift.h"
 #include "Player/UI/TownHUD.h"
 #include "ShaderCompiler.h"
 #include "Town/Decoration/TownEditPassComponent.h"
 #include "Town/Decoration/TownGuestEditSubsystem.h"
+#include "Town/Rest/TownRestSubsystem.h"
+#include "Town/Session/TownNameSubsystem.h"
 #include "Town/Session/TownVisitorSubsystem.h"
 #include "UnrealClient.h"
 
@@ -589,7 +592,189 @@ void CameraEditing()
     Tell(TEXT("done"));
 }
 
-FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend, camera, or host and camera with shops or editing, or friend, guest and camera with visitors. Capture a visit in -game -TownNoSave."),
+// The fifth: names over the heads, on the host's screen. The sixth: a night with three people and one bed.
+void Called(const TCHAR* Name)
+{
+    Act(TEXT("is called ")+FString(Name),[Name](double Passed){ return Passed>1. && Me.Player() && Me.Get<UTownNameSubsystem>()->Choose(*Me.Player(),Name); });
+}
+
+void Receive(double Hour,bool bFirstName)
+{
+    Act(TEXT("ready"),[](double Passed){ return Passed>2. && !Cast<ATownHUD>(Me.PC()->GetHUD())->IsLoadingVillage(); });
+    if (bFirstName)
+    {
+        Act(TEXT("asked"),[](double){ Me.PC()->NameDesk()->Open(Me.PC()); return true; });
+        Wait(.5);
+        Snap(TEXT("NameFirst"));
+        Act(TEXT("answers"),[](double){ Me.PC()->ClickBag(FName(TEXT("NameIdea"),1)); return true; });
+        Wait(.2);
+        Snap(TEXT("NameTyped"));
+        Act(TEXT("done"),[](double){ Me.PC()->ClickBag(TEXT("NameDone")); return !Me.PC()->IsNaming(); });
+        Wait(.4);
+        Snap(TEXT("NameHello"));
+    }
+    else Called(TEXT("토리"));
+    Act(TEXT("open"),[Hour](double)
+    {
+        int32 Port=17791;
+        FParse::Value(FCommandLine::Get(),TEXT("VisitPort="),Port);
+        Me.Get<UTownClockSubsystem>()->Restore(Hour,FDateTime(2026,10,5));
+        return Me.Session()->Open(Port);
+    });
+    Tell(TEXT("open"));
+    Await(TEXT("friend named"));
+    Await(TEXT("guest named"));
+}
+
+void CameraNames()
+{
+    const FVector Middle(-430,-60,0);
+    Receive(1300.,true);
+    Act(TEXT("together"),[Middle](double)
+    {
+        Put(Me.Player(),Middle,0);
+        Put(Guest(0),Middle+FVector(60,-170,0),60);
+        Put(Guest(1),Middle+FVector(60,170,0),-60);
+        Outside(TEXT("Miso"),Middle+FVector(190,-20,0),180);
+        return true;
+    });
+    Wait(1.5);
+    Snap(TEXT("NamesTogether"));
+    Act(TEXT("close together"),[Middle](double)
+    {
+        Put(Guest(0),Middle+FVector(100,15,0),60);
+        Put(Guest(1),Middle+FVector(-95,-10,0),-60);
+        return true;
+    });
+    Wait(1.);
+    Snap(TEXT("NamesCrowd"));
+    Act(TEXT("talks"),[](double){ PutAt(Me.Player(),ETownAction::Talk,[](const AActor& Owner){ return &Owner==Resident(TEXT("Miso")); }); return true; });
+    Wait(.3);
+    Use();
+    Wait(.8);
+    Snap(TEXT("NamesTalking"));
+    Act(TEXT("behind things"),[](double)
+    {
+        Me.Get<UTownInteractionSubsystem>()->CancelFor(Me.Player());
+        // One behind the house, one behind a tree, seen from the south.
+        PutAtDoor(Me.Player(),TEXT("Player"));
+        const FVector Here=Me.Player()->GetActorLocation();
+        const auto* Eye=Me.PC()->PlayerCameraManager.Get();
+        const FVector Ahead=FVector(Eye->GetCameraRotation().Vector().X,Eye->GetCameraRotation().Vector().Y,0).GetSafeNormal();
+        ATownDoor* Door=nullptr;
+        for (TActorIterator<ATownDoor> It(Me.World());It;++It) if (!It->bExit && It->Address==TEXT("Player")) Door=*It;
+        Put(Me.Player(),Here-Ahead*120.,Ahead.Rotation().Yaw);
+        Put(Guest(0),Door->GetActorLocation()+Ahead*560.,0);
+        ATownAppleTree* Tree=nullptr;
+        for (TActorIterator<ATownAppleTree> It(Me.World());It;++It)
+            if (!Tree || FVector::DistSquared2D(It->GetActorLocation(),Here)<FVector::DistSquared2D(Tree->GetActorLocation(),Here)) Tree=*It;
+        Put(Guest(1),Tree->GetActorLocation()+Ahead*110.,0);
+        return true;
+    });
+    Wait(1.5);
+    Snap(TEXT("NamesBehind"));
+    Act(TEXT("phone"),[](double){ Me.PC()->TogglePhone(); return true; });
+    Wait(.4);
+    Snap(TEXT("NamePhone"));
+    Act(TEXT("rename"),[](double){ Me.PC()->ClickBag(TEXT("PhoneName")); return Me.PC()->IsNaming(); });
+    Wait(.4);
+    Snap(TEXT("NameChange"));
+    Act(TEXT("close"),[](double){ Me.PC()->ClickBag(TEXT("NameCancel")); Me.PC()->TogglePhone(); return true; });
+    Act(TEXT("home"),[](double)
+    {
+        PutAtDoor(Me.Player(),TEXT("Player"));
+        return true;
+    });
+    Wait(.5);
+    Use();
+    ThroughTo(TEXT("Player"));
+    Act(TEXT("they follow"),[](double)
+    {
+        PutAtDoor(Guest(0),TEXT("Player"));
+        PutAtDoor(Guest(1),TEXT("Player"),1);
+        return true;
+    });
+    Wait(.8);
+    Tell(TEXT("enter"));
+    Await(TEXT("friend inside"));
+    Await(TEXT("guest inside"));
+    Wait(1.);
+    Snap(TEXT("NamesIndoors"));
+    Tell(TEXT("done"));
+}
+
+void CameraNight()
+{
+    Receive(5200.,false);
+    Act(TEXT("home"),[](double){ PutAtDoor(Me.Player(),TEXT("Player")); return true; });
+    Wait(.5);
+    Use();
+    ThroughTo(TEXT("Player"));
+    Act(TEXT("a bed"),[](double)
+    {
+        auto* Layout=Me.Get<UTownDecorationSubsystem>();
+        const struct { FName Item; FIntPoint Cell; } Things[]={{TownItems::Bed,{3,1}},{TownItems::Lamp,{0,0}}};
+        for (const auto& Thing : Things)
+        {
+            Me.Player()->Inventory->TryAdd(Thing.Item,1);
+            const auto Result=Layout->Place(Me.Player(),Me.Player()->Inventory->FindSlot(Thing.Item),{Thing.Item,Thing.Cell,0});
+            UE_LOG(LogTemp,Display,TEXT("VisitGallery placed %s: %d"),*Thing.Item.ToString(),int32(Result));
+        }
+        PutAtDoor(Guest(0),TEXT("Player"));
+        PutAtDoor(Guest(1),TEXT("Player"),1);
+        return true;
+    });
+    Wait(.8);
+    Tell(TEXT("enter"));
+    Await(TEXT("friend inside"));
+    Await(TEXT("guest inside"));
+    Wait(.5);
+    const auto Beside=[](TFunction<ATownPlayerCharacter*()> Who,int32 Side)
+    {
+        Act(TEXT("beside the bed"),[Who,Side](double){ PutAt(Who(),ETownAction::Sleep,[](const AActor&){ return true; },Side); return true; });
+        Wait(.8);
+    };
+    Beside([]{ return Guest(0); },0);
+    Tell(TEXT("friend to bed"));
+    Act(TEXT("one in bed"),[](double){ return Me.Get<UTownRestSubsystem>()->InBed()==1; });
+    Wait(.6);
+    Snap(TEXT("NightNotice"));
+    Beside([]{ return Me.Player(); },2);
+    Use();
+    Act(TEXT("two in bed"),[](double){ return Me.Get<UTownRestSubsystem>()->InBed()==2; });
+    Wait(.8);
+    Snap(TEXT("NightWaiting"));
+    Beside([]{ return Guest(1); },3);
+    Tell(TEXT("guest to bed"));
+    Act(TEXT("all in bed"),[](double){ return Me.Get<UTownRestSubsystem>()->InBed()==3; });
+    Wait(.45);
+    Snap(TEXT("NightAll"));
+    Act(TEXT("asleep"),[](double){ return Me.Get<UTownRestSubsystem>()->IsAsleep(); });
+    Act(TEXT("morning"),[](double Passed){ return Passed>.6 && !Me.Get<UTownRestSubsystem>()->IsAsleep(); });
+    Wait(.9);
+    Snap(TEXT("NightMorning"));
+    Tell(TEXT("done"));
+}
+
+void Visitor(const TCHAR* Role,const TCHAR* Name,bool bNight)
+{
+    // Without a save a name does not travel, so it is chosen on arrival.
+    Arrive(Role);
+    Called(Name);
+    Tell(FString(Role)+TEXT(" named"));
+    Await(TEXT("enter"));
+    Use();
+    ThroughTo(TEXT("Player"));
+    Tell(FString(Role)+TEXT(" inside"));
+    if (bNight)
+    {
+        Await(FString(Role)+TEXT(" to bed"));
+        Use();
+    }
+    Await(TEXT("done"));
+}
+
+FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host, friend, camera, or host and camera with shops or editing, or friend, guest and camera with visitors, names or night. Capture a visit in -game -TownNoSave."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
     {
         if (GIsEditor || !World || World->WorldType!=EWorldType::Game || Args.IsEmpty() || !FParse::Param(FCommandLine::Get(),TEXT("TownNoSave")) ||
@@ -608,6 +793,12 @@ FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.VisitGallery"),TEXT("host
                 Arrive(*Args[0]);
                 Await(TEXT("done"));
             }
+        }
+        else if (Set==TEXT("names") || Set==TEXT("night"))
+        {
+            const bool bNight=Set==TEXT("night");
+            if (Args[0]==TEXT("camera")) bNight ? CameraNight() : CameraNames();
+            else Visitor(*Args[0],Args[0]==TEXT("friend") ? TEXT("보리") : TEXT("하늘바라기곰"),bNight);
         }
         else if (Set==TEXT("editing")) bHost ? HostEditing() : CameraEditing();
         else

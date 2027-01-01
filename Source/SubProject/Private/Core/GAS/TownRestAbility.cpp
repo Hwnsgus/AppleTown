@@ -12,6 +12,8 @@ namespace TownTags
 UTownRestAbility::UTownRestAbility()
 {
     InstancingPolicy=EGameplayAbilityInstancingPolicy::InstancedPerActor;
+    // The host decides who rests where, for guests too.
+    NetExecutionPolicy=EGameplayAbilityNetExecutionPolicy::ServerOnly;
     ActivationBlockedTags.AddTag(TownTags::Resting);
     ActivationBlockedTags.AddTag(TownTags::Decorating);
 }

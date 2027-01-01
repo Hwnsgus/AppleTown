@@ -53,6 +53,9 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Decoration")
     TObjectPtr<class UTownEditPassComponent> EditPass;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Visit")
+    TObjectPtr<class UTownCardComponent> Card;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="View")
     TObjectPtr<class UCameraComponent> TownCamera;
 

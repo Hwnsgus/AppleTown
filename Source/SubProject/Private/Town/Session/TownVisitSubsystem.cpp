@@ -22,6 +22,7 @@
 #include "Town/Museum/TownMuseumSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownGameState.h"
+#include "Town/Session/TownNameSubsystem.h"
 #include "Town/Session/TownSessionSubsystem.h"
 
 void UTownVisitSubsystem::OnWorldBeginPlay(UWorld& World)
@@ -220,14 +221,10 @@ void UTownVisitSubsystem::Follow()
         bArrived=true;
         UE_LOG(LogTemp,Display,TEXT("Visiting island %d at %s"),News.Seed,*Clock->Calendar().ToString());
         GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->StartAway(Guest);
+        GetWorld()->GetSubsystem<UTownNameSubsystem>()->Introduce(*Guest);
     }
     else if (FirstDate!=Clock->Epoch() || FMath::Abs(Now-Clock->Elapsed())>.5)
-    {
-        // The sky changes at once. Say why.
-        const bool bSlept=FirstDate==Clock->Epoch() && Now-Clock->Elapsed()>60.;
         Clock->Follow(Now,FirstDate);
-        if (bSlept) Guest->Tell(FText::Format(NSLOCTEXT("TownVisit","Slept","친구가 자고 일어났어요.  {0}"),Clock->Label()),TEXT("Chat"));
-    }
     SwingDoors(State->Doors);
     // Nothing is rebuilt around somebody who is just going through a door.
     if ((Seen!=News.Issue || SeenHomes!=State->Homes.Issue) && !GetWorld()->GetSubsystem<UTownRoomSubsystem>()->IsChangingRooms())

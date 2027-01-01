@@ -9,9 +9,11 @@
 #include "Business/Startup/TownLedgerComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Core/Character/TownBerthComponent.h"
 #include "Core/Character/TownWalkComponent.h"
 #include "Core/Crafting/TownCraftAbility.h"
 #include "Core/Crafting/TownRecipeBookComponent.h"
+#include "Core/GAS/TownRestAbility.h"
 #include "Core/GAS/TownRunAbility.h"
 #include "Core/GAS/TownFieldAbility.h"
 #include "Core/Inventory/TownInventoryComponent.h"
@@ -23,6 +25,7 @@
 #include "Town/Decoration/TownEditPassComponent.h"
 #include "Town/Housing/TownLoanComponent.h"
 #include "Town/Housing/TownPassComponent.h"
+#include "Town/Session/TownCardComponent.h"
 
 ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer)
     : Super(Initializer.SetDefaultSubobjectClass<UTownWalkComponent>(ACharacter::CharacterMovementComponentName))
@@ -45,6 +48,8 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     HostLine = CreateDefaultSubobject<UTownHostLineComponent>(TEXT("HostLine"));
     Pass = CreateDefaultSubobject<UTownPassComponent>(TEXT("Pass"));
     EditPass = CreateDefaultSubobject<UTownEditPassComponent>(TEXT("EditPass"));
+    Berth = CreateDefaultSubobject<UTownBerthComponent>(TEXT("Berth"));
+    Card = CreateDefaultSubobject<UTownCardComponent>(TEXT("Card"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);
@@ -53,6 +58,8 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     StartupAbilities.Add(UTownRunAbility::StaticClass());
     // Guests cannot give themselves an ability at the bench.
     StartupAbilities.Add(UTownCraftAbility::StaticClass());
+    StartupAbilities.Add(UTownSitAbility::StaticClass());
+    StartupAbilities.Add(UTownLieAbility::StaticClass());
     Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("FixedBoom"));
     Boom->SetupAttachment(GetRootComponent());
     Boom->SetUsingAbsoluteRotation(true);
