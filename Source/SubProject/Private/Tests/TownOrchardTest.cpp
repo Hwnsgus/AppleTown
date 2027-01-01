@@ -165,8 +165,8 @@ bool FTownOrchardRoute::Update()
         Test->TestEqual(TEXT("Repeated input cannot spawn another crop"),Drops().Num(),3);
         Test->TestEqual(TEXT("No pickup in flight"),Bag->Count(TownItems::Apple),0);
         auto* Snapshot = Saves->Capture(User);
-        Test->TestEqual(TEXT("Falling apples recorded once"),Snapshot->Drops.Num(),3);
-        Test->TestTrue(TEXT("Cooldown recorded by ID"),Snapshot->FruitTimers.FindRef(TEXT("Square"))>0);
+        Test->TestEqual(TEXT("Falling apples recorded once"),Snapshot->Island.Drops.Num(),3);
+        Test->TestTrue(TEXT("Cooldown recorded by ID"),Snapshot->Island.FruitTimers.FindRef(TEXT("Square"))>0);
         Test->TestTrue(TEXT("Serialize orchard"),UGameplayStatics::SaveGameToMemory(Snapshot,Route->Bytes));
         return Wait(1.55f);
     }
@@ -233,7 +233,7 @@ bool FTownOrchardRoute::Update()
         Test->TestEqual(TEXT("No duplicates after loading twice"),Drops().Num(),3);
         Test->TestEqual(TEXT("Inventory matches snapshot"),Bag->Count(TownItems::Apple),0);
         Test->TestFalse(TEXT("Picking up under regrowing tree is safe"),Tree->IsRipe());
-        Snapshot->Bag[0].Quantity=-1;
+        Snapshot->Personal.Bag[0].Quantity=-1;
         Test->TestFalse(TEXT("Reject corrupt bag"),Saves->Restore(User,Snapshot));
         Test->TestEqual(TEXT("Roll back any provisional spawns"),Drops().Num(),3);
         Test->TestEqual(TEXT("Unchanged tool"),Bag->Count(TownItems::Rod),1);
@@ -275,7 +275,7 @@ bool FTownOrchardRoute::Update()
         Press(User);
         Test->TestEqual(TEXT("Closing does not pay twice"),FishCount(),1);
         auto* Record=Saves->Capture(User);
-        Test->TestTrue(TEXT("Equipment included"),Record->bRodEquipped);
+        Test->TestTrue(TEXT("Equipment included"),Record->Personal.bRodEquipped);
         Test->TestTrue(TEXT("Serialize catch and equipped rod"),UGameplayStatics::SaveGameToMemory(Record,Route->Bytes));
         const FString Scratch=TEXT("OrchardPIE_")+FGuid::NewGuid().ToString(EGuidFormats::Digits);
         if (!UGameplayStatics::DoesSaveGameExist(Scratch,0) &&
@@ -283,7 +283,7 @@ bool FTownOrchardRoute::Update()
         {
             const auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromSlot(Scratch,0));
             Test->TestTrue(TEXT("Disk round trip retains items and equipment"),
-                Read && Read->Version==Record->Version && Read->Bag==Record->Bag && Read->bRodEquipped);
+                Read && Read->Version==Record->Version && Read->Personal.Bag==Record->Personal.Bag && Read->Personal.bRodEquipped);
             Test->TestTrue(TEXT("Release scratch profile"),UGameplayStatics::DeleteGameInSlot(Scratch,0));
         }
         Test->TestTrue(TEXT("Remove fish to fill all slots"),Bag->RemoveAt(2));
@@ -302,7 +302,7 @@ bool FTownOrchardRoute::Update()
         auto* Record=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Route->Bytes));
         Test->TestTrue(TEXT("Restore catch record"),Saves->Restore(User,Record));
         Test->TestTrue(TEXT("Same slots, species and equipment after loading"),
-            Record && Bag->Snapshot()==Record->Bag && PC->HasRod() && FishCount()==1 && Drops().IsEmpty());
+            Record && Bag->Snapshot()==Record->Personal.Bag && PC->HasRod() && FishCount()==1 && Drops().IsEmpty());
         Press(User); Press(User);
         Pond->Destroy();
         Test->TestNull(TEXT("Removed pond closes session"),Manager->ActivePoint(User));

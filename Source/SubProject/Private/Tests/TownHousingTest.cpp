@@ -142,9 +142,9 @@ void CheckFurniture(FAutomationTestBase& Test,FVisit& Route,ATownController& PC,
         Layout->Rotate(Corner)==E::Ok && Layout->At(Corner)==Expected && Bag->Count(Expected.Item)==Count-1);
     auto* State=Saves->Capture(&Player);
     Test.TestTrue(TEXT("Snapshot includes the currently occupied home and unloaded homes"),
-        State->Version==UTownOrchardSave::CurrentVersion && State->Layout.Rooms.Num()==Route.Index+1 && State->Layout.Furniture.Num()==1 &&
-        State->Layout.Rooms.FindRef(Address).Dimensions==Size &&
-        State->Layout.Paths.FindRef({57,50})==ETownPath::Stone);
+        State->Version==UTownOrchardSave::CurrentVersion && State->Island.Layout.Rooms.Num()==Route.Index+1 && State->Island.Layout.Furniture.Num()==1 &&
+        State->Island.Layout.Rooms.FindRef(Address).Dimensions==Size &&
+        State->Island.Layout.Paths.FindRef({57,50})==ETownPath::Stone);
 
     if (Route.Index==1)
     {
@@ -168,16 +168,16 @@ void CheckFurniture(FAutomationTestBase& Test,FVisit& Route,ATownController& PC,
     auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
     if (!Test.TestTrue(TEXT("Restore twice while indoors"),Read && Layout->Take(&Player,Corner)==E::Ok &&
         Saves->Restore(&Player,Read) && Saves->Restore(&Player,Read) &&
-        Layout->At(Corner)==Expected && Bag->Snapshot()==State->Bag)) return;
+        Layout->At(Corner)==Expected && Bag->Snapshot()==State->Personal.Bag)) return;
     const auto Invalid=[&](FName Name,FTownFurnishing Extra)
     {
-        Read->Layout=State->Layout;
-        auto& InvalidRoom=Read->Layout.Rooms.FindOrAdd(Name);
+        Read->Island.Layout=State->Island.Layout;
+        auto& InvalidRoom=Read->Island.Layout.Rooms.FindOrAdd(Name);
         if (InvalidRoom.Dimensions==FIntPoint::ZeroValue) InvalidRoom.Dimensions=Size;
         InvalidRoom.Furniture.Add(Extra);
-        Read->Bag[Bag->FindSlot(TownItems::Bed)].Quantity=1;
+        Read->Personal.Bag[Bag->FindSlot(TownItems::Bed)].Quantity=1;
         return !Saves->Restore(&Player,Read) && Layout->At(Corner)==Expected &&
-            Layout->Snapshot().Rooms.Num()==7 && Bag->Snapshot()==State->Bag;
+            Layout->Snapshot().Rooms.Num()==7 && Bag->Snapshot()==State->Personal.Bag;
     };
     Test.TestTrue(TEXT("Atomic refusal of missing addresses, overlaps and invalid furniture"),
         Invalid(TEXT("Missing"),{TownItems::Bed,{0,0},0}) &&
@@ -186,10 +186,10 @@ void CheckFurniture(FAutomationTestBase& Test,FVisit& Route,ATownController& PC,
         Invalid(TEXT("Miso"),{TownItems::Lamp,{3,7},0}) &&
         Invalid(TEXT("Nari"),{TownItems::Chair,{1,1},4}) &&
         Invalid(TEXT("Toto"),{TownItems::Apple,{1,1},0}));
-    Read->Layout=State->Layout;
-    Read->Layout.Rooms.FindChecked(TEXT("Player")).Dimensions=FIntPoint(MAX_int32,MAX_int32);
+    Read->Island.Layout=State->Island.Layout;
+    Read->Island.Layout.Rooms.FindChecked(TEXT("Player")).Dimensions=FIntPoint(MAX_int32,MAX_int32);
     Test.TestTrue(TEXT("Overflow in a closed floor cannot change the bag"),
-        !Saves->Restore(&Player,Read) && Bag->Snapshot()==State->Bag);
+        !Saves->Restore(&Player,Read) && Bag->Snapshot()==State->Personal.Bag);
 }
 
 bool HasEdges(UWorld* World, ATownGrid* Grid)
@@ -380,8 +380,8 @@ bool FTownVisitRooms::Update()
         {
             Test->TestTrue(TEXT("Leave one apple at Miso's"),World->GetSubsystem<UTownHarvestSubsystem>()->PutDown(Player,1));
             auto* Snapshot=Saves->Capture(Player);
-            Test->TestTrue(TEXT("Indoor item uses address and local coordinates"), Snapshot->Drops.Num()==1 &&
-                Snapshot->Drops[0].Address==Address && Snapshot->Drops[0].Position.Size()<200);
+            Test->TestTrue(TEXT("Indoor item uses address and local coordinates"), Snapshot->Island.Drops.Num()==1 &&
+                Snapshot->Island.Drops[0].Address==Address && Snapshot->Island.Drops[0].Position.Size()<200);
             Test->TestTrue(TEXT("Encode room save"),UGameplayStatics::SaveGameToMemory(Snapshot,Route->Save));
         }
         if (Route->Index>=2 && Route->Index<7)
@@ -430,9 +430,9 @@ bool FTownVisitRooms::Update()
         {
             auto* Snapshot=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Route->Save));
             Test->TestTrue(TEXT("Restore while room is unloaded"),Saves->Restore(Player,Snapshot));
-            if (Snapshot && Snapshot->Drops.Num()==1)
+            if (Snapshot && Snapshot->Island.Drops.Num()==1)
             {
-                Snapshot->Drops[0].Address=TEXT("MissingHome");
+                Snapshot->Island.Drops[0].Address=TEXT("MissingHome");
                 Test->TestFalse(TEXT("Do not merge a lost address into the island"),Saves->Restore(Player,Snapshot));
             }
         }

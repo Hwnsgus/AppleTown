@@ -279,14 +279,14 @@ bool FTownServiceRoute::Update()
             TArray<uint8> Bytes;
             UGameplayStatics::SaveGameToMemory(State,Bytes);
             auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-            if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Loan==0 && Read->Museum==TArray<FName>{TownItems::Apple})) return true;
+            if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Island.Loan==0 && Read->Island.Museum==TArray<FName>{TownItems::Apple})) return true;
             Player->Loan->Restore(UTownLoanComponent::Principal);
             Museum->Restore({});
             Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Player->Loan->Owed()==0 && Museum->Has(TownItems::Apple));
-            Read->Loan=-1;
+            Read->Island.Loan=-1;
             Test->TestFalse(TEXT("Broken loan refused"),Saves->Restore(Player,Read));
-            Read->Loan=0;
-            Read->Museum.Add(TownItems::Rod);
+            Read->Island.Loan=0;
+            Read->Island.Museum.Add(TownItems::Rod);
             Test->TestFalse(TEXT("Broken museum refused"),Saves->Restore(Player,Read));
         }
         if (!Test->TestTrue(TEXT("Leave"),UseDoor(NAME_None,true))) return true;
@@ -307,19 +307,19 @@ bool FTownServiceRoute::Update()
             FIntPoint Cell;
             Test->TestTrue(TEXT("Museum site"),Grid->WorldToCell(Site,Cell));
             auto* Old=Saves->Capture(Player);
-            Old->Version=7;
-            Old->Layout.Furniture.Add({TownItems::Chair,Cell,0});
-            Old->Layout.Paths.Add(Cell,ETownPath::Stone);
-            Old->Drops.Reset();
-            auto& Drop=Old->Drops.AddDefaulted_GetRef();
+            Old->SetVersion(7);
+            Old->Island.Layout.Furniture.Add({TownItems::Chair,Cell,0});
+            Old->Island.Layout.Paths.Add(Cell,ETownPath::Stone);
+            Old->Island.Drops.Reset();
+            auto& Drop=Old->Island.Drops.AddDefaulted_GetRef();
             Drop.Item=TownItems::Apple;
             Drop.Position=FVector(Site.X,Site.Y,16);
-            Old->Loan=UTownLoanComponent::Principal;
-            Old->Museum.Reset();
+            Old->Island.Loan=UTownLoanComponent::Principal;
+            Old->Island.Museum.Reset();
             const int32 Chairs=Player->Inventory->Count(TownItems::Chair);
             Test->TestTrue(TEXT("Version 7 upgrade"),Saves->Restore(Player,Old) && Player->Inventory->Count(TownItems::Chair)==Chairs+1 && Museum->Count()==0);
             const auto* Now=Saves->Capture(Player);
-            Test->TestTrue(TEXT("The apple is outside the walls"),Now->Drops.Num()==1 && FVector::Dist2D(Now->Drops[0].Position,Site)>90. &&
+            Test->TestTrue(TEXT("The apple is outside the walls"),Now->Island.Drops.Num()==1 && FVector::Dist2D(Now->Island.Drops[0].Position,Site)>90. &&
                 Layout->IslandPath(Cell)==ETownPath::Grass);
         }
         return true;

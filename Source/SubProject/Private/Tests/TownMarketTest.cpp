@@ -379,17 +379,17 @@ bool FTownMarketRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Current save format"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Coins==717)) return true;
-        const auto Goods=UTownShopSubsystem::FurnitureFor(Read->Shop.Seed,Read->Shop.Day);
+        if (!Test->TestTrue(TEXT("Current save format"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Personal.Coins==717)) return true;
+        const auto Goods=UTownShopSubsystem::FurnitureFor(Read->Island.Shop.Seed,Read->Island.Shop.Day);
         Wallet->Restore(1);
         Book->Restore({});
         Shop->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Wallet->Balance()==717 && Book->Knows(TownItems::Bench) &&
             Shop->Offers(Player)[Cloth].Stock==9 && Shop->Offers(Player)[0].Item==Goods[0] && Forage->LastQuarter()==Clock->Quarter());
-        Read->Coins=-5;
+        Read->Personal.Coins=-5;
         Test->TestFalse(TEXT("Negative coins refused"),Saves->Restore(Player,Read));
-        Read->Coins=5;
-        Read->Shop.Sold.Init(1,40);
+        Read->Personal.Coins=5;
+        Read->Island.Shop.Sold.Init(1,40);
         Test->TestFalse(TEXT("Broken shop refused"),Saves->Restore(Player,Read));
 
         // A village from before the stall, with a sofa and a path where it now stands.
@@ -397,20 +397,20 @@ bool FTownMarketRoute::Update()
         FIntPoint Under,Before;
         Layout->IslandGrid()->WorldToCell(Stall->GetActorLocation(),Under);
         Layout->IslandGrid()->WorldToCell(Front,Before);
-        Old->Layout.Furniture={{TownItems::Sofa,Under,0},{TownItems::Chair,Before,0},{TownItems::Chair,{58,50},0}};
-        Old->Layout.Paths={{Under,ETownPath::Stone},{FIntPoint(58,53),ETownPath::Stone}};
-        Old->Coins=UTownWalletComponent::Starting;
-        Old->Recipes.Reset();
-        Old->Shop={};
-        Old->Forage=INDEX_NONE;
+        Old->Island.Layout.Furniture={{TownItems::Sofa,Under,0},{TownItems::Chair,Before,0},{TownItems::Chair,{58,50},0}};
+        Old->Island.Layout.Paths={{Under,ETownPath::Stone},{FIntPoint(58,53),ETownPath::Stone}};
+        Old->Personal.Coins=UTownWalletComponent::Starting;
+        Old->Personal.Recipes.Reset();
+        Old->Island.Shop={};
+        Old->Island.Forage=INDEX_NONE;
         const int32 Sofas=Bag->Count(TownItems::Sofa),Chairs=Bag->Count(TownItems::Chair);
         Test->TestFalse(TEXT("A new save may not overlap the stall"),Saves->Restore(Player,Old));
-        Old->Version=4;
+        Old->SetVersion(4);
         Test->TestTrue(TEXT("An old save makes room and loses nothing"),Saves->Restore(Player,Old) && Bag->Count(TownItems::Sofa)==Sofas+1 &&
             Bag->Count(TownItems::Chair)==Chairs+1 && Layout->At({58,50}).Item==TownItems::Chair && Layout->PathAt({58,53})==ETownPath::Stone &&
-            Wallet->Balance()==500 && Saves->Capture(Player)->Layout.Furniture.Num()==1);
-        for (auto& Slot : Old->Bag) Slot={TownItems::Apple,10};
-        Old->Bag[0]={TownItems::Rod,1};
+            Wallet->Balance()==500 && Saves->Capture(Player)->Island.Layout.Furniture.Num()==1);
+        for (auto& Slot : Old->Personal.Bag) Slot={TownItems::Apple,10};
+        Old->Personal.Bag[0]={TownItems::Rod,1};
         Test->TestTrue(TEXT("Without room it is paid for in full"),Saves->Restore(Player,Old) && Wallet->Balance()==500+640+240);
         return true;
     }

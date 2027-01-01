@@ -301,27 +301,27 @@ bool FTownMuseumRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Layout.Rooms.Num()==3 && Read->Museum.Num()==26)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Island.Layout.Rooms.Num()==3 && Read->Island.Museum.Num()==26)) return true;
         Museum->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Museum->IsComplete(TEXT("Fossil")) && Layout->Snapshot().Rooms.Num()==3);
         // Reuse the verified floor positions with the new placeable models.
         const FName Models[]={TownItems::DollNari,TownItems::RiverTrout,TownItems::BonesMammoth};
         for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
-            Read->Layout.Rooms.FindChecked(Wings[I].Address).Furniture[0]=Spot(Models[I]);
+            Read->Island.Layout.Rooms.FindChecked(Wings[I].Address).Furniture[0]=Spot(Models[I]);
         if (!Test->TestTrue(TEXT("Exhibit models restore"),Saves->Restore(Player,Read))) return true;
         const auto Restored=Layout->Snapshot();
         for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
             Test->TestTrue(Models[I].ToString(),Restored.Rooms.FindChecked(Wings[I].Address).Furniture.Contains(Spot(Models[I])));
-        Read->Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Cell={23,23};
-        Read->Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Item=TownItems::MoonBed;
+        Read->Island.Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Cell={23,23};
+        Read->Island.Layout.Rooms.FindChecked(Wings[0].Address).Furniture[0].Item=TownItems::MoonBed;
         Test->TestFalse(TEXT("Furniture through a wall refused"),Saves->Restore(Player,Read));
         // An old collection from before the wings.
         auto* Old=Saves->Capture(Player);
-        Old->Layout.Rooms.Reset();
-        Old->Layout.Rooms.Add(Hall,{FIntPoint(10,6),{{TownItems::Lamp,{3,5},0}}});
+        Old->Island.Layout.Rooms.Reset();
+        Old->Island.Layout.Rooms.Add(Hall,{FIntPoint(10,6),{{TownItems::Lamp,{3,5},0}}});
         // A lamp where a stand was added later.
-        Old->Layout.Rooms.Add(Wings[1].Address,{FIntPoint(24,24),{{TownItems::Lamp,{4,21},0}}});
-        Old->Museum={TownItems::Apple,TownItems::Koi,TownItems::Shell};
+        Old->Island.Layout.Rooms.Add(Wings[1].Address,{FIntPoint(24,24),{{TownItems::Lamp,{4,21},0}}});
+        Old->Island.Museum={TownItems::Apple,TownItems::Koi,TownItems::Shell};
         Test->TestTrue(TEXT("Old donations and hall furniture stay"),Saves->Restore(Player,Old) && Museum->Count()==3 && Museum->Has(TownItems::Koi) &&
             Layout->At({3,5}).Item==TownItems::Lamp);
         if (!Test->TestTrue(TEXT("Back into a wing"),UseDoor(Find(Wings[1].Address,true)))) return true;

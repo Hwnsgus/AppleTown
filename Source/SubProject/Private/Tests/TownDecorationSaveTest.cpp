@@ -53,14 +53,14 @@ void Run(UWorld* World,int32 Step)
     if (Homes->IsChangingRooms()) return Later(true);
     if (!Layout->IsAvailable()) return Fail(TEXT("floor unavailable"));
     const auto* Current=World->GetSubsystem<UTownOrchardSaveSubsystem>()->Capture(User);
-    for (int32 I=0;I<Original->Bag.Num();++I)
-        if (!Original->Bag[I].IsEmpty() && Original->Bag[I]!=User->Inventory->GetSlot(I))
+    for (int32 I=0;I<Original->Personal.Bag.Num();++I)
+        if (!Original->Personal.Bag[I].IsEmpty() && Original->Personal.Bag[I]!=User->Inventory->GetSlot(I))
             return Fail(TEXT("original inventory slot"));
-    if (Original->bRodEquipped!=Current->bRodEquipped)
+    if (Original->Personal.bRodEquipped!=Current->Personal.bRodEquipped)
         return Fail(TEXT("original equipment or drops"));
     // Craft materials appear around the island from version 5 on. Everything the player dropped is still there.
-    for (const auto& Drop : Original->Drops)
-        if (!Current->Drops.ContainsByPredicate([&](const auto& Now){ return Now.Item==Drop.Item && Now.Address==Drop.Address && Now.Position.Equals(Drop.Position,1.); }))
+    for (const auto& Drop : Original->Island.Drops)
+        if (!Current->Island.Drops.ContainsByPredicate([&](const auto& Now){ return Now.Item==Drop.Item && Now.Address==Drop.Address && Now.Position.Equals(Drop.Position,1.); }))
             return Fail(TEXT("original drop"));
     const auto Use=[&](FName Address)
     {
@@ -81,7 +81,7 @@ void Run(UWorld* World,int32 Step)
         {
             if (Step==0)
             {
-                if (User->Inventory->Count(Bench)!=4 || !Current->Layout.Paths.IsEmpty() ||
+                if (User->Inventory->Count(Bench)!=4 || !Current->Island.Layout.Paths.IsEmpty() ||
                     Layout->Place(User,User->Inventory->FindSlot(Bench),{Bench,Cell,0})!=ETownEditResult::Ok)
                     return Fail(TEXT("starter grant and placement"));
             }
@@ -102,9 +102,9 @@ void Run(UWorld* World,int32 Step)
     const bool WasRemoved=Index==1 && AfterCollection;
     const bool RemoveNow=Index==1 && ReadBack && !AfterCollection;
     const auto* Disk=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromSlot(TEXT("Orchard"),0));
-    if (!Disk || Disk->Version!=UTownOrchardSave::CurrentVersion || Disk->Bag!=Current->Bag || Disk->StarterReceived.Num()!=9 ||
-        User->Inventory->Count(Bench)!=3 || Disk->Layout.Furniture.Num()!=1 ||
-        Disk->Layout.Furniture[0]!=FTownFurnishing{Bench,Cell,1} || Disk->Layout.Paths.FindRef(Cell)!=ETownPath::Stone)
+    if (!Disk || Disk->Version!=UTownOrchardSave::CurrentVersion || Disk->Personal.Bag!=Current->Personal.Bag || Disk->Personal.StarterReceived.Num()!=9 ||
+        User->Inventory->Count(Bench)!=3 || Disk->Island.Layout.Furniture.Num()!=1 ||
+        Disk->Island.Layout.Furniture[0]!=FTownFurnishing{Bench,Cell,1} || Disk->Island.Layout.Paths.FindRef(Cell)!=ETownPath::Stone)
         return Fail(TEXT("saved island and ownership"));
     if (Phase==0)
     {
@@ -134,7 +134,7 @@ void Run(UWorld* World,int32 Step)
     }
     if (Phase==3)
     {
-        const auto* Floor=Disk->Layout.Rooms.Find(Address);
+        const auto* Floor=Disk->Island.Layout.Rooms.Find(Address);
         if (WasRemoved || RemoveNow)
         {
             if (Floor || User->Inventory->Count(Item)!=8) return Fail(TEXT("empty house persisted"));
@@ -144,7 +144,7 @@ void Run(UWorld* World,int32 Step)
         if (Visit==2)
         {
             // Quit while still inside. On the next launch the island loads first.
-            if (Disk->Layout.Rooms.Num()!=(ReadBack ? 2 : 3)) return Fail(TEXT("all address records"));
+            if (Disk->Island.Layout.Rooms.Num()!=(ReadBack ? 2 : 3)) return Fail(TEXT("all address records"));
             UE_LOG(LogTemp,Display,TEXT("DecorGallery legacy profile v%d %s OK"),Original->Version,
                 AfterCollection ? TEXT("empty room relaunch") : ReadBack ? TEXT("relaunch and collection") : TEXT("migration and autosave"));
             FPlatformMisc::RequestExit(false);

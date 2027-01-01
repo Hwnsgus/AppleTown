@@ -142,13 +142,13 @@ void Transfer(FAutomationTestBase& Test,ATownPlayerCharacter& Player,UTownDecora
     if (!Test.TestTrue(TEXT("Load twice"),Saves->Restore(&Player,Read) && Saves->Restore(&Player,Read))) return;
     Test.TestTrue(TEXT("Position, turns and path persist"),Layout.At(Below).Turns==1 &&
         Layout.At(Below).Cell==Bench.Cell && Layout.PathAt(Right)==Stone && Layout.Snapshot().Furniture.Num()==1);
-    Test.TestTrue(TEXT("Never refund on loading"),Saves->OfferFurniture(&Player) && Bag->Snapshot()==Before->Bag);
-    Read->Layout.Furniture.Add(Bench);
-    Read->Bag[Bag->FindSlot(Chair)].Quantity=1;
+    Test.TestTrue(TEXT("Never refund on loading"),Saves->OfferFurniture(&Player) && Bag->Snapshot()==Before->Personal.Bag);
+    Read->Island.Layout.Furniture.Add(Bench);
+    Read->Personal.Bag[Bag->FindSlot(Chair)].Quantity=1;
     Test.TestTrue(TEXT("Reject overlapping save without inventory mutation"),
-        !Saves->Restore(&Player,Read) && Layout.At(Below).Turns==1 && Bag->Snapshot()==Before->Bag);
-    Read->Layout.Furniture.Pop();
-    Read->Layout.Paths.Add({-1,5},Earth);
+        !Saves->Restore(&Player,Read) && Layout.At(Below).Turns==1 && Bag->Snapshot()==Before->Personal.Bag);
+    Read->Island.Layout.Furniture.Pop();
+    Read->Island.Layout.Paths.Add({-1,5},Earth);
     Test.TestTrue(TEXT("Corrupt terrain rejected"),!Saves->Restore(&Player,Read) && Layout.PathAt(Right)==Stone);
 
     TActorIterator<ATownFurniture> First(World);
@@ -179,8 +179,9 @@ void Transfer(FAutomationTestBase& Test,ATownPlayerCharacter& Player,UTownDecora
 
     // An original profile with no space receives only the stacks it can fit.
     auto* OldProfile=NewObject<UTownOrchardSave>();
-    OldProfile->Bag.Init(FTownStack{TownItems::Apple,10},Bag->Capacity);
-    OldProfile->Bag[0]={TownItems::Rod,1};
+    OldProfile->SetVersion(1);
+    OldProfile->Personal.Bag.Init(FTownStack{TownItems::Apple,10},Bag->Capacity);
+    OldProfile->Personal.Bag[0]={TownItems::Rod,1};
     Test.TestTrue(TEXT("Accept v1, do not overwrite fruit"),Saves->Restore(&Player,OldProfile) &&
         !Saves->OfferFurniture(&Player) && Bag->Count(TownItems::Apple)==190 && Layout.Snapshot().Paths.IsEmpty());
     Bag->RemoveAt(1,10);

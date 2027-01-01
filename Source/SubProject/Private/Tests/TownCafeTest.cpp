@@ -279,11 +279,11 @@ bool FTownCafeRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Cafe.Used==5 && Read->Work.Cups.FindRef(TEXT("Miso"))==1)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Island.Cafe.Used==5 && Read->Personal.Work.Cups.FindRef(TEXT("Miso"))==1)) return true;
         Stock->Restore({});
         Work->Restore({});
         Test->TestTrue(TEXT("Round trip"),Saves->Restore(Player,Read) && Cafe->CupsLeft()==7 && Work->Total()==3 && Work->Neat()==2);
-        Read->Cafe.Used=99;
+        Read->Island.Cafe.Used=99;
         Test->TestFalse(TEXT("Broken cafe refused"),Saves->Restore(Player,Read));
 
         // A village from before the cafe, with furniture where it now stands.
@@ -291,12 +291,12 @@ bool FTownCafeRoute::Update()
         FIntPoint Under,Front;
         Layout->IslandGrid()->WorldToCell(Building->GetActorLocation(),Under);
         Layout->IslandGrid()->WorldToCell(Building->CustomerSpot(1),Front);
-        Old->Layout.Furniture={{TownItems::Sofa,Under,0},{TownItems::Chair,Front,0},{TownItems::Chair,{58,50},0}};
-        Old->Cafe={};
-        Old->Work={};
+        Old->Island.Layout.Furniture={{TownItems::Sofa,Under,0},{TownItems::Chair,Front,0},{TownItems::Chair,{58,50},0}};
+        Old->Island.Cafe={};
+        Old->Personal.Work={};
         const int32 Sofas=Player->Inventory->Count(TownItems::Sofa),Chairs=Player->Inventory->Count(TownItems::Chair);
         Test->TestFalse(TEXT("A new save may not overlap the cafe"),Saves->Restore(Player,Old));
-        Old->Version=5;
+        Old->SetVersion(5);
         Test->TestTrue(TEXT("An old save makes room and loses nothing"),Saves->Restore(Player,Old) && Player->Inventory->Count(TownItems::Sofa)==Sofas+1 &&
             Player->Inventory->Count(TownItems::Chair)==Chairs+1 && Layout->At({58,50}).Item==TownItems::Chair && Work->Total()==0 && Cafe->CupsLeft()==12);
         return true;
@@ -512,17 +512,17 @@ bool FTownCafeStaffRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->CafeEmployee==TEXT("Bomi") && Read->CafeTill==170)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Island.CafeEmployee==TEXT("Bomi") && Read->Island.CafeTill==170)) return true;
         Staff->Restore(NAME_None,0);
         Test->TestTrue(TEXT("The same person after a reload"),Saves->Restore(Player,Read) && Staff->Employee()==TEXT("Bomi") && Staff->Till()==170);
-        Read->CafeTill=-1;
+        Read->Island.CafeTill=-1;
         Test->TestFalse(TEXT("Broken till refused"),Saves->Restore(Player,Read));
-        Read->CafeTill=5;
-        Read->CafeEmployee=TEXT("Nobody");
+        Read->Island.CafeTill=5;
+        Read->Island.CafeEmployee=TEXT("Nobody");
         Test->TestTrue(TEXT("Somebody who moved away only loses the job"),Saves->Restore(Player,Read) && Staff->Employee().IsNone() && Staff->Till()==5);
-        Read->Version=10;
-        Read->CafeEmployee=NAME_None;
-        Read->CafeTill=0;
+        Read->SetVersion(10);
+        Read->Island.CafeEmployee=NAME_None;
+        Read->Island.CafeTill=0;
         Test->TestTrue(TEXT("A village from before the job"),Saves->Restore(Player,Read) && Staff->Employee().IsNone());
         Routines->StepOut(*Bomi,NAME_None);
         Staff->Restore(TEXT("Bomi"),0);

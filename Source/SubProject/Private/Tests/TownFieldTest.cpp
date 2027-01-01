@@ -481,11 +481,11 @@ bool FTownToolRoute::Update()
             auto* Clock=World->GetSubsystem<UTownClockSubsystem>();
             auto* Data=Saves->Capture(Player);
             const auto Before=Clock->Calendar();
-            if (!Test->TestTrue(TEXT("Field v12"),Data && Data->Version==12 && Data->Plants.Num()==1 && Data->Net.Caught.Num()==2)) return true;
+            if (!Test->TestTrue(TEXT("Field record"),Data && Data->Version==UTownOrchardSave::CurrentVersion && Data->Island.Plants.Num()==1 && Data->Island.Net.Caught.Num()==2)) return true;
             TActorIterator<ATownAppleTree> Tree(World);
             if (!Tree) { Test->AddError(TEXT("Missing orchard tree")); return true; }
-            Data->FruitTimers.Add(Tree->TreeId,60.f);
-            Data->SavedUtc-=FTimespan::FromDays(1);
+            Data->Island.FruitTimers.Add(Tree->TreeId,60.f);
+            Data->Island.SavedUtc-=FTimespan::FromDays(1);
             TArray<uint8> Bytes;
             UGameplayStatics::SaveGameToMemory(Data,Bytes);
             auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
@@ -495,36 +495,36 @@ bool FTownToolRoute::Update()
                 Tree->IsRipe() && Garden->Snapshot().Num()==1 && Dig->Snapshot().Taken.IsEmpty() &&
                 Net->Snapshot().Caught.IsEmpty() && Museum->Has(TownItems::Snowflake));
             auto* Fresh=Saves->Capture(Player);
-            Test->TestTrue(TEXT("UTC advances once"),Fresh->SavedUtc==UTownClockSubsystem::UtcStamp() &&
+            Test->TestTrue(TEXT("UTC advances once"),Fresh->Island.SavedUtc==UTownClockSubsystem::UtcStamp() &&
                 Saves->Restore(Player,Fresh) && Saves->Restore(Player,Fresh) && Clock->Calendar()==After);
-            Fresh->SavedUtc+=FTimespan::FromDays(3);
+            Fresh->Island.SavedUtc+=FTimespan::FromDays(3);
             Test->TestTrue(TEXT("Clock rollback"),Saves->Restore(Player,Fresh) && Clock->Calendar()==After);
-            Fresh->SavedUtc=UTownClockSubsystem::UtcStamp()-FTimespan::FromDays(90);
+            Fresh->Island.SavedUtc=UTownClockSubsystem::UtcStamp()-FTimespan::FromDays(90);
             Test->TestTrue(TEXT("Season change"),Saves->Restore(Player,Fresh) &&
                 UTownNetSubsystem::Season(Clock->Calendar()).Contains(TownItems::Petal) &&
-                UTownGardenSubsystem::Stage(Fresh->Plants[0],TownField::Today(World))==2);
-            Fresh->Net.Caught={1,1};
+                UTownGardenSubsystem::Stage(Fresh->Island.Plants[0],TownField::Today(World))==2);
+            Fresh->Island.Net.Caught={1,1};
             Test->TestFalse(TEXT("Reject duplicate claim"),Saves->Restore(Player,Fresh));
-            Fresh->Net.Caught.Reset();
-            Fresh->Buried.Taken={{-1,-1}};
+            Fresh->Island.Net.Caught.Reset();
+            Fresh->Island.Buried.Taken={{-1,-1}};
             Test->TestFalse(TEXT("Reject invalid excavation"),Saves->Restore(Player,Fresh));
-            Fresh->Buried.Taken.Reset();
-            Fresh->Plants[0].Kind=TEXT("Unknown");
+            Fresh->Island.Buried.Taken.Reset();
+            Fresh->Island.Plants[0].Kind=TEXT("Unknown");
             Test->TestFalse(TEXT("Reject unknown plant"),Saves->Restore(Player,Fresh));
-            Fresh->Version=11;
-            Fresh->CafeEmployee=TEXT("Miso");
-            Fresh->CafeTill=348;
-            Fresh->IslandSeed=727;
-            Fresh->FirstDate=FDateTime(2050,1,1);
+            Fresh->SetVersion(11);
+            Fresh->Island.CafeEmployee=TEXT("Miso");
+            Fresh->Island.CafeTill=348;
+            Fresh->Island.IslandSeed=727;
+            Fresh->Island.FirstDate=FDateTime(2050,1,1);
             Bytes.Reset();
             UGameplayStatics::SaveGameToMemory(Fresh,Bytes);
             auto* Old=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
             Test->TestTrue(TEXT("V11 keeps clock and no offline credit"),Old && Saves->Restore(Player,Old) &&
-                FMath::IsNearlyEqual(Clock->Elapsed(),Fresh->Clock,.0001) && Clock->Epoch()==UTownClockSubsystem::LegacyDate() &&
+                FMath::IsNearlyEqual(Clock->Elapsed(),Fresh->Island.Clock,.0001) && Clock->Epoch()==UTownClockSubsystem::LegacyDate() &&
                 Garden->Snapshot().IsEmpty() && Museum->Has(TownItems::Snowflake));
             const auto* Upgraded=Saves->Capture(Player);
-            Test->TestTrue(TEXT("Cafe and seed preserved"),Upgraded->CafeEmployee==Fresh->CafeEmployee &&
-                Upgraded->CafeTill==348 && Upgraded->IslandSeed==727);
+            Test->TestTrue(TEXT("Cafe and seed preserved"),Upgraded->Island.CafeEmployee==Fresh->Island.CafeEmployee &&
+                Upgraded->Island.CafeTill==348 && Upgraded->Island.IslandSeed==727);
             Garden->Cycle();
             Actions->ToggleTool(Player,1);
             if (!Test->TestTrue(TEXT("Removal clearing"),TownFieldTest::Clearing(World,Cell))) return true;

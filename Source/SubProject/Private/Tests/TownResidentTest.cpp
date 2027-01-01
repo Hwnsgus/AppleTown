@@ -336,8 +336,8 @@ bool FTownLiveADay::Update()
         Test->TestTrue(TEXT("The host stays behind the door"),Rooms->CurrentAddress().IsNone() && Miso->IsHidden() && !Miso->Routine->HasGuest());
         Routines->Stop();
         auto* State=Saves->Capture(Player);
-        Test->TestTrue(TEXT("Time and friends are captured"),State->Version==UTownOrchardSave::CurrentVersion && State->Friends.Num()>=2 &&
-            FMath::IsNearlyEqual(State->Clock,Clock->Elapsed(),.1));
+        Test->TestTrue(TEXT("Time and friends are captured"),State->Version==UTownOrchardSave::CurrentVersion && State->Personal.Friends.Num()>=2 &&
+            FMath::IsNearlyEqual(State->Island.Clock,Clock->Elapsed(),.1));
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
@@ -346,18 +346,18 @@ bool FTownLiveADay::Update()
         Test->TestTrue(TEXT("Round trip"),Read && Saves->Restore(Player,Read) && Clock->Day()==2 && Clock->Phase()==ETownPhase::Morning &&
             Bond->IsInvited(TEXT("Miso")) && Bond->Points(TEXT("Miso"))>=60);
         if (!Read) return true;
-        Read->Friends.Add(FTownFriendship(Read->Friends[0]));
+        Read->Personal.Friends.Add(FTownFriendship(Read->Personal.Friends[0]));
         Test->TestFalse(TEXT("Duplicate friend refused"),Saves->Restore(Player,Read));
-        Read->Friends.Pop();
-        Read->Clock=-1;
+        Read->Personal.Friends.Pop();
+        Read->Island.Clock=-1;
         Test->TestFalse(TEXT("Negative time refused"),Saves->Restore(Player,Read));
 
         // An older profile that already furnished Nari's house keeps access to it.
         auto* Old=Saves->Capture(Player);
-        Old->Version=3;
-        Old->Friends.Reset();
-        Old->Clock=UTownClockSubsystem::FirstMorning;
-        auto& Room=Old->Layout.Rooms.Add(TEXT("Nari"));
+        Old->SetVersion(3);
+        Old->Personal.Friends.Reset();
+        Old->Island.Clock=UTownClockSubsystem::FirstMorning;
+        auto& Room=Old->Island.Layout.Rooms.Add(TEXT("Nari"));
         Room.Dimensions={8,8};
         Room.Furniture.Add({TownItems::Chair,{0,0},0});
         Test->TestTrue(TEXT("Version 3 upgrade"),Saves->Restore(Player,Old) && Clock->Day()==1 && Bond->IsInvited(TEXT("Nari")) && !Bond->IsInvited(TEXT("Toto")));

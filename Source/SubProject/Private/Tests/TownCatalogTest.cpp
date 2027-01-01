@@ -134,7 +134,7 @@ bool FTownCatalogRoute::Update()
     auto* Discovery=World->GetSubsystem<UTownFurnitureDiscoverySubsystem>();
     auto Button=[](const TCHAR* Prefix,FName Id){ return FName(Prefix,TownItems::Furniture().Find(Id)+1); };
     auto* Fresh=Saves->Capture(Player);
-    Test->TestTrue(TEXT("Fresh save starts sealed"),Book->Count()==0 && Saves->PendingGifts()==9 && Fresh->DiscoveredFurniture.IsEmpty());
+    Test->TestTrue(TEXT("Fresh save starts sealed"),Book->Count()==0 && Saves->PendingGifts()==9 && Fresh->Personal.DiscoveredFurniture.IsEmpty());
     TActorIterator<ATownNPCCharacter> NPC(World);
     if (Test->TestTrue(TEXT("Has a resident"),bool(NPC)))
     {
@@ -213,30 +213,30 @@ bool FTownCatalogRoute::Update()
     Test->TestTrue(TEXT("Switching profiles clears discoveries"),Saves->Restore(Player,Fresh) && Book->Count()==0);
     Test->TestTrue(TEXT("Save reload after sale"),Saves->Restore(Player,Read) && Book->Snapshot()==Expected &&
         Bag->Count(Goods.Item)==0 && Shop->Offers(Player)[Line].Item==Goods.Item && Shop->Offers(Player)[Line].Stock==Goods.Stock-1);
-    Read->DiscoveredFurniture.Add(Apple);
+    Read->Personal.DiscoveredFurniture.Add(Apple);
     const auto SavedBag=Bag->Snapshot();
     Test->TestTrue(TEXT("Bad book fails before mutations"),!Saves->Restore(Player,Read) && Book->Snapshot()==Expected && Bag->Snapshot()==SavedBag);
-    Read->DiscoveredFurniture.Pop();
-    Read->DiscoveredFurniture.Add(TulipLight);
+    Read->Personal.DiscoveredFurniture.Pop();
+    Read->Personal.DiscoveredFurniture.Add(TulipLight);
     Test->TestFalse(TEXT("Reject duplicate discovery"),Saves->Restore(Player,Read));
 
-    Fresh->Version=6;
-    Fresh->Shop.Seed=1731;
-    Fresh->Shop.Day=1;
-    Fresh->Shop.Sold.Init(0,8);
-    Fresh->Shop.Sold[2]=1;
+    Fresh->SetVersion(6);
+    Fresh->Island.Shop.Seed=1731;
+    Fresh->Island.Shop.Day=1;
+    Fresh->Island.Shop.Sold.Init(0,8);
+    Fresh->Island.Shop.Sold[2]=1;
     Test->TestTrue(TEXT("v6 preserves the original stock without unlocking it"),
         Saves->Restore(Player,Fresh) && Book->Count()==0 && Shop->Snapshot().Display.Num()==4 &&
         Shop->Offers(Player)[2].Stock==1);
     for (FName Id : Shop->Snapshot().Display)
         Test->TestTrue(TEXT("Old stock only used the first fourteen furniture IDs"),Furniture().Find(Id)<14 && Id!=Workbench);
-    Fresh->Version=8;
-    Fresh->Bag[1]={Keyboard,1};
-    Fresh->StarterReceived.Add(Chair);
-    auto& Home=Fresh->Layout.Rooms.Add(TEXT("Player"));
+    Fresh->SetVersion(8);
+    Fresh->Personal.Bag[1]={Keyboard,1};
+    Fresh->Personal.StarterReceived.Add(Chair);
+    auto& Home=Fresh->Island.Layout.Rooms.Add(TEXT("Player"));
     Home.Dimensions={6,6};
     Home.Furniture.Add({Table,{0,0},0});
-    Fresh->Layout.Furniture.Add({Stool,{57,50},0});
+    Fresh->Island.Layout.Furniture.Add({Stool,{57,50},0});
     Test->TestTrue(TEXT("Upgrade from bag, gifts, unloaded house and garden"),Saves->Restore(Player,Fresh) &&
         Book->Knows(Chair) && Book->Knows(Keyboard) && Book->Knows(Table) && Book->Knows(Stool) && Book->Count()==4 &&
         Layout->At({57,50}).Item==Stool && !Book->Knows(TulipLight));

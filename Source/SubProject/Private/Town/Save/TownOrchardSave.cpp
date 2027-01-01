@@ -11,7 +11,6 @@
 #include "Core/Inventory/TownStorageComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Kismet/GameplayStatics.h"
 #include "Business/Cafe/TownCafeStaffSubsystem.h"
 #include "Business/Cafe/TownCafeSubsystem.h"
 #include "Business/Startup/TownBusinessSubsystem.h"
@@ -40,14 +39,14 @@ TConstArrayView<FTownStack> MovingGifts()
 // Pre-book saves can prove ownership even when a piece was installed or displaced by a new building.
 TArray<FName> FurnitureEvidence(const UTownOrchardSave& Save)
 {
-    TArray<FName> Known=Save.Version>=9 ? Save.DiscoveredFurniture : TArray<FName>{};
-    for (FName Id : Save.StarterReceived) Known.AddUnique(Id);
-    for (const auto& Stack : Save.Bag)
+    TArray<FName> Known=Save.Personal.Version>=9 ? Save.Personal.DiscoveredFurniture : TArray<FName>{};
+    for (FName Id : Save.Personal.StarterReceived) Known.AddUnique(Id);
+    for (const auto& Stack : Save.Personal.Bag)
         if (const auto* Spec=TownItems::Find(Stack.Item); Spec && Spec->IsFurniture()) Known.AddUnique(Stack.Item);
-    for (const auto& Piece : Save.Layout.Furniture) Known.AddUnique(Piece.Item);
-    for (const auto& Room : Save.Layout.Rooms)
+    for (const auto& Piece : Save.Island.Layout.Furniture) Known.AddUnique(Piece.Item);
+    for (const auto& Room : Save.Island.Layout.Rooms)
         for (const auto& Piece : Room.Value.Furniture) Known.AddUnique(Piece.Item);
-    for (const auto& Stack : Save.Storage)
+    for (const auto& Stack : Save.Personal.Storage)
         if (const auto* Spec=TownItems::Find(Stack.Item); Spec && Spec->IsFurniture()) Known.AddUnique(Stack.Item);
     return Known;
 }
@@ -55,17 +54,106 @@ TArray<FName> FurnitureEvidence(const UTownOrchardSave& Save)
 // The same for finds. What lies on the ground may never have been picked up.
 TArray<FName> FindEvidence(const UTownOrchardSave& Save)
 {
-    TArray<FName> Known=Save.DiscoveredFinds;
+    TArray<FName> Known=Save.Personal.DiscoveredFinds;
     const auto Note=[&](FName Id)
     {
         const auto* Spec=TownItems::Find(Id);
         if (Spec && !Spec->IsFurniture() && Id!=TownItems::Rod) Known.AddUnique(Id);
     };
-    for (const auto& Stack : Save.Bag) Note(Stack.Item);
-    for (const auto& Stack : Save.Storage) Note(Stack.Item);
-    for (const FName Id : Save.Museum) Note(Id);
+    for (const auto& Stack : Save.Personal.Bag) Note(Stack.Item);
+    for (const auto& Stack : Save.Personal.Storage) Note(Stack.Item);
+    for (const FName Id : Save.Island.Museum) Note(Id);
     return Known;
 }
+
+bool ValidVersions(const UTownOrchardSave& Save)
+{
+    const auto& Island=Save.Island;
+    if (Save.Version<1 || Save.Version>UTownOrchardSave::CurrentVersion || Save.Personal.Version<1 ||
+        Save.Personal.Version>Save.Version || Island.Version<0 || Island.Version>Save.Version) return false;
+    // No island yet means nothing of one either. Anything else is a damaged file.
+    return Island.IsFounded() || (Island.IslandSeed==0 && Island.SavedUtc==FDateTime() && Island.Drops.IsEmpty() &&
+        Island.Layout.Furniture.IsEmpty() && Island.Layout.Paths.IsEmpty() && Island.Layout.Rooms.IsEmpty());
+}
+
+// Reads the island only for what an old file proves about its owner.
+bool ValidPersonal(const UTownOrchardSave& Save)
+{
+    const auto& Person=Save.Personal;
+    if (!UTownInventoryComponent::IsValidSnapshot(Person.Bag)) return false;
+    for (FName Id : Person.StarterReceived)
+        if (!TownItems::Find(Id) || !TownItems::Find(Id)->IsFurniture()) return false;
+    if (!Person.Bag.ContainsByPredicate([](const FTownStack& S){return S.Item==TownItems::Rod;})) return false;
+    return UTownFriendshipComponent::IsValidSnapshot(Person.Friends) && UTownWalletComponent::IsValidBalance(Person.Coins) &&
+        UTownRecipeBookComponent::IsValidSnapshot(Person.Recipes) && UTownWorkRecordComponent::IsValidSnapshot(Person.Work) &&
+        UTownStorageComponent::IsValidSnapshot(Person.Storage) &&
+        UTownFurnitureBookComponent::IsValidSnapshot(FurnitureEvidence(Save)) &&
+        UTownFurnitureBookComponent::IsValidFinds(FindEvidence(Save));
+}
+}
+
+void UTownOrchardSave::Serialize(FArchive& Ar)
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    // Tests write real old files. The game itself only saves the current version.
+    if (Ar.IsSaving() && Ar.IsPersistent() && Version<SplitVersion)
+    {
+        Sort(false);
+        const auto Held=MakeTuple(MoveTemp(Island),MoveTemp(Personal));
+        Island={};
+        Personal={};
+        const uint32 Flags=Ar.GetPortFlags();
+        Ar.SetPortFlags(Flags|PPF_UseDeprecatedProperties);
+        Super::Serialize(Ar);
+        Ar.SetPortFlags(Flags);
+        Island=Held.Get<0>();
+        Personal=Held.Get<1>();
+        return;
+    }
+#endif
+    Super::Serialize(Ar);
+    if (Ar.IsLoading() && Ar.IsPersistent() && Version<SplitVersion)
+    {
+        Sort(true);
+        SetVersion(Version);
+    }
+}
+
+void UTownOrchardSave::Sort(bool bIntoRecords)
+{
+    // Every flat field has the same name in exactly one of the records.
+    const TPair<UScriptStruct*,void*> Records[]={{FTownIslandRecord::StaticStruct(),&Island},{FTownPersonalRecord::StaticStruct(),&Personal}};
+    for (TFieldIterator<FProperty> Flat(StaticClass(),EFieldIterationFlags::IncludeDeprecated);Flat;++Flat)
+    {
+        if (!Flat->HasAnyPropertyFlags(CPF_Deprecated)) continue;
+        int32 Homes=0;
+        for (const auto& Record : Records)
+        {
+            const auto* Home=Record.Key->FindPropertyByName(Flat->GetFName());
+            if (!Home || !Home->SameType(*Flat)) continue;
+            ++Homes;
+            void* Old=Flat->ContainerPtrToValuePtr<void>(this);
+            void* New=Home->ContainerPtrToValuePtr<void>(Record.Value);
+            if (bIntoRecords) Home->CopyCompleteValue(New,Old);
+            else Flat->CopyCompleteValue(Old,New);
+        }
+        checkf(Homes==1,TEXT("Saved field %s has %d homes"),*Flat->GetName(),Homes);
+    }
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+FString UTownOrchardSaveSubsystem::TestSlot;
+#endif
+
+// Empty when this world is not written to disk.
+FString UTownOrchardSaveSubsystem::SlotFor(const UWorld& World)
+{
+#if WITH_DEV_AUTOMATION_TESTS
+    // Only ever inside a disposable profile.
+    if (!TestSlot.IsEmpty() && FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()).Contains(TEXT("/Saved/DecorQA/"))) return TestSlot;
+#endif
+    if (GIsAutomationTesting || FParse::Param(FCommandLine::Get(),TEXT("TownNoSave"))) return {};
+    return World.WorldType==EWorldType::PIE ? TEXT("Orchard_Editor") : TEXT("Orchard");
 }
 
 void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
@@ -78,24 +166,33 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
             OfferFurniture(Player);
         return;
     }
-    if (GIsAutomationTesting || FParse::Param(FCommandLine::Get(),TEXT("TownNoSave"))) return;
+    const FString Slot=SlotFor(*GetWorld());
+    if (Slot.IsEmpty()) return;
     bool bUpgradeGifts=false;
-    Slot = GetWorld()->WorldType == EWorldType::PIE ? TEXT("Orchard_Editor") : TEXT("Orchard");
-    if (UGameplayStatics::DoesSaveGameExist(Slot,0))
+    bool bFounded=false;
+    File.Open(Slot);
+    if (File.Exists())
     {
-        auto* Data = Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
-        if (!Restore(Player,Data))
+        const auto* Data=File.Read();
+        bFounded=!Data || Data->Island.IsFounded();
+        if (!(bFounded ? Restore(Player,Data) : RestorePersonal(Player,Data)))
         {
-            UE_LOG(LogTemp,Warning,TEXT("Cannot read %s. Autosave disabled to preserve the original."),*Slot);
-            GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
-                NSLOCTEXT("Town","NoLoad","저장 파일을 읽지 못해 자동 저장을 중지했어요."),TEXT("Full"));
+            Refuse(NSLOCTEXT("Town","NoLoad","저장 파일을 읽지 못해 자동 저장을 중지했어요."));
             return;
         }
-        bUpgradeGifts=Data->Version<9;
+        if (Data->Version<UTownOrchardSave::CurrentVersion && !File.Preserve(Data->Version))
+        {
+            Refuse(NSLOCTEXT("Town","NoCopy","이전 저장의 사본을 만들지 못해 자동 저장을 중지했어요."));
+            return;
+        }
+        bUpgradeGifts=Data->Personal.Version<9;
     }
-    else GetWorld()->GetSubsystem<UTownClockSubsystem>()->StartNew();
-    // Nobody has lived here yet. The seed is written with the first save.
-    if (!UGameplayStatics::DoesSaveGameExist(Slot,0)) GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
+    if (!bFounded)
+    {
+        // Nobody has lived here yet. The seed is written with the first save.
+        GetWorld()->GetSubsystem<UTownClockSubsystem>()->StartNew();
+        GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
+    }
     Owner = Player;
     GetWorld()->GetSubsystem<UTownNetSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
     GetWorld()->GetSubsystem<UTownGardenSubsystem>()->OnChanged.AddUObject(this,&ThisClass::Schedule);
@@ -127,6 +224,12 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
     // Old profiles still get their queued upgrades. A new player opens the parcel explicitly.
     if (bUpgradeGifts) OfferFurniture(Player);
     Write();
+}
+
+void UTownOrchardSaveSubsystem::Refuse(const FText& Reason) const
+{
+    UE_LOG(LogTemp,Warning,TEXT("Cannot read %s. Autosave disabled to preserve the original."),*File.GetName());
+    GetWorld()->GetSubsystem<UTownFeedback>()->Notify(Reason,TEXT("Full"));
 }
 
 int32 UTownOrchardSaveSubsystem::PendingGifts() const
@@ -167,48 +270,65 @@ UTownOrchardSave* UTownOrchardSaveSubsystem::Capture(ATownCharacterBase* Player)
 {
     if (!IsValid(Player)) return nullptr;
     auto* Data = NewObject<UTownOrchardSave>();
-    Data->Version=UTownOrchardSave::CurrentVersion;
-    if (const auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>())
+    Data->Island=CaptureIsland(*Player);
+    Data->Personal=CapturePersonal(*Player);
+    Data->SetVersion(UTownOrchardSave::CurrentVersion);
+    return Data;
+}
+
+FTownPersonalRecord UTownOrchardSaveSubsystem::CapturePersonal(const ATownCharacterBase& Player) const
+{
+    FTownPersonalRecord Data;
+    Data.Version=UTownOrchardSave::CurrentVersion;
+    if (const auto* Book=Player.FindComponentByClass<UTownFurnitureBookComponent>())
     {
-        Data->DiscoveredFurniture=Book->Snapshot();
-        Data->DiscoveredFinds=Book->FoundSnapshot();
+        Data.DiscoveredFurniture=Book->Snapshot();
+        Data.DiscoveredFinds=Book->FoundSnapshot();
     }
-    if (const auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) Data->Storage=Storage->Snapshot();
+    if (const auto* Storage=Player.FindComponentByClass<UTownStorageComponent>()) Data.Storage=Storage->Snapshot();
+    if (const auto* Bond=Player.FindComponentByClass<UTownFriendshipComponent>()) Data.Friends=Bond->Snapshot();
+    if (const auto* Wallet=Player.FindComponentByClass<UTownWalletComponent>()) Data.Coins=Wallet->Balance();
+    if (const auto* Book=Player.FindComponentByClass<UTownRecipeBookComponent>()) Data.Recipes=Book->Snapshot();
+    if (const auto* Work=Player.FindComponentByClass<UTownWorkRecordComponent>()) Data.Work=Work->Snapshot();
+    Data.StarterReceived=StarterReceived;
+    Data.Bag=Player.Inventory->Snapshot();
+    Data.bRodEquipped=Player.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
+    return Data;
+}
+
+FTownIslandRecord UTownOrchardSaveSubsystem::CaptureIsland(const ATownCharacterBase& Host) const
+{
+    FTownIslandRecord Data;
+    Data.Version=UTownOrchardSave::CurrentVersion;
     const auto* Clock=GetWorld()->GetSubsystem<UTownClockSubsystem>();
-    Data->Clock=Clock->Elapsed();
-    Data->FirstDate=Clock->Epoch();
-    Data->SavedUtc=Clock->UtcStamp();
-    Data->Plants=GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Snapshot();
-    Data->Net=GetWorld()->GetSubsystem<UTownNetSubsystem>()->Snapshot();
-    Data->Buried=GetWorld()->GetSubsystem<UTownDigSubsystem>()->Snapshot();
-    if (const auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Data->Friends=Bond->Snapshot();
-    if (const auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Data->Coins=Wallet->Balance();
-    if (const auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Data->Recipes=Book->Snapshot();
-    Data->Shop=GetWorld()->GetSubsystem<UTownShopSubsystem>()->Snapshot();
-    Data->Forage=GetWorld()->GetSubsystem<UTownForageSubsystem>()->LastQuarter();
-    if (const auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Data->Cafe=Cafe->Stock->Snapshot();
-    if (const auto* Work=Player->FindComponentByClass<UTownWorkRecordComponent>()) Data->Work=Work->Snapshot();
-    if (const auto* Business=Player->FindComponentByClass<UTownBusinessComponent>()) Data->Business=Business->Get();
-    if (const auto* Staff=Player->FindComponentByClass<UTownStaffComponent>()) Data->Staff=Staff->Contracts();
-    if (const auto* Ledger=Player->FindComponentByClass<UTownLedgerComponent>()) Data->Ledger=Ledger->Get();
-    if (const auto* Shelf=Player->FindComponentByClass<UTownCafeStockComponent>()) Data->Shelf=Shelf->Snapshot();
-    if (const auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Data->Loan=Loan->Owed();
-    Data->Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Snapshot();
-    Data->Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Snapshot();
+    Data.Clock=Clock->Elapsed();
+    Data.FirstDate=Clock->Epoch();
+    Data.SavedUtc=Clock->UtcStamp();
+    Data.Plants=GetWorld()->GetSubsystem<UTownGardenSubsystem>()->Snapshot();
+    Data.Net=GetWorld()->GetSubsystem<UTownNetSubsystem>()->Snapshot();
+    Data.Buried=GetWorld()->GetSubsystem<UTownDigSubsystem>()->Snapshot();
+    Data.Shop=GetWorld()->GetSubsystem<UTownShopSubsystem>()->Snapshot();
+    Data.Forage=GetWorld()->GetSubsystem<UTownForageSubsystem>()->LastQuarter();
+    if (const auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Data.Cafe=Cafe->Stock->Snapshot();
+    // The host's shop and loan live on the host's character.
+    if (const auto* Business=Host.FindComponentByClass<UTownBusinessComponent>()) Data.Business=Business->Get();
+    if (const auto* Staff=Host.FindComponentByClass<UTownStaffComponent>()) Data.Staff=Staff->Contracts();
+    if (const auto* Ledger=Host.FindComponentByClass<UTownLedgerComponent>()) Data.Ledger=Ledger->Get();
+    if (const auto* Shelf=Host.FindComponentByClass<UTownCafeStockComponent>()) Data.Shelf=Shelf->Snapshot();
+    if (const auto* Loan=Host.FindComponentByClass<UTownLoanComponent>()) Data.Loan=Loan->Owed();
+    Data.Museum=GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Snapshot();
+    Data.Layout=GetWorld()->GetSubsystem<UTownDecorationSubsystem>()->Snapshot();
     const auto* Barista=GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>();
-    Data->CafeEmployee=Barista->Employee();
-    Data->CafeTill=Barista->Till();
-    Data->IslandSeed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
-    Data->StarterReceived=StarterReceived;
-    Data->Bag = Player->Inventory->Snapshot();
-    Data->bRodEquipped = Player->GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
+    Data.CafeEmployee=Barista->Employee();
+    Data.CafeTill=Barista->Till();
+    Data.IslandSeed=GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Seed();
     for (TActorIterator<ATownAppleTree> Tree(GetWorld()); Tree; ++Tree)
-        if (!Tree->TreeId.IsNone() && !Tree->IsRipe()) Data->FruitTimers.Add(Tree->TreeId,Tree->Remaining());
+        if (!Tree->TreeId.IsNone() && !Tree->IsRipe()) Data.FruitTimers.Add(Tree->TreeId,Tree->Remaining());
     auto* Rooms = GetWorld()->GetSubsystem<UTownRoomSubsystem>();
     for (TActorIterator<ATownPickup> Drop(GetWorld()); Drop; ++Drop)
     {
         if (Drop->ItemId().IsNone()) continue;
-        auto& Record = Data->Drops.AddDefaulted_GetRef();
+        auto& Record = Data.Drops.AddDefaulted_GetRef();
         Record.Item = Drop->ItemId();
         Record.Position = Drop->RestLocation();
         Record.Address = Rooms->ToLocalPosition(Record.Position);
@@ -218,125 +338,146 @@ UTownOrchardSave* UTownOrchardSaveSubsystem::Capture(ATownCharacterBase* Player)
 
 bool UTownOrchardSaveSubsystem::Restore(ATownCharacterBase* Player,const UTownOrchardSave* Save)
 {
-    if (!IsValid(Player) || Player->GetWorld()!=GetWorld() || !Save || Save->Version<1 || Save->Version>UTownOrchardSave::CurrentVersion ||
-        !UTownInventoryComponent::IsValidSnapshot(Save->Bag)) return false;
-    for (FName Id : Save->StarterReceived)
-        if (!TownItems::Find(Id) || !TownItems::Find(Id)->IsFurniture()) return false;
-    if (!Save->Bag.ContainsByPredicate([](const FTownStack& S){return S.Item==TownItems::Rod;})) return false;
-    for (const auto& Record : Save->Drops)
-        if (!TownItems::IsPickup(Record.Item) || Record.Position.ContainsNaN()) return false;
-    for (const auto& Entry : Save->FruitTimers)
+    TArray<FName> Lifted;
+    if (!IsValid(Player) || Player->GetWorld()!=GetWorld() || !Save || !ValidVersions(*Save) || !Save->Island.IsFounded() ||
+        !ValidPersonal(*Save) || !BuildIsland(Player,Save->Island,Lifted)) return false;
+    Equip(Player,*Save);
+    HandOver(Player,Lifted);
+    return true;
+}
+
+bool UTownOrchardSaveSubsystem::RestoreIsland(ATownCharacterBase* Host,const UTownOrchardSave* Save)
+{
+    TArray<FName> Lifted;
+    if (!IsValid(Host) || Host->GetWorld()!=GetWorld() || !Save || !ValidVersions(*Save) || !Save->Island.IsFounded() ||
+        !BuildIsland(Host,Save->Island,Lifted)) return false;
+    HandOver(Host,Lifted);
+    return true;
+}
+
+bool UTownOrchardSaveSubsystem::RestorePersonal(ATownCharacterBase* Player,const UTownOrchardSave* Save)
+{
+    if (!IsValid(Player) || Player->GetWorld()!=GetWorld() || !Save || !ValidVersions(*Save) || !ValidPersonal(*Save)) return false;
+    Equip(Player,*Save);
+    return true;
+}
+
+// Furniture that had to give way to new scenery goes back to the bag, or is paid for in full.
+void UTownOrchardSaveSubsystem::HandOver(ATownCharacterBase* Player,const TArray<FName>& Lifted)
+{
+    auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>();
+    for (const FName Item : Lifted)
+        if (!Player->Inventory->TryAdd(Item) && Wallet) Wallet->Earn(TownItems::Find(Item)->Price);
+}
+
+void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrchardSave& Save)
+{
+    const auto& Person=Save.Personal;
+    const auto Known=FurnitureEvidence(Save),Found=FindEvidence(Save);
+    auto* ASC=Player->GetAbilitySystemComponent();
+    if (auto* Spec=ASC->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass())) ASC->CancelAbilityHandle(Spec->Handle);
+    StarterReceived=Person.StarterReceived;
+    if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Person.Friends);
+    if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Person.Coins);
+    if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Person.Recipes);
+    if (auto* Work=Player->FindComponentByClass<UTownWorkRecordComponent>()) Work->Restore(Person.Work);
+    if (Person.Version<4)
+    {
+        // Doors were open to everyone before invitations. Never lock the player's own belongings inside.
+        const auto* Neighbors=GetWorld()->GetSubsystem<UTownNeighborSubsystem>();
+        for (const auto& Entry : Save.Island.Layout.Rooms) Neighbors->OpenHome(Player,Entry.Key);
+        for (const auto& Record : Save.Island.Drops) Neighbors->OpenHome(Player,Record.Address);
+    }
+    if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) verify(Book->Restore(Known,Found));
+    if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) verify(Storage->Restore(Person.Storage));
+    verify(Player->Inventory->Restore(Person.Bag));
+    for (const auto& Tool : TownFieldTools::List())
+        ASC->SetLooseGameplayTagCount(Tool.Tag,Tool.Tag==TownTags::Rod && Person.bRodEquipped ? 1 : 0);
+}
+
+bool UTownOrchardSaveSubsystem::BuildIsland(ATownCharacterBase* Host,const FTownIslandRecord& Record,TArray<FName>& Lifted)
+{
+    for (const auto& Drop : Record.Drops)
+        if (!TownItems::IsPickup(Drop.Item) || Drop.Position.ContainsNaN()) return false;
+    for (const auto& Entry : Record.FruitTimers)
         if (!FMath::IsFinite(Entry.Value) || Entry.Value<0.f) return false;
     // Furniture, plants and drops are checked against the island they were left on.
     auto* Ground=GetWorld()->GetSubsystem<UTownIslandSubsystem>();
     const int32 Before=Ground->Seed();
-    if (!Ground->Restore(Save->IslandSeed)) return false;
+    if (!Ground->Restore(Record.IslandSeed)) return false;
     bool bSettled=false;
     ON_SCOPE_EXIT { if (!bSettled) Ground->Restore(Before); };
     using Time=UTownClockSubsystem;
-    const bool bField=Save->Version>=12;
-    const auto Epoch=bField ? Save->FirstDate : Time::LegacyDate();
-    if (!UTownFriendshipComponent::IsValidSnapshot(Save->Friends) || !Time::ValidTime(Save->Clock,Epoch)) return false;
-    const int32 SavedDay=TownField::Date(Time::CalendarAt(Save->Clock,Epoch));
+    const bool bField=Record.Version>=12;
+    const auto Epoch=bField ? Record.FirstDate : Time::LegacyDate();
+    if (!Time::ValidTime(Record.Clock,Epoch)) return false;
+    const int32 SavedDay=TownField::Date(Time::CalendarAt(Record.Clock,Epoch));
     auto* Garden=GetWorld()->GetSubsystem<UTownGardenSubsystem>();
     auto* Dig=GetWorld()->GetSubsystem<UTownDigSubsystem>();
-    if (bField && (Save->SavedUtc.GetTicks()<0 || Save->SavedUtc>FDateTime::MaxValue() ||
-        !Garden->Valid(Save->Plants,SavedDay,Save->Layout) || !Dig->Valid(Save->Buried,SavedDay) ||
-        !UTownNetSubsystem::Valid(Save->Net,SavedDay))) return false;
-    const double Resumed=bField ? Time::ResumeAt(Save->Clock,Epoch,Save->SavedUtc,Time::UtcStamp()) : Save->Clock;
-    const double Offline=Resumed-Save->Clock;
-    if (!UTownWalletComponent::IsValidBalance(Save->Coins) || !UTownRecipeBookComponent::IsValidSnapshot(Save->Recipes) ||
-        !UTownShopSubsystem::IsValidSnapshot(Save->Shop) || !UTownCafeStockComponent::IsValidSnapshot(Save->Cafe) ||
-        !UTownWorkRecordComponent::IsValidSnapshot(Save->Work)) return false;
-    if (!UTownBusinessComponent::IsValidSnapshot(Save->Business) || !UTownStaffComponent::IsValidSnapshot(Save->Staff) ||
-        !UTownLedgerComponent::IsValidSnapshot(Save->Ledger) || !UTownCafeStockComponent::IsValidSnapshot(Save->Shelf) ||
-        !UTownLoanComponent::IsValidSnapshot(Save->Loan) || !UTownMuseumSubsystem::IsValidSnapshot(Save->Museum)) return false;
-    if (!UTownCafeStaffSubsystem::IsValidSnapshot(Save->CafeTill)) return false;
+    if (bField && (Record.SavedUtc.GetTicks()<0 || Record.SavedUtc>FDateTime::MaxValue() ||
+        !Garden->Valid(Record.Plants,SavedDay,Record.Layout) || !Dig->Valid(Record.Buried,SavedDay) ||
+        !UTownNetSubsystem::Valid(Record.Net,SavedDay))) return false;
+    const double Resumed=bField ? Time::ResumeAt(Record.Clock,Epoch,Record.SavedUtc,Time::UtcStamp()) : Record.Clock;
+    const double Offline=Resumed-Record.Clock;
+    if (!UTownShopSubsystem::IsValidSnapshot(Record.Shop) || !UTownCafeStockComponent::IsValidSnapshot(Record.Cafe) ||
+        !UTownBusinessComponent::IsValidSnapshot(Record.Business) || !UTownStaffComponent::IsValidSnapshot(Record.Staff) ||
+        !UTownLedgerComponent::IsValidSnapshot(Record.Ledger) || !UTownCafeStockComponent::IsValidSnapshot(Record.Shelf) ||
+        !UTownLoanComponent::IsValidSnapshot(Record.Loan) || !UTownMuseumSubsystem::IsValidSnapshot(Record.Museum) ||
+        !UTownCafeStaffSubsystem::IsValidSnapshot(Record.CafeTill)) return false;
 
-    const auto Known=FurnitureEvidence(*Save);
-    if (!UTownStorageComponent::IsValidSnapshot(Save->Storage) || !UTownFurnitureBookComponent::IsValidSnapshot(Known)) return false;
-    const auto Found=FindEvidence(*Save);
-    if (!UTownFurnitureBookComponent::IsValidFinds(Found)) return false;
     auto* Decoration=GetWorld()->GetSubsystem<UTownDecorationSubsystem>();
-    auto Layout=Save->Layout;
-    auto Bag=Save->Bag;
-    int32 Coins=Save->Coins;
-    if (Save->Version<8)
-    {
-        // The stall (5), the cafe (6), the three public buildings and the village manager (8) came
-        // after these saves. Furniture in their way goes back to the bag, or is paid for in full.
-        auto* Spare=NewObject<UTownInventoryComponent>();
-        verify(Spare->Restore(Bag));
-        for (const FName Item : Decoration->MakeRoom(Layout))
-            if (!Spare->TryAdd(Item)) Coins+=TownItems::Find(Item)->Price;
-        Bag=Spare->Snapshot();
-    }
+    auto Layout=Record.Layout;
+    // The stall (5), the cafe (6), the three public buildings and the village manager (8) came after these saves.
+    if (Record.Version<8) Lifted=Decoration->MakeRoom(Layout);
 
     TArray<ATownPickup*> Previous;
     for (TActorIterator<ATownPickup> It(GetWorld()); It; ++It) Previous.Add(*It);
     TArray<ATownPickup*> Created;
     auto* Harvest = GetWorld()->GetSubsystem<UTownHarvestSubsystem>();
     auto* Rooms = GetWorld()->GetSubsystem<UTownRoomSubsystem>();
-    for (const auto& Record : Save->Drops)
+    for (const auto& Drop : Record.Drops)
     {
-        FVector Position = Record.Position;
-        if (!Rooms->ToWorldPosition(Record.Address,Position)) break;
-        if (Save->Version<8 && Record.Address.IsNone()) Position=Decoration->ClearSpot(Position);
-        auto* Item = Harvest->SpawnItem(Record.Item,Position,Position,0.f,true);
+        FVector Position = Drop.Position;
+        if (!Rooms->ToWorldPosition(Drop.Address,Position)) break;
+        if (Record.Version<8 && Drop.Address.IsNone()) Position=Decoration->ClearSpot(Position);
+        auto* Item = Harvest->SpawnItem(Drop.Item,Position,Position,0.f,true);
         if (!Item) break;
         Created.Add(Item);
     }
-    if (Created.Num()!=Save->Drops.Num() || !Decoration->Restore(Layout))
+    if (Created.Num()!=Record.Drops.Num() || !Decoration->Restore(Layout))
     {
         for (auto* Item : Created) Item->Destroy();
         return false;
     }
+    bSettled=true;
     // Settled into the old purse. Nobody is left at a counter from before the load.
-    if (auto* Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>()) Shop->Close(Player);
-    StarterReceived=Save->StarterReceived;
-    if (auto* Spec=Player->GetAbilitySystemComponent()->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass()))
-        Player->GetAbilitySystemComponent()->CancelAbilityHandle(Spec->Handle);
+    if (auto* Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>()) Shop->Close(Host);
+    if (auto* Spec=Host->GetAbilitySystemComponent()->FindAbilitySpecFromClass(UTownFieldAbility::StaticClass()))
+        Host->GetAbilitySystemComponent()->CancelAbilityHandle(Spec->Handle);
     verify(GetWorld()->GetSubsystem<UTownClockSubsystem>()->Restore(Resumed,Epoch));
-    if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Save->Friends);
-    if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Coins);
-    if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Save->Recipes);
-    GetWorld()->GetSubsystem<UTownShopSubsystem>()->Restore(Save->Shop,Save->Version<9);
-    GetWorld()->GetSubsystem<UTownForageSubsystem>()->Restore(Save->Forage);
-    if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->Restore(Save->Cafe);
-    if (auto* Work=Player->FindComponentByClass<UTownWorkRecordComponent>()) Work->Restore(Save->Work);
+    GetWorld()->GetSubsystem<UTownShopSubsystem>()->Restore(Record.Shop,Record.Version<9);
+    GetWorld()->GetSubsystem<UTownForageSubsystem>()->Restore(Record.Forage);
+    if (auto* Cafe=GetWorld()->GetSubsystem<UTownCafeSubsystem>()->Building()) Cafe->Stock->Restore(Record.Cafe);
     if (auto* Shop=GetWorld()->GetSubsystem<UTownBusinessSubsystem>())
     {
-        if (auto* Business=Player->FindComponentByClass<UTownBusinessComponent>()) Business->Restore(Save->Business);
-        if (auto* Staff=Player->FindComponentByClass<UTownStaffComponent>()) Staff->Restore(Save->Staff);
-        if (auto* Ledger=Player->FindComponentByClass<UTownLedgerComponent>()) Ledger->Restore(Save->Ledger);
-        if (auto* Shelf=Player->FindComponentByClass<UTownCafeStockComponent>()) Shelf->Restore(Save->Shelf);
-        Shop->Adopt(Player);
+        if (auto* Business=Host->FindComponentByClass<UTownBusinessComponent>()) Business->Restore(Record.Business);
+        if (auto* Staff=Host->FindComponentByClass<UTownStaffComponent>()) Staff->Restore(Record.Staff);
+        if (auto* Ledger=Host->FindComponentByClass<UTownLedgerComponent>()) Ledger->Restore(Record.Ledger);
+        if (auto* Shelf=Host->FindComponentByClass<UTownCafeStockComponent>()) Shelf->Restore(Record.Shelf);
+        Shop->Adopt(Host);
     }
-    if (auto* Loan=Player->FindComponentByClass<UTownLoanComponent>()) Loan->Restore(Save->Loan);
-    GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(Save->Museum);
-    bSettled=true;
-    Garden->Restore(bField ? Save->Plants : TArray<FTownPlant>{});
-    Dig->Restore(bField ? Save->Buried : FTownDigRecord{});
-    GetWorld()->GetSubsystem<UTownNetSubsystem>()->Restore(bField ? Save->Net : FTownNetRecord{});
-    verify(GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->Restore(Save->CafeEmployee,Save->CafeTill));
-    if (Save->Version<4)
-    {
-        // Doors were open to everyone before invitations. Never lock the player's own belongings inside.
-        const auto* Neighbors=GetWorld()->GetSubsystem<UTownNeighborSubsystem>();
-        for (const auto& Entry : Save->Layout.Rooms) Neighbors->OpenHome(Player,Entry.Key);
-        for (const auto& Record : Save->Drops) Neighbors->OpenHome(Player,Record.Address);
-    }
-    if (auto* Book=Player->FindComponentByClass<UTownFurnitureBookComponent>()) verify(Book->Restore(Known,Found));
-    if (auto* Storage=Player->FindComponentByClass<UTownStorageComponent>()) verify(Storage->Restore(Save->Storage));
-    verify(Player->Inventory->Restore(Bag));
+    if (auto* Loan=Host->FindComponentByClass<UTownLoanComponent>()) Loan->Restore(Record.Loan);
+    GetWorld()->GetSubsystem<UTownMuseumSubsystem>()->Restore(Record.Museum);
+    Garden->Restore(bField ? Record.Plants : TArray<FTownPlant>{});
+    Dig->Restore(bField ? Record.Buried : FTownDigRecord{});
+    GetWorld()->GetSubsystem<UTownNetSubsystem>()->Restore(bField ? Record.Net : FTownNetRecord{});
+    verify(GetWorld()->GetSubsystem<UTownCafeStaffSubsystem>()->Restore(Record.CafeEmployee,Record.CafeTill));
     for (auto* Item : Previous) Item->Destroy();
     for (TActorIterator<ATownAppleTree> Tree(GetWorld()); Tree; ++Tree)
     {
-        const float Left = Save->FruitTimers.FindRef(Tree->TreeId);
+        const float Left = Record.FruitTimers.FindRef(Tree->TreeId);
         Tree->SetRemaining(FMath::Min(Left, Tree->RegrowSeconds)-float(Offline));
     }
-    for (const auto& Tool : TownFieldTools::List())
-        Player->GetAbilitySystemComponent()->SetLooseGameplayTagCount(Tool.Tag,Tool.Tag==TownTags::Rod && Save->bRodEquipped ? 1 : 0);
     return true;
 }
 
@@ -349,7 +490,7 @@ void UTownOrchardSaveSubsystem::Schedule()
 void UTownOrchardSaveSubsystem::Write()
 {
     if (auto* Data = Capture(Owner.Get()))
-        if (!UGameplayStatics::SaveGameToSlot(Data,Slot,0))
+        if (!File.Write(Data))
             GetWorld()->GetSubsystem<UTownFeedback>()->Notify(
                 NSLOCTEXT("Town","NoSave","가방을 저장하지 못했어요."),TEXT("Full"));
 }

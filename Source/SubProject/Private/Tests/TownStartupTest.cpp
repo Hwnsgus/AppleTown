@@ -329,7 +329,7 @@ bool FTownStartupRoute::Update()
         TArray<uint8> Bytes;
         UGameplayStatics::SaveGameToMemory(State,Bytes);
         auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Business.Trade==TEXT("Bakery") && Read->Staff.Num()==1 && Read->Ledger.Till==Till)) return true;
+        if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Island.Business.Trade==TEXT("Bakery") && Read->Island.Staff.Num()==1 && Read->Island.Ledger.Till==Till)) return true;
         Test->TestTrue(TEXT("Closed from anywhere"),Shop->Close(Player)==E::Ok && Wallet->Balance()==Visit->Coins+Till-20 && Shop->Last().Wages==20);
         Test->TestTrue(TEXT("Toto is free"),!Who(TEXT("Toto"))->IsHidden() && Who(TEXT("Toto"))->Routine->Stance()!=ETownStance::Away);
         Test->TestTrue(TEXT("Closing twice pays once"),Shop->Close(Player)==E::Closed && Wallet->Balance()==Visit->Coins+Till-20);
@@ -340,7 +340,7 @@ bool FTownStartupRoute::Update()
         for (TActorIterator<ATownDoor> It(World);It;++It)
             if (!It->bExit && It->Address==UTownBusinessSubsystem::Hall)
                 Test->TestEqual(TEXT("The name is on the door"),It->Point->DisplayName.ToString(),Plan->Get().Name);
-        Read->Business.Trade=TEXT("Nothing");
+        Read->Island.Business.Trade=TEXT("Nothing");
         Test->TestFalse(TEXT("Broken shop refused"),Saves->Restore(Player,Read));
         AllHome();
         if (!Test->TestTrue(TEXT("Back into the hall"),UseDoor(false))) return true;

@@ -225,21 +225,21 @@ bool FTownIslandTrip::Update()
         const auto Square=Island->Plan().Square;
         Trip->Chair={TownItems::Chair,Square+FIntPoint(3,2),0};
         Trip->New=TStrongObjectPtr<UTownOrchardSave>(Saves->Capture(User));
-        Trip->New->Layout.Furniture.Add(Trip->Chair);
+        Trip->New->Island.Layout.Furniture.Add(Trip->Chair);
         const uint32 Print=Island->Plan().Fingerprint();
         Test->TestTrue(TEXT("An older island opens where it was"),Saves->Restore(User,Trip->Old.Get()) && Island->Seed()==0 && Rivers()==0 && AsPlaced());
         auto* Before=DuplicateObject<UTownOrchardSave>(Trip->Old.Get(),GetTransientPackage());
-        Before->Version=10;
+        Before->SetVersion(10);
         Test->TestTrue(TEXT("Version 10 has no seed"),Saves->Restore(User,Before) && Island->Seed()==0 && AsPlaced());
         Test->TestTrue(TEXT("The seeded island comes back"),Saves->Restore(User,Trip->New.Get()) && Island->Seed()==TownIslandTest::Seeds[4] &&
             Island->Plan().Fingerprint()==Print && Layout->IslandPiece(Trip->Chair.Cell).Item==TownItems::Chair);
         // A broken save must leave the island it found.
         auto* Broken=DuplicateObject<UTownOrchardSave>(Trip->Old.Get(),GetTransientPackage());
-        Broken->CafeTill=-5;
+        Broken->Island.CafeTill=-5;
         Test->TestTrue(TEXT("A refused save moves nothing"),!Saves->Restore(User,Broken) && Island->Seed()==TownIslandTest::Seeds[4] &&
             Island->Plan().Fingerprint()==Print && Rivers()==1 && Layout->IslandPiece(Trip->Chair.Cell).Item==TownItems::Chair);
         Broken=DuplicateObject<UTownOrchardSave>(Trip->New.Get(),GetTransientPackage());
-        Broken->IslandSeed=-1;
+        Broken->Island.IslandSeed=-1;
         Test->TestFalse(TEXT("Broken seed"),Saves->Restore(User,Broken));
         return Wait(.1f);
     }

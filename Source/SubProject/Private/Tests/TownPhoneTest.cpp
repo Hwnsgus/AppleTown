@@ -184,19 +184,19 @@ bool FTownPhoneRoute::Update()
     TArray<uint8> Bytes;
     UGameplayStatics::SaveGameToMemory(Record,Bytes);
     auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-    if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Storage==Storage->Snapshot() && Read->DiscoveredFinds.Contains(Peach))) return true;
+    if (!Test->TestTrue(TEXT("Saved"),Read && Read->Version==UTownOrchardSave::CurrentVersion && Read->Personal.Storage==Storage->Snapshot() && Read->Personal.DiscoveredFinds.Contains(Peach))) return true;
     const auto Kept=Storage->Snapshot();
     World->GetSubsystem<UTownInteractionSubsystem>()->ToggleTool(Player,2);
     Storage->Restore({});
     Book->Restore({});
     Test->TestTrue(TEXT("Reloaded"),Saves->Restore(Player,Read) && Storage->Snapshot()==Kept && Book->Knows(Peach) && Book->Knows(Keyboard));
     Test->TestEqual(TEXT("Trial equipment cleared on restore"),TownFieldTools::Equipped(*Player->GetAbilitySystemComponent()),INDEX_NONE);
-    Read->Storage.Add({Rod,1});
+    Read->Personal.Storage.Add({Rod,1});
     Test->TestTrue(TEXT("Broken storage refused before any change"),!Saves->Restore(Player,Read) && Storage->Snapshot()==Kept);
-    Read->Storage.Reset();
-    Read->DiscoveredFinds.Reset();
-    Read->Version=9;
-    Read->Museum={Koi};
+    Read->Personal.Storage.Reset();
+    Read->Personal.DiscoveredFinds.Reset();
+    Read->SetVersion(9);
+    Read->Island.Museum={Koi};
     Test->TestTrue(TEXT("Older files prove finds from the bag and the museum"),Saves->Restore(Player,Read) && Storage->Total()==0 &&
         Book->Knows(Koi) && Book->Knows(Peach) && !Book->Knows(Carp));
     return true;
