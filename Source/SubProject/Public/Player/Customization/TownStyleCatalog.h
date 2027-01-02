@@ -21,6 +21,8 @@ struct FTownStyleOption
     // Eyes: what they look like when shut, if it is not the one for all of them.
     FString Extra;
     FColor Color = FColor::White;
+    // Hats and outfits, in coins. Zero takes the usual price of its kind.
+    int32 Price = 0;
 };
 
 namespace TownStyles
@@ -37,6 +39,8 @@ namespace TownStyles
 
     // Hats and clothes, with their colors. They come from the clothes shop.
     SUBPROJECT_API bool IsClothes(ETownStyleKind Kind);
+    // Close enough to look like one piece of cloth, so a top and a bottom are never sold like this.
+    SUBPROJECT_API bool IsSameCloth(const FColor& A,const FColor& B);
     // The same person in clothes drawn from what everybody has from the start. Top and bottom never have the same color.
     SUBPROJECT_API FTownStyle FirstClothes(FTownStyle Style,FRandomStream& Chance);
 

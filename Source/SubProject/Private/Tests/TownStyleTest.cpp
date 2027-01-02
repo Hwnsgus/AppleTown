@@ -359,6 +359,42 @@ bool FTownStyleBodyTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownStyleSleeveTest,"SubProject.GAS.StyleSleeves",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FTownStyleSleeveTest::RunTest(const FString& Parameters)
+{
+    using namespace TownStyleTest;
+    TownStyles::TestOptions().Empty();
+    UWorld* World=FAutomationEditorCommonUtils::CreateNewMap();
+    FActorSpawnParameters Params;
+    Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Player=World->SpawnActor<ATownPlayerCharacter>(Params);
+    if (!TestNotNull(TEXT("A player"),Player)) return false;
+    Player->DispatchBeginPlay();
+    const auto Look=Style({{EKind::Skin,TEXT("Skin.Cocoa")},{EKind::TopColor,TEXT("TopColor.Coral")}});
+    const FLinearColor Skin(TownStyles::Find(EKind::Skin,Look.Skin)->Color),Top(TownStyles::Find(EKind::TopColor,Look.TopColor)->Color);
+    const auto Paint=[Player](const TCHAR* Name,int32 Slot)
+    {
+        FLinearColor Color=FLinearColor::Transparent;
+        if (auto* Material=Joint(Player,Name)->GetMaterial(Slot)) Material->GetVectorParameterValue(FMaterialParameterInfo(TEXT("TintColor")),Color);
+        return Color;
+    };
+    auto Dress=TownStyles::Dress(Look);
+    Player->Wear(Dress);
+    for (const TCHAR* Name : {TEXT("ForearmL"),TEXT("ForearmR")})
+    {
+        auto* Piece=Dress.Pieces.FindByPredicate([Name](const FTownDressPiece& Each){ return Each.Joint==Name; });
+        if (!TestTrue(TEXT("The hand, then the sleeve"),Piece && Piece->Tints==TArray<FLinearColor>{Skin,Top})) return false;
+        TestTrue(TEXT("The bare forearm is skin and nothing else"),Joint(Player,Name)->GetNumMaterials()==1 && Joint(Player,Name)->GetNumOverrideMaterials()==1 && Paint(Name,0)==Skin);
+        // Any mesh with two colors stands in for a long sleeve.
+        Piece->Mesh=Joint(Player,TEXT("Body"))->GetStaticMesh();
+    }
+    Player->Wear(Dress);
+    for (const TCHAR* Name : {TEXT("ForearmL"),TEXT("ForearmR")})
+        TestTrue(TEXT("A long sleeve in the color of the top"),Joint(Player,Name)->GetNumMaterials()==2 && Paint(Name,0)==Skin && Paint(Name,1)==Top && !(Skin==Top));
+    Player->Destroy();
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTownGuestStyleTest,"SubProject.Multiplayer.StylePIE",EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FTownGuestStyleTest::RunTest(const FString& Parameters)
 {
@@ -388,6 +424,8 @@ bool FTownGuestStyleTest::RunTest(const FString& Parameters)
             // A new island each.
             const auto Given=UTownStyleSubsystem::Chosen(In.Player());
             TestTrue(TEXT("The clothes of the first day"),In.Disk()->Personal.Style==Given && IsDressed(In.Player(),Given));
+            // What they wear is what they own, and the looks below are all in the first lines.
+            if (In.Player()!=P[2].Player()) In.Get<UTownStyleSubsystem>()->Restore(*In.Player(),{});
         }
         // The last one keeps them. Not the first line, so that there is something to see.
         for (int32 Try=0;Try<200 && (UTownStyleSubsystem::Chosen(P[2].Player()).Hat.IsNone() || UTownStyleSubsystem::Chosen(P[2].Player()).TopColor.IsNone());++Try)

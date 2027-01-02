@@ -1,14 +1,9 @@
 #pragma once
 
+#include "Player/Customization/TownFittingDesk.h"
 #include "Player/Customization/TownStyle.h"
-#include "Subsystems/LocalPlayerSubsystem.h"
 #include "TownStyleDesk.generated.h"
 
-class ATownCharacterBase;
-class ATownController;
-class ATownStyleStage;
-class UTextureRenderTarget2D;
-struct FTownDress;
 struct FTownStyleOption;
 
 // One tab: a kind of part and the colors that belong to it.
@@ -24,30 +19,20 @@ struct FTownStyleTab
 // The page on which this player chooses what they look like. What its tabs offer is exactly TownStyles::Options().
 // Until it is saved, only a model on this screen wears it.
 UCLASS()
-class SUBPROJECT_API UTownStyleDesk : public ULocalPlayerSubsystem
+class SUBPROJECT_API UTownStyleDesk : public UTownFittingDesk
 {
     GENERATED_BODY()
 public:
-    // In the units of the canvas. The model stands in what is left beside the panel.
-    static constexpr float Panel=640.f;
     static constexpr int32 Shapes=12;
     static constexpr int32 Colors=10;
 
-    virtual void Deinitialize() override;
-    bool IsOpen() const { return Holder.IsValid(); }
     bool IsFirst() const { return bFirst; }
     bool Open(ATownController* PC,bool bWelcome=false);
     // Opens the page for somebody who has just moved to a new island and told their name.
     bool Welcome(ATownController* PC);
     bool IsDue(const ATownController& PC) const;
-    // Everything that is not saved is forgotten.
-    void Close();
-    void Click(FName Button);
-    void Update(float Seconds);
-    // The wheel: other pages over the panel, otherwise a turn.
-    void Scroll(int32 Direction);
-    void Grab(const FVector2D& Pixel);
-    void LetGo() { Held.Reset(); }
+    virtual void Close() override;
+    virtual void Click(FName Button) override;
 
     // Hats and clothes have no tab. They come from the clothes shop, and this page leaves them alone.
     static TConstArrayView<FTownStyleTab> Tabs();
@@ -69,39 +54,24 @@ public:
     bool IsHatOff() const;
     // There is a hat to take off, and hair under it.
     bool HasBareHair() const { return bBareHair; }
-    // Null until the picture has been taken.
-    UTextureRenderTarget2D* Picture(int32 Line) const;
-    ATownStyleStage* Stage() const { return Platform.Get(); }
+
+protected:
+    virtual FTownDress DressFor(int32 Line) const override;
+    virtual float Near() const override { return Tab().Close; }
+    virtual void Flip(int32 Direction) override { Flip(Tab().Shape,Direction); }
 
 private:
-    TWeakObjectPtr<ATownController> Holder;
-    TWeakObjectPtr<ATownCharacterBase> Player;
-    TWeakObjectPtr<ATownStyleStage> Platform;
-    TWeakObjectPtr<AActor> ReturnView;
     // The island on which the page has already opened by itself.
     TWeakObjectPtr<UWorld> Greeted;
     FTownStyle Wish;
     bool bFirst=false;
     bool bHatOn=false;
-    bool bJump=false;
     bool bBareHair=false;
     int32 Chapter=0;
     int32 Leaf[int32(ETownStyleKind::Count)]={};
-    float Turn=0;
-    TOptional<FVector2D> Held;
-
-    UPROPERTY()
-    TArray<TObjectPtr<UTextureRenderTarget2D>> Film;
-    // Which line each picture shows, and the lines still to be photographed.
-    TArray<int32> Taken;
-    TArray<int32> Waiting;
-    // Everything is photographed a second time. Something new may still have been loading for its first picture.
-    bool bAgain=false;
-    float Patience=0;
 
     FTownDress Dressed(const FTownStyle& Style) const;
     void Refresh();
-    void Develop(float Seconds);
     void Reveal(ETownStyleKind Kind);
     void Select(int32 Index);
     void Pick(int32 Line);

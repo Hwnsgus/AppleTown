@@ -30,6 +30,8 @@ FString JobName(ETownService Job,bool bFounded)
     case ETownService::Decorate: return TEXT("마을 꾸미기");
     case ETownService::HomeLoan: return TEXT("집 대출금 갚기");
     case ETownService::Museum: return TEXT("기증하기");
+    case ETownService::BuyClothes: return TEXT("옷 사기");
+    case ETownService::SellClothes: return TEXT("옷 팔기");
     default: return {};
     }
 }

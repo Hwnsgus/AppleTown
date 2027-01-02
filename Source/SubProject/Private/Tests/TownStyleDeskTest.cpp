@@ -286,6 +286,8 @@ bool FTownGuestStyleDeskTest::RunTest(const FString& Parameters)
     {
         for (const auto& In : P.Windows)
         {
+            // In the first lines, which are then the clothes they own.
+            In.Get<UTownStyleSubsystem>()->Restore(*In.Player(),{});
             if (!TestTrue(TEXT("Open"),Desk(In)->Open(In.PC()))) return true;
             Pick(In,TEXT("Face.2"));
             TestEqual(TEXT("On the model"),Wears(Star(In),TEXT("Head")),FString(TEXT("SM_Miso_Head")));

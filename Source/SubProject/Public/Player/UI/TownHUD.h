@@ -33,7 +33,10 @@ private:
     // Over the heads of players, as long as there is more than one. Returns the room the names take up.
     TArray<FBox2D> DrawNames(ATownController* PC, ATownCharacterBase* User);
     void DrawNaming(ATownController* PC);
+    // The three pages with a model beside the panel.
     void DrawStyling(ATownController* PC);
+    void DrawWardrobe(ATownController* PC);
+    void DrawBoutique(ATownController* PC);
     void DrawBubbles(ATownController* PC, ATownCharacterBase* User);
     void DrawSpeech(ATownController* PC, ATownCharacterBase* User, const class UTownInteractionPoint& Point, float PromptY);
     void DrawCafe(ATownController* PC, ATownCharacterBase* User);

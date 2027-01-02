@@ -20,6 +20,12 @@ void ATownServiceNPC::BeginPlay()
     }
     if (Services.Contains(ETownService::Museum))
         TalkPoint->HostOnlyReason=NSLOCTEXT("TownService","HostGives","기증은 섬 주인만 할 수 있어요. 전시는 마음껏 구경하세요!");
+    if (Services.Contains(ETownService::BuyClothes))
+    {
+        // Everybody has a purse and a wardrobe of their own, and there is one of each piece for everybody.
+        TalkPoint->bHostOnly=false;
+        TalkPoint->bForEverybody=true;
+    }
     TalkPoint->OnStarted.AddUniqueDynamic(this,&ThisClass::Greet);
     Super::BeginPlay();
 }

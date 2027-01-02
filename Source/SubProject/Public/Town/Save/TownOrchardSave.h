@@ -10,6 +10,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/Time/TownClockSubsystem.h"
 #include "Core/Wallet/TownWalletComponent.h"
+#include "Player/Customization/TownClothes.h"
 #include "Player/Customization/TownStyle.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Decoration/TownDecorationTypes.h"
@@ -145,6 +146,9 @@ struct SUBPROJECT_API FTownPersonalRecord
     // What they look like. Files from before this, and IDs that are no longer in the list, show the original look.
     UPROPERTY(SaveGame)
     FTownStyle Style;
+    // Hats and outfits of their own. Empty only in files from before the clothes shop: what they wear was all they had.
+    UPROPERTY(SaveGame)
+    TArray<FTownOwnedCloth> Clothes;
 };
 
 // One file holds both records, so an item can never be written in one place and missing from the other.

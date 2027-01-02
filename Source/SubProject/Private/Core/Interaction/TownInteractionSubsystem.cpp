@@ -104,7 +104,7 @@ ETownInteractionResult UTownInteractionSubsystem::CheckInteraction(ATownCharacte
     for (const auto& Pair : Sessions)
     {
         if (Pair.Value.User == User || (Pair.Value.Point == Point && !Point->IsForEverybody()) || Pair.Value.Listener == User ||
-            (Listener && (Pair.Value.User.Get()==Listener || Pair.Value.Listener.Get()==Listener)))
+            (Listener && (Pair.Value.User.Get()==Listener || (Pair.Value.Listener.Get()==Listener && !Point->IsForEverybody()))))
         {
             return ETownInteractionResult::Busy;
         }
@@ -162,6 +162,9 @@ FGuid UTownInteractionSubsystem::StartInteraction(ATownCharacterBase* User, UTow
             FSession& Live = Sessions.FindChecked(Id);
             Live.Listener=Listener;
             Live.ListenerFacing=Listener->GetActorRotation();
+            // Already turned to somebody else.
+            for (const auto& Pair : Sessions)
+                if (Pair.Key!=Id && Pair.Value.Listener==Listener) Live.ListenerFacing=Pair.Value.ListenerFacing;
             const FVector Toward=(User->GetActorLocation()-Listener->GetActorLocation()).GetSafeNormal2D();
             if (!Listener->IsPlayerControlled() && !IsResting(Listener) && !Toward.IsNearlyZero())
                 Listener->SetActorRotation(Toward.Rotation());
@@ -200,7 +203,9 @@ bool UTownInteractionSubsystem::EndSession(FGuid Id, bool bComplete)
         OnFishingStage.Broadcast(Id, User, Point, FGameplayTag{});
     if (auto* Listener=Session.Listener.Get())
     {
-        if (!Listener->IsPlayerControlled() && !IsResting(Listener)) Listener->SetActorRotation(Session.ListenerFacing);
+        bool bMore=false;
+        for (const auto& Pair : Sessions) bMore|=Pair.Value.Listener==Listener;
+        if (!bMore && !Listener->IsPlayerControlled() && !IsResting(Listener)) Listener->SetActorRotation(Session.ListenerFacing);
         Listener->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Talking);
     }
     if (User && Session.State.IsValid()) User->GetAbilitySystemComponent()->RemoveLooseGameplayTag(Session.State);

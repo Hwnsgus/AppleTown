@@ -7,10 +7,12 @@
 #include "Player/UI/TownHUD.h"
 #include "Player/Crafting/TownCraftTable.h"
 #include "Player/Customization/TownStyleDesk.h"
+#include "Player/Customization/TownWardrobeDesk.h"
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Owning/TownOwnerDesk.h"
 #include "Player/Phone/TownPhoneView.h"
 #include "Player/Profile/TownNameDesk.h"
+#include "Player/Shopping/TownBoutiqueDesk.h"
 #include "Player/Shopping/TownShopVisit.h"
 #include "Player/UI/TownNameField.h"
 #include "Player/Visiting/TownServiceVisit.h"
@@ -136,7 +138,7 @@ void ATownController::PutAway()
     // Keeps what has been typed so far.
     if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
     if (IsNaming()) NameDesk()->Close();
-    if (IsStyling()) StyleDesk()->Close();
+    if (IsStyling()) Fitting()->Close();
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
@@ -152,7 +154,7 @@ void ATownController::EndPlay(const EEndPlayReason::Type Reason)
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
     if (IsNaming()) NameDesk()->Close();
-    if (IsStyling()) StyleDesk()->Close();
+    if (IsStyling()) Fitting()->Close();
     if (auto* Field=ULocalPlayer::GetSubsystem<UTownNameField>(GetLocalPlayer())) Field->Finish();
     if (auto* Enhanced = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
         Enhanced->RemoveMappingContext(TownMapping);
@@ -167,7 +169,7 @@ void ATownController::OnUnPossess()
     if (IsReadingCatalog()) CatalogView()->Close();
     if (IsOnPhone()) Phone()->Close();
     if (IsDecorating()) Decorator()->Finish();
-    if (IsStyling()) StyleDesk()->Close();
+    if (IsStyling()) Fitting()->Close();
     if (auto* Manager = UWorld::GetSubsystem<UTownInteractionSubsystem>(GetWorld()))
         Manager->CancelFor(Cast<ATownCharacterBase>(GetPawn()));
     Super::OnUnPossess();
@@ -210,10 +212,21 @@ UTownStyleDesk* ATownController::StyleDesk() const
     return ULocalPlayer::GetSubsystem<UTownStyleDesk>(GetLocalPlayer());
 }
 
-bool ATownController::IsStyling() const
+UTownWardrobeDesk* ATownController::WardrobeDesk() const
 {
-    auto* Desk=StyleDesk();
-    return Desk && Desk->IsOpen();
+    return ULocalPlayer::GetSubsystem<UTownWardrobeDesk>(GetLocalPlayer());
+}
+
+UTownBoutiqueDesk* ATownController::BoutiqueDesk() const
+{
+    return ULocalPlayer::GetSubsystem<UTownBoutiqueDesk>(GetLocalPlayer());
+}
+
+UTownFittingDesk* ATownController::Fitting() const
+{
+    for (UTownFittingDesk* Desk : {static_cast<UTownFittingDesk*>(StyleDesk()),static_cast<UTownFittingDesk*>(WardrobeDesk()),static_cast<UTownFittingDesk*>(BoutiqueDesk())})
+        if (Desk && Desk->IsOpen()) return Desk;
+    return nullptr;
 }
 
 UTownPhoneView* ATownController::Phone() const
@@ -256,7 +269,7 @@ void ATownController::PlayerTick(float DeltaSeconds)
     if (!IsArriving(*this)) NameDesk()->AskOnce(this);
     // Tests are not interrupted.
     if (!GIsAutomationTesting && !IsArriving(*this)) StyleDesk()->Welcome(this);
-    if (IsStyling()) StyleDesk()->Update(DeltaSeconds);
+    if (IsStyling()) Fitting()->Update(DeltaSeconds);
     if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer()); View && View->Active())
     {
         if (!CanPanOutside(*this)) View->Reset();
@@ -279,7 +292,7 @@ void ATownController::FlushPressedKeys()
     SetRunning(GetPawn(),false);
     if (auto* View=ULocalPlayer::GetSubsystem<UTownLookAround>(GetLocalPlayer())) View->Reset();
     if (IsDecorating()) Decorator()->StopStroke();
-    if (IsStyling()) StyleDesk()->LetGo();
+    if (IsStyling()) Fitting()->LetGo();
     Super::FlushPressedKeys();
 }
 
@@ -324,9 +337,9 @@ bool ATownController::InputKey(const FInputKeyEventArgs& Params)
     if ((bRight || Params.Key==EKeys::LeftMouseButton) && IsStyling())
     {
         FVector2D Pixel;
-        if (Params.Event==IE_Released) StyleDesk()->LetGo();
+        if (Params.Event==IE_Released) Fitting()->LetGo();
         else if ((Params.Event==IE_Pressed || Params.Event==IE_DoubleClick) && PointerPosition(Pixel) &&
-            (!GetHUD() || !GetHUD()->GetHitBoxAtCoordinates(Pixel))) StyleDesk()->Grab(Pixel);
+            (!GetHUD() || !GetHUD()->GetHitBoxAtCoordinates(Pixel))) Fitting()->Grab(Pixel);
     }
     if ((bRight || Params.Key==EKeys::LeftMouseButton) && IsDecorating() && !IsReadingCatalog())
     {
@@ -360,9 +373,9 @@ void ATownController::DecorationKey(FKey Key)
     }
     if (IsStyling())
     {
-        if (Key==EKeys::Escape) StyleDesk()->Close();
-        else if (Key==EKeys::MouseScrollUp) StyleDesk()->Scroll(-1);
-        else if (Key==EKeys::MouseScrollDown) StyleDesk()->Scroll(1);
+        if (Key==EKeys::Escape) Fitting()->Back();
+        else if (Key==EKeys::MouseScrollUp) Fitting()->Scroll(-1);
+        else if (Key==EKeys::MouseScrollDown) Fitting()->Scroll(1);
         return;
     }
     if (IsReadingCatalog())
@@ -438,6 +451,8 @@ void ATownController::UseTool()
 void ATownController::Interact()
 {
     SetRunning(GetPawn(),false);
+    // The same key that ends every other talk.
+    if (BoutiqueDesk() && BoutiqueDesk()->IsOpen()) { BoutiqueDesk()->Leave(); return; }
     auto* User = Cast<ATownCharacterBase>(GetPawn());
     if (!User || bBagOpen || IsReadingCatalog() || IsOnPhone() || IsDecorating() || IsArriving(*this)) return;
     if (GetLocalPlayer()->GetSubsystem<UTownOwnerDesk>()->Close()) return;
@@ -490,7 +505,7 @@ void ATownController::ClickBag(FName Button)
     auto* User = Cast<ATownCharacterBase>(GetPawn());
     if (!User || GetWorld()->GetSubsystem<UTownRestSubsystem>()->IsAsleep()) return;
     if (IsNaming()) { NameDesk()->Click(Button); return; }
-    if (IsStyling()) { StyleDesk()->Click(Button); return; }
+    if (IsStyling()) { Fitting()->Click(Button); return; }
     if (IsReadingCatalog()) { CatalogView()->Click(Button); return; }
     if (Button==TEXT("Phone")) { TogglePhone(); return; }
     if (IsOnPhone()) { Phone()->Click(Button); return; }

@@ -1,15 +1,12 @@
 #include "Player/Customization/TownStyleDesk.h"
 #include "Core/Audio/TownFeedback.h"
+#include "Core/Character/TownCharacterBase.h"
 #include "Core/Interaction/TownInteractionSubsystem.h"
 #include "Engine/LocalPlayer.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "Player/Customization/TownStyleCatalog.h"
-#include "Player/Customization/TownStyleStage.h"
 #include "Player/Customization/TownStyleSubsystem.h"
 #include "Player/Input/TownController.h"
-#include "Town/Housing/TownRoomCamera.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownNameSubsystem.h"
 
@@ -35,43 +32,14 @@ bool UTownStyleDesk::Offers(ETownStyleKind Kind)
     return Tabs().ContainsByPredicate([Kind](const FTownStyleTab& Each){ return Each.Shape==Kind || Each.Colors.Contains(Kind); });
 }
 
-void UTownStyleDesk::Deinitialize()
-{
-    Close();
-    Super::Deinitialize();
-}
-
 bool UTownStyleDesk::Open(ATownController* PC,bool bWelcome)
 {
-    auto* User=PC ? PC->GetPawn<ATownCharacterBase>() : nullptr;
-    if (IsOpen() || !User || PC->GetLocalPlayer()!=GetLocalPlayer()) return false;
-    auto* World=PC->GetWorld();
-    PC->LeaveVisit();
-    if (World->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User))
-    {
-        World->GetSubsystem<UTownFeedback>()->Notify(LOCTEXT("Busy","하던 일을 마치고 열어 주세요."),TEXT("Full"));
-        return false;
-    }
-    PC->PutAway();
-    auto* Built=ATownStyleStage::Build(*User);
-    if (!Built) return false;
-    Holder=PC;
-    Player=User;
-    Platform=Built;
-    ReturnView=PC->GetViewTarget();
+    if (IsOpen() || !IsFree(PC) || !Enter(PC)) return false;
     bFirst=bWelcome;
-    bHatOn=false;
-    Turn=0;
-    Held.Reset();
-    Wish=UTownStyleSubsystem::Chosen(User);
+    Wish=UTownStyleSubsystem::Chosen(Player.Get());
     for (int32 I=0;I<int32(ETownStyleKind::Count);++I) Reveal(ETownStyleKind(I));
-    User->ConsumeMovementInputVector();
-    User->GetCharacterMovement()->StopMovementImmediately();
-    bJump=true;
     Select(0);
     Update(0);
-    PC->SetViewTarget(Built->Camera());
-    World->GetSubsystem<UTownFeedback>()->Play(TEXT("Bag"),1.15f);
     return true;
 }
 
@@ -97,17 +65,7 @@ bool UTownStyleDesk::Welcome(ATownController* PC)
 
 void UTownStyleDesk::Close()
 {
-    if (auto* PC=Holder.Get(); PC && Platform.IsValid() && PC->GetViewTarget()==Platform->Camera())
-        PC->SetViewTarget(ReturnView.IsValid() ? ReturnView.Get() : PC->GetPawn());
-    if (Platform.IsValid()) Platform->Destroy();
-    Holder.Reset();
-    Player.Reset();
-    Platform.Reset();
-    ReturnView.Reset();
-    Held.Reset();
-    Film.Reset();
-    Taken.Reset();
-    Waiting.Reset();
+    Super::Close();
     Wish={};
 }
 
@@ -167,54 +125,20 @@ FTownDress UTownStyleDesk::Dressed(const FTownStyle& Style) const
     return TownStyles::Dress(Style,IsHatOff());
 }
 
-UTextureRenderTarget2D* UTownStyleDesk::Picture(int32 Line) const
+FTownDress UTownStyleDesk::DressFor(int32 Line) const
 {
-    const int32 Frame=Taken.Find(Line);
-    return Film.IsValidIndex(Frame) ? Film[Frame].Get() : nullptr;
+    const auto List=TownStyles::Options();
+    auto Look=Wish;
+    if (List.IsValidIndex(Line)) Look.At(List[Line].Kind)=List[Line].Id;
+    return Dressed(Look);
 }
 
 void UTownStyleDesk::Refresh()
 {
-    if (!Platform.IsValid()) return;
     // Without parts the original model is shown, and that is one piece with its hat.
     bBareHair=Tab().Shape==ETownStyleKind::Hair && !TownStyles::Worn(Wish,ETownStyleKind::Hat).Art.IsEmpty() &&
         !TownStyles::Dress(Wish,true).Pieces.IsEmpty();
-    Platform->Star()->Wear(Dressed(Wish));
-    // Pictures of the same lines stay until there is a newer one.
-    Waiting=Shown(Tab().Shape);
-    bAgain=true;
-    Patience=1.f;
-    for (int32& Line : Taken) if (!Waiting.Contains(Line)) Line=INDEX_NONE;
-}
-
-// One picture in each frame, so that opening a tab never stops the game.
-void UTownStyleDesk::Develop(float Seconds)
-{
-    if (!FApp::CanEverRender()) return;
-    if (Waiting.IsEmpty())
-    {
-        if (!bAgain || (Patience-=Seconds)>0) return;
-        bAgain=false;
-        Waiting=Shown(Tab().Shape);
-    }
-    const int32 Line=Waiting[0];
-    Waiting.RemoveAt(0);
-    const auto List=TownStyles::Options();
-    if (!List.IsValidIndex(Line)) return;
-    int32 Frame=Taken.Find(Line);
-    if (Frame==INDEX_NONE) Frame=Taken.Find(INDEX_NONE);
-    if (Frame==INDEX_NONE)
-    {
-        auto* Fresh=NewObject<UTextureRenderTarget2D>(this);
-        Fresh->RenderTargetFormat=RTF_RGBA8;
-        Fresh->InitAutoFormat(288,184);
-        Frame=Film.Add(Fresh);
-        Taken.Add(INDEX_NONE);
-    }
-    auto Look=Wish;
-    Look.At(List[Line].Kind)=List[Line].Id;
-    Platform->Photograph(Dressed(Look),Tab().Close>.5f,Film[Frame]);
-    Taken[Frame]=Line;
+    Show(Dressed(Wish),Shown(Tab().Shape));
 }
 
 void UTownStyleDesk::Reveal(ETownStyleKind Kind)
@@ -284,7 +208,7 @@ void UTownStyleDesk::Save()
 
 void UTownStyleDesk::Click(FName Button)
 {
-    if (!Player.IsValid() || !Platform.IsValid()) return;
+    if (!Player.IsValid() || !Stage()) return;
     const int32 Index=Button.GetNumber()-1;
     const auto Is=[&](const TCHAR* Name){ return Button.GetComparisonIndex()==FName(Name).GetComparisonIndex(); };
     auto* Feedback=Player->GetWorld()->GetSubsystem<UTownFeedback>();
@@ -306,49 +230,11 @@ void UTownStyleDesk::Click(FName Button)
         Feedback->Play(TEXT("Sort"));
     }
     else if (Button==TEXT("StyleHat")) { bHatOn=!bHatOn; Refresh(); Feedback->Play(TEXT("Sort")); }
-    else if (Button==TEXT("StyleLeft")) Turn-=45;
-    else if (Button==TEXT("StyleRight")) Turn+=45;
     else if (Is(TEXT("StyleTab")) && Tabs().IsValidIndex(Index)) { Select(Index); Feedback->Play(TEXT("Bag")); }
     else if (Is(TEXT("StylePick"))) Pick(Index);
     else if ((Is(TEXT("StylePrev")) || Is(TEXT("StyleNext"))) && Index>=0 && Index<int32(ETownStyleKind::Count))
         Flip(ETownStyleKind(Index),Is(TEXT("StyleNext")) ? 1 : -1);
+    else Super::Click(Button);
 }
 
-void UTownStyleDesk::Scroll(int32 Direction)
-{
-    if (!IsOpen()) return;
-    FVector2D Pixel;
-    int32 Width,Height;
-    Holder->GetViewportSize(Width,Height);
-    const float Unit=FMath::Min(Width/1280.f,Height/720.f);
-    if (Holder->PointerPosition(Pixel) && Pixel.X>Width-Panel*Unit) Flip(Tab().Shape,Direction);
-    else Turn+=20*Direction;
-}
-
-void UTownStyleDesk::Grab(const FVector2D& Pixel) { if (IsOpen()) Held=Pixel; }
-
-void UTownStyleDesk::Update(float Seconds)
-{
-    if (!Holder.IsValid()) return;
-    auto* User=Player.Get();
-    if (!User || Holder->GetPawn()!=User || !Platform.IsValid() || !IsValid(Platform->Star()) || !IsValid(Platform->Camera()))
-    {
-        Close();
-        return;
-    }
-    int32 Width=0,Height=0;
-    Holder->GetViewportSize(Width,Height);
-    if (Width<=0 || Height<=0) { Width=1280; Height=720; }
-    const float Unit=FMath::Min(Width/1280.f,Height/720.f);
-    FVector2D Pixel;
-    if (Held.IsSet() && Holder->PointerPosition(Pixel))
-    {
-        Turn-=(Pixel.X-Held->X)/Unit*.6f;
-        Held=Pixel;
-    }
-    // In the middle of the room beside the panel.
-    Platform->Frame(Tab().Close,-Panel*Unit/Width,float(Width)/Height,Turn,Seconds,bJump);
-    bJump=false;
-    Develop(Seconds);
-}
 #undef LOCTEXT_NAMESPACE

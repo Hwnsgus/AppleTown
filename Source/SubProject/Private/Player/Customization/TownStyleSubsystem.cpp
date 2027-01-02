@@ -3,6 +3,7 @@
 #include "Engine/World.h"
 #include "Player/Customization/TownStyleCatalog.h"
 #include "Player/Customization/TownStyleComponent.h"
+#include "Player/Customization/TownWardrobeSubsystem.h"
 #include "Town/Save/TownOrchardSave.h"
 #include "Town/Session/TownCardComponent.h"
 #include "Town/Session/TownNameSubsystem.h"
@@ -33,22 +34,35 @@ void UTownStyleSubsystem::GiveFirstClothes(ATownCharacterBase& Player) const
     Restore(Player,TownStyles::FirstClothes(Now,Chance));
 }
 
-bool UTownStyleSubsystem::MayWear(const ATownCharacterBase&,const FTownStyleOption& Option) const
+bool UTownStyleSubsystem::MayWear(const ATownCharacterBase& Player,const FTownStyleOption& Option) const
 {
-    // Nothing can be bought yet. The clothes shop adds its question about this player here.
-    return Option.From==ETownStyleFrom::Start;
+    if (!TownStyles::IsClothes(Option.Kind)) return Option.From==ETownStyleFrom::Start;
+    // A bare head costs nothing.
+    if (Option.Kind==ETownStyleKind::Hat && Option.Art.IsEmpty()) return true;
+    for (const auto& Own : GetWorld()->GetSubsystem<UTownWardrobeSubsystem>()->Owned(Player))
+        if (Own.Cloth.Shape==Option.Id || Own.Cloth.Color==Option.Id || Own.Cloth.Second==Option.Id) return true;
+    return false;
 }
 
-bool UTownStyleSubsystem::Choose(ATownCharacterBase& Player,const FTownStyle& Style) const
+bool UTownStyleSubsystem::MayWear(const ATownCharacterBase& Player,const FTownStyle& Style) const
 {
-    if (!Player.IsLocallyControlled() || !Player.FindComponentByClass<UTownCardComponent>()) return false;
     for (int32 I=0;I<int32(ETownStyleKind::Count);++I)
     {
         const auto Kind=ETownStyleKind(I);
         if (Style.At(Kind).IsNone()) continue;
         const auto* Option=TownStyles::Find(Kind,Style.At(Kind));
-        if (!Option || !MayWear(Player,*Option)) return false;
+        if (!Option || (!TownStyles::IsClothes(Kind) && !MayWear(Player,*Option))) return false;
     }
+    const auto* Closets=GetWorld()->GetSubsystem<UTownWardrobeSubsystem>();
+    const auto Hat=TownClothes::Hat(Style);
+    return Closets->Owns(Player,TownClothes::Outfit(Style)) && (Hat.IsNone() || Closets->Owns(Player,Hat));
+}
+
+bool UTownStyleSubsystem::Choose(ATownCharacterBase& Player,const FTownStyle& Style) const
+{
+    if (!Player.IsLocallyControlled() || !Player.FindComponentByClass<UTownCardComponent>()) return false;
+    if (!MayWear(Player,Style)) return false;
+    GetWorld()->GetSubsystem<UTownWardrobeSubsystem>()->Keep(Player);
     Restore(Player,Style);
     GetWorld()->GetSubsystem<UTownNameSubsystem>()->Introduce(Player);
     GetWorld()->GetSubsystem<UTownOrchardSaveSubsystem>()->Schedule();

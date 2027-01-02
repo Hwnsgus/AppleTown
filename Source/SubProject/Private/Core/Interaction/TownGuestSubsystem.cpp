@@ -23,7 +23,9 @@ FTownPointNote Note(UTownInteractionPoint* Point)
     Result.Action=Point->Action;
     // Furniture, and everything in a streamed room, has another name on every computer.
     const auto* Owner=Point->GetOwner();
-    Result.bByPlace=Point->Action==ETownAction::Fish || (!Owner->GetIsReplicated() &&
+    // A shopkeeper who was loaded with the room too, even though characters are replicated.
+    const bool bRoom=!Owner->GetLevel()->IsPersistentLevel() && Owner->IsNetStartupActor();
+    Result.bByPlace=Point->Action==ETownAction::Fish || bRoom || (!Owner->GetIsReplicated() &&
         !(Owner->GetLevel()->IsPersistentLevel() && Owner->IsNameStableForNetworking()));
     if (Result.bByPlace) Result.Place=Point->GetComponentLocation();
     else Result.Point=Point;

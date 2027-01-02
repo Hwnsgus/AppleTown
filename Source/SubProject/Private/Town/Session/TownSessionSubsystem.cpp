@@ -31,7 +31,7 @@ const TCHAR* const VersionOption=TEXT("Build");
 const TCHAR* const KeyOption=TEXT("Door");
 const TCHAR* const GameTitle=TEXT("AppleTown");
 // Raise this when two games with the same save version no longer understand each other.
-constexpr int32 TalkVersion=4;
+constexpr int32 TalkVersion=5;
 const TCHAR* const AddressDriver=TEXT("/Script/OnlineSubsystemUtils.IpNetDriver");
 
 // Which kind of connection the next world opens or joins with.

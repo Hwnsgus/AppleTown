@@ -231,7 +231,8 @@ bool FTownServiceRoute::Update()
         Test->TestTrue(TEXT("Greets across the counter"),Meet(Keeper,165) && !Keeper->TalkPoint->Dialogue.IsEmpty());
         if (Visit->Room>0)
         {
-            Test->TestFalse(TEXT("Just a chat"),Talk->IsOpen());
+            // Bogeul buys and sells. Syami only talks until there is something to do there.
+            Test->TestEqual(TEXT("Work at the counter, or just a chat"),Talk->IsOpen(),Keeper->Services.Contains(ETownService::BuyClothes));
             Actions->CancelFor(Player);
         }
         else

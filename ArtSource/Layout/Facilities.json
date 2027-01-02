@@ -21,7 +21,10 @@
     },
     "Bogeul": {
       "name": "보글",
-      "jobs": []
+      "jobs": [
+        "BUY_CLOTHES",
+        "SELL_CLOTHES"
+      ]
     },
     "Syami": {
       "name": "샤미",

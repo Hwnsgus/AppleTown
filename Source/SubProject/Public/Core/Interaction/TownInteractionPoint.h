@@ -56,12 +56,16 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
     FText HostOnlyReason = NSLOCTEXT("Town","NotForGuests","친구 섬에서는 쓸 수 없어요.");
 
+    // Somebody who has time for everybody at once, like a shopkeeper.
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interaction")
+    bool bForEverybody = false;
+
     // What guests may use.
     bool IsShared() const { return !bHostOnly && Action!=ETownAction::Use; }
     // Any number of people at once. Everybody has a purse, a bag and a board of their own, and there is always room next to a bed.
     bool IsForEverybody() const
     {
-        return Action==ETownAction::Look || Action==ETownAction::Shop || Action==ETownAction::Craft || Action==ETownAction::Counter ||
+        return bForEverybody || Action==ETownAction::Look || Action==ETownAction::Shop || Action==ETownAction::Craft || Action==ETownAction::Counter ||
             Action==ETownAction::Sleep || (Action==ETownAction::Work && !bHostOnly);
     }
     // Over as soon as it has begun.

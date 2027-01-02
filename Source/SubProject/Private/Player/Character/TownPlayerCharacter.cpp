@@ -22,6 +22,7 @@
 #include "Core/Wallet/TownWalletComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Player/Customization/TownStyleComponent.h"
+#include "Player/Customization/TownWardrobeComponent.h"
 #include "Player/Friendship/TownFriendshipComponent.h"
 #include "Town/Decoration/TownEditPassComponent.h"
 #include "Town/Housing/TownLoanComponent.h"
@@ -52,6 +53,7 @@ ATownPlayerCharacter::ATownPlayerCharacter(const FObjectInitializer& Initializer
     Berth = CreateDefaultSubobject<UTownBerthComponent>(TEXT("Berth"));
     Card = CreateDefaultSubobject<UTownCardComponent>(TEXT("Card"));
     Style = CreateDefaultSubobject<UTownStyleComponent>(TEXT("Style"));
+    Wardrobe = CreateDefaultSubobject<UTownWardrobeComponent>(TEXT("Wardrobe"));
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->RotationRate = FRotator(0, 660, 0);

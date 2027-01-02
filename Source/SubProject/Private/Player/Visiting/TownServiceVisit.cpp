@@ -15,6 +15,7 @@
 #include "NPC/Service/TownServiceNPC.h"
 #include "Player/Decoration/TownDecorator.h"
 #include "Player/Input/TownController.h"
+#include "Player/Shopping/TownBoutiqueDesk.h"
 #include "Player/UI/TownNameField.h"
 #include "Town/Housing/TownLoanComponent.h"
 #include "Town/Housing/TownLoanSubsystem.h"
@@ -132,6 +133,11 @@ void UTownServiceVisit::Click(FName Button)
             }
             Turn(P::Museum,World->GetSubsystem<UTownMuseumSubsystem>()->Count()<UTownMuseumSubsystem::Wanted().Num() ?
                 TownTopics::Museum : TownTopics::MuseumFull);
+            break;
+        case ETownService::BuyClothes:
+        case ETownService::SellClothes:
+            // A page of its own lies over this talk.
+            if (auto* PC=Cast<ATownController>(Guest->GetController())) PC->BoutiqueDesk()->Open(PC,Job==ETownService::SellClothes);
             break;
         case ETownService::Decorate:
             if (Manager->Decorate(Guest))

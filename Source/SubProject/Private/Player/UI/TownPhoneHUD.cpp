@@ -105,6 +105,15 @@ void ATownHUD::DrawPhone(ATownController* PC,ATownCharacterBase* User)
             UI.Box(L+24,T+Tall*.5f+1,4,5,2,Ink);
             UI.Box(L+33,T+Tall*.5f+1,4,5,2,Ink);
         }
+        else if (App==ETownPhoneApp::Wardrobe)
+        {
+            // A shirt on its hanger.
+            UI.Box(L+28,T+Tall*.5f-18,5,7,2,Honey);
+            UI.Box(L+20,T+Tall*.5f-12,21,4,2,Honey);
+            UI.Box(L+12,T+Tall*.5f-8,37,10,4,Mint);
+            UI.Box(L+20,T+Tall*.5f-8,21,23,4,Mint);
+            UI.Box(L+27,T+Tall*.5f-9,7,5,2,Ink);
+        }
         else UI.Icon(Icons.FindRef(View->AppArt(App)),L+30,T+Tall*.5f,FMath::Min(42.f,Tall-5));
         UI.Text(View->AppName(App),X+W*.5f,T+Tall*.5f,21,!View->CanLaunch(App) ? Hush : bHover ? Ink : Cream,194);
         if (App==ETownPhoneApp::Gifts)

@@ -18,10 +18,13 @@ public:
     static FTownStyle Chosen(const ATownCharacterBase* Player);
     // From the save, already on the way to somebody else's island.
     void Restore(ATownCharacterBase& Player,const FTownStyle& Saved) const;
-    // False when something is not in the list or has not been bought. Nothing changes then.
+    // False when something is not in the list or is not theirs. Nothing changes then.
     bool Choose(ATownCharacterBase& Player,const FTownStyle& Style) const;
     // Once, for somebody who has just moved to a new island and has no clothes of their own yet.
     void GiveFirstClothes(ATownCharacterBase& Player) const;
+    // Everybody has the face they like. Hats and clothes have to be their own, a shape in just these colors.
+    bool MayWear(const ATownCharacterBase& Player,const FTownStyle& Style) const;
+    // For one line alone: clothes are theirs when they own anything with it.
     bool MayWear(const ATownCharacterBase& Player,const FTownStyleOption& Option) const;
 
     // On the host's computer, from a guest's card.

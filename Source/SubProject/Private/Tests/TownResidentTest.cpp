@@ -46,7 +46,8 @@ bool FTownDialogueTest::RunTest(const FString& Parameters)
         TownTopics::CafeWrong,TownTopics::Regular,TownTopics::Furniture,TownTopics::StaffTerms,TownTopics::StaffFriend,TownTopics::StaffYes,
         TownTopics::StaffLater,TownTopics::StaffBye,TownTopics::StaffWork,TownTopics::ShopOrder,TownTopics::ShopServed,
         TownTopics::ShopTrade,TownTopics::ShopName,TownTopics::ShopConfirm,TownTopics::ShopFounded,TownTopics::ShopChanged,
-        TownTopics::Loan,TownTopics::LoanPaid,TownTopics::LoanDone,TownTopics::Museum,TownTopics::MuseumThanks,TownTopics::MuseumFull};
+        TownTopics::Loan,TownTopics::LoanPaid,TownTopics::LoanDone,TownTopics::Museum,TownTopics::MuseumThanks,TownTopics::MuseumFull,
+        TownTopics::BoutiqueBuy,TownTopics::BoutiqueBought,TownTopics::BoutiqueSell,TownTopics::BoutiqueSold};
     for (const auto& Item : TownItems::Catalog())
         if (Item.IsFurniture()) Known.Add(Item.Id);
     for (const auto& Row : Table->GetRowMap())

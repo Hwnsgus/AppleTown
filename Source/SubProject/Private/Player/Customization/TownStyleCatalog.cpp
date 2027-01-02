@@ -13,6 +13,12 @@ FTownStyleOption StylePart(EStyle Kind,const TCHAR* Id,const FText& Name,EFrom F
     return {Kind,Id,Name,From,Art,Extra};
 }
 
+// All prices are provisional.
+FTownStyleOption StyleCloth(EStyle Kind,const TCHAR* Id,const FText& Name,EFrom From,int32 Price,const TCHAR* Art,const TCHAR* Extra=TEXT(""))
+{
+    return {Kind,Id,Name,From,Art,Extra,FColor::White,Price};
+}
+
 FTownStyleOption StyleColor(EStyle Kind,const TCHAR* Id,const FText& Name,EFrom From,uint32 Rgb)
 {
     return {Kind,Id,Name,From,{},{},FColor(uint8(Rgb>>16),uint8(Rgb>>8),uint8(Rgb))};
@@ -24,11 +30,6 @@ UStaticMesh* StyleMesh(const FString& Art)
     return LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetBaseFilename(Path)),nullptr,LOAD_NoWarn | LOAD_Quiet);
 }
 
-// Close enough to look like one piece of cloth. The teal and denim everybody knows are 38 apart.
-bool IsSameCloth(const FColor& A,const FColor& B)
-{
-    return FVector::Dist(FVector(A.R,A.G,A.B),FVector(B.R,B.G,B.B))<30.;
-}
 }
 
 // Add or remove one line at a time. Lines after the first of a kind may stand in any order, and that is the order on the screen.
@@ -90,14 +91,14 @@ TConstArrayView<FTownStyleOption> TownStyles::Options()
         StylePart(EStyle::Blush,TEXT("Blush.Heart"),LOCTEXT("BlushHeart","하트 볼"),EFrom::Start,TEXT("Blushes/SM_Blush_05")),
         StylePart(EStyle::Blush,TEXT("Blush.Freckles"),LOCTEXT("BlushFreckles","주근깨"),EFrom::Start,TEXT("Blushes/SM_Blush_06")),
 
-        StylePart(EStyle::Hat,TEXT("Hat.AppleBeret"),LOCTEXT("HatAppleBeret","사과 베레모"),EFrom::Start,TEXT("Hats/SM_Hat_02")),
+        StyleCloth(EStyle::Hat,TEXT("Hat.AppleBeret"),LOCTEXT("HatAppleBeret","사과 베레모"),EFrom::Start,180,TEXT("Hats/SM_Hat_02")),
         StylePart(EStyle::Hat,TEXT("Hat.None"),LOCTEXT("HatNone","모자 없음"),EFrom::Start),
-        StylePart(EStyle::Hat,TEXT("Hat.Ribbon"),LOCTEXT("HatRibbon","리본 챙모자"),EFrom::Shop,TEXT("Hats/SM_Hat_03")),
-        StylePart(EStyle::Hat,TEXT("Hat.PomPom"),LOCTEXT("HatPomPom","폼폼 비니"),EFrom::Shop,TEXT("Hats/SM_Hat_04")),
+        StyleCloth(EStyle::Hat,TEXT("Hat.Ribbon"),LOCTEXT("HatRibbon","리본 챙모자"),EFrom::Shop,260,TEXT("Hats/SM_Hat_03")),
+        StyleCloth(EStyle::Hat,TEXT("Hat.PomPom"),LOCTEXT("HatPomPom","폼폼 비니"),EFrom::Shop,220,TEXT("Hats/SM_Hat_04")),
 
-        StylePart(EStyle::Outfit,TEXT("Outfit.Overalls"),LOCTEXT("OutfitOveralls","멜빵바지"),EFrom::Start,TEXT("Outfits/SM_Outfit_01"),TEXT("Limbs/SM_Player_Forearm")),
-        StylePart(EStyle::Outfit,TEXT("Outfit.Hoodie"),LOCTEXT("OutfitHoodie","후드와 조거"),EFrom::Start,TEXT("Outfits/SM_Outfit_02"),TEXT("Limbs/SM_Player_Forearm")),
-        StylePart(EStyle::Outfit,TEXT("Outfit.Sailor"),LOCTEXT("OutfitSailor","세일러 카디건"),EFrom::Shop,TEXT("Outfits/SM_Outfit_03"),TEXT("Limbs/SM_Player_Forearm")),
+        StyleCloth(EStyle::Outfit,TEXT("Outfit.Overalls"),LOCTEXT("OutfitOveralls","멜빵바지"),EFrom::Start,360,TEXT("Outfits/SM_Outfit_01"),TEXT("Limbs/SM_Player_Forearm")),
+        StyleCloth(EStyle::Outfit,TEXT("Outfit.Hoodie"),LOCTEXT("OutfitHoodie","후드와 조거"),EFrom::Start,420,TEXT("Outfits/SM_Outfit_02"),TEXT("Limbs/SM_Player_Forearm")),
+        StyleCloth(EStyle::Outfit,TEXT("Outfit.Sailor"),LOCTEXT("OutfitSailor","세일러 카디건"),EFrom::Shop,560,TEXT("Outfits/SM_Outfit_03"),TEXT("Limbs/SM_Player_Forearm")),
 
         StyleColor(EStyle::Skin,TEXT("Skin.Apricot"),LOCTEXT("SkinApricot","살구"),EFrom::Start,0xffc393),
         StyleColor(EStyle::Skin,TEXT("Skin.Ivory"),LOCTEXT("SkinIvory","뽀얀 아이보리"),EFrom::Start,0xffd8ae),
@@ -197,6 +198,12 @@ FTownStyle TownStyles::Clean(const FTownStyle& Style)
     return Result;
 }
 
+// The teal and denim everybody knows are 38 apart.
+bool TownStyles::IsSameCloth(const FColor& A,const FColor& B)
+{
+    return FVector::Dist(FVector(A.R,A.G,A.B),FVector(B.R,B.G,B.B))<30.;
+}
+
 bool TownStyles::IsClothes(EStyle Kind)
 {
     return Kind==EStyle::Hat || Kind==EStyle::Outfit || Kind==EStyle::HatColor || Kind==EStyle::TopColor || Kind==EStyle::BottomColor;
@@ -281,7 +288,8 @@ FTownDress TownStyles::Dress(const FTownStyle& Chosen,bool bBareheaded)
             Put(*Joint,Outfit.Art+TEXT("_")+Joint,MoveTemp(Tints));
         };
         Limb(TEXT("Arm"),{Top});
-        Put(*(FString(TEXT("Forearm"))+Side),Outfit.Extra+Side,{Skin});
+        // The hand, and for long sleeves the cloth around it. The bare forearm has only the first.
+        Put(*(FString(TEXT("Forearm"))+Side),Outfit.Extra+Side,{Skin,Top});
         Limb(TEXT("Leg"),{Bottom});
         Limb(TEXT("Shin"),{Bottom});
         Limb(TEXT("Foot"),{});

@@ -30,6 +30,8 @@
 #include "TimerManager.h"
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/Customization/TownStyleSubsystem.h"
+#include "Player/Customization/TownWardrobeComponent.h"
+#include "Player/Customization/TownWardrobeSubsystem.h"
 
 namespace
 {
@@ -271,6 +273,7 @@ void UTownOrchardSaveSubsystem::WatchPerson(ATownCharacterBase& Player)
     if (auto* Book=Player.FindComponentByClass<UTownRecipeBookComponent>()) Book->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Work=Player.FindComponentByClass<UTownWorkRecordComponent>()) Work->OnChanged.AddUObject(this,&ThisClass::Schedule);
     if (auto* Storage=Player.FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.AddUObject(this,&ThisClass::Schedule);
+    if (auto* Closet=Player.FindComponentByClass<UTownWardrobeComponent>()) Closet->OnChanged.AddUObject(this,&ThisClass::Schedule);
     FWorldDelegates::OnWorldBeginTearDown.AddUObject(this,&ThisClass::OnLeaving);
 }
 
@@ -373,6 +376,7 @@ FTownPersonalRecord UTownOrchardSaveSubsystem::CapturePersonal(const ATownCharac
     Data.Visitor=Visitor;
     Data.Name=UTownNameSubsystem::Chosen(&Player);
     Data.Style=UTownStyleSubsystem::Chosen(&Player);
+    Data.Clothes=GetWorld()->GetSubsystem<UTownWardrobeSubsystem>()->Owned(Player);
     Data.Bag=Player.Inventory->Snapshot();
     Data.bRodEquipped=Player.GetAbilitySystemComponent()->HasMatchingGameplayTag(TownTags::Rod);
     return Data;
@@ -462,6 +466,7 @@ void UTownOrchardSaveSubsystem::Equip(ATownCharacterBase* Player,const UTownOrch
     Visitor=Person.Visitor;
     GetWorld()->GetSubsystem<UTownNameSubsystem>()->Restore(*Player,Person.Name);
     GetWorld()->GetSubsystem<UTownStyleSubsystem>()->Restore(*Player,Person.Style);
+    GetWorld()->GetSubsystem<UTownWardrobeSubsystem>()->Restore(*Player,Person.Clothes);
     if (auto* Bond=Player->FindComponentByClass<UTownFriendshipComponent>()) Bond->Restore(Person.Friends);
     if (auto* Wallet=Player->FindComponentByClass<UTownWalletComponent>()) Wallet->Restore(Person.Coins);
     if (auto* Book=Player->FindComponentByClass<UTownRecipeBookComponent>()) Book->Restore(Person.Recipes);
@@ -617,6 +622,7 @@ void UTownOrchardSaveSubsystem::Deinitialize()
         if (auto* Shelf=Owner->FindComponentByClass<UTownCafeStockComponent>()) Shelf->OnChanged.RemoveAll(this);
         if (auto* Loan=Owner->FindComponentByClass<UTownLoanComponent>()) Loan->OnChanged.RemoveAll(this);
         if (auto* Storage=Owner->FindComponentByClass<UTownStorageComponent>()) Storage->OnChanged.RemoveAll(this);
+        if (auto* Closet=Owner->FindComponentByClass<UTownWardrobeComponent>()) Closet->OnChanged.RemoveAll(this);
         Owner->GetAbilitySystemComponent()->RegisterGameplayTagEvent(TownTags::Rod).RemoveAll(this);
     }
     if (auto* Shop=GetWorld()->GetSubsystem<UTownShopSubsystem>()) Shop->OnChanged.RemoveAll(this);

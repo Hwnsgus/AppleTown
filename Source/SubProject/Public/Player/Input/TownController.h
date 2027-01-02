@@ -30,7 +30,11 @@ public:
     class UTownNameDesk* NameDesk() const;
     bool IsNaming() const;
     class UTownStyleDesk* StyleDesk() const;
-    bool IsStyling() const;
+    class UTownWardrobeDesk* WardrobeDesk() const;
+    class UTownBoutiqueDesk* BoutiqueDesk() const;
+    // Whichever of the three pages with a model is open.
+    class UTownFittingDesk* Fitting() const;
+    bool IsStyling() const { return Fitting()!=nullptr; }
     class UTownPhoneView* Phone() const;
     bool IsOnPhone() const;
     void TogglePhone();

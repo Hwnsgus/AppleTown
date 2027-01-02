@@ -10,7 +10,9 @@ enum class ETownService : uint8
     Startup UMETA(DisplayName="창업"),
     Decorate UMETA(DisplayName="마을 꾸미기"),
     HomeLoan UMETA(DisplayName="집 대출금 갚기"),
-    Museum UMETA(DisplayName="박물관 기증")
+    Museum UMETA(DisplayName="박물관 기증"),
+    BuyClothes UMETA(DisplayName="옷 사기"),
+    SellClothes UMETA(DisplayName="옷 팔기")
 };
 
 // Somebody with a job in the village instead of a home. The Blueprint chooses the face, the name and the jobs.

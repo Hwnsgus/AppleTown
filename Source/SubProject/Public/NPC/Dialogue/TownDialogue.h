@@ -70,6 +70,11 @@ namespace TownTopics
     inline const FName Museum(TEXT("Museum"));
     inline const FName MuseumThanks(TEXT("MuseumThanks"));
     inline const FName MuseumFull(TEXT("MuseumFull"));
+    // At the counter of the clothes shop.
+    inline const FName BoutiqueBuy(TEXT("BoutiqueBuy"));
+    inline const FName BoutiqueBought(TEXT("BoutiqueBought"));
+    inline const FName BoutiqueSell(TEXT("BoutiqueSell"));
+    inline const FName BoutiqueSold(TEXT("BoutiqueSold"));
     inline const FName Furniture(TEXT("Furniture"));
 }
 
