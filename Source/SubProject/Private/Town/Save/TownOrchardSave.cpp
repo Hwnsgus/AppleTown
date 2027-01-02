@@ -190,6 +190,7 @@ void UTownOrchardSaveSubsystem::Start(ATownCharacterBase* Player)
         // Nobody has lived here yet. The seed is written with the first save.
         GetWorld()->GetSubsystem<UTownClockSubsystem>()->StartNew();
         GetWorld()->GetSubsystem<UTownIslandSubsystem>()->Discover();
+        GetWorld()->GetSubsystem<UTownStyleSubsystem>()->GiveFirstClothes(*Player);
     }
     Owner = Player;
     bNewIsland = !bFounded;

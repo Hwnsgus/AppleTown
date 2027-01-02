@@ -39,6 +39,23 @@ TArray<UStaticMeshComponent*> Joints(const AActor* User)
 
 int32 Pieces(const AActor* User) { return Joints(User).Num(); }
 
+// Every mesh of this look, in place of the profile's.
+bool IsDressed(const AActor* User,const FTownStyle& Style)
+{
+    const auto Dress=TownStyles::Dress(Style);
+    for (const auto& Piece : Dress.Pieces) if (!Joint(User,*Piece.Joint.ToString()) || Joint(User,*Piece.Joint.ToString())->GetStaticMesh()!=Piece.Mesh) return false;
+    return !Dress.Pieces.IsEmpty();
+}
+
+// 1 with open eyes, 0 with lids over them, and how far they are pressed for somebody without lids. -1 when both are seen, or none.
+double Lid(const AActor* User)
+{
+    const auto* Eyes=Joint(User,TEXT("Eyes"));
+    const auto* Lids=Joint(User,TEXT("Lids"));
+    if (!Lids || !Lids->GetStaticMesh()) return Eyes->IsVisible() && !(Lids && Lids->IsVisible()) ? Eyes->GetRelativeScale3D().Z : -1;
+    return Eyes->IsVisible()==Lids->IsVisible() || Eyes->GetRelativeScale3D()!=FVector::OneVector ? -1 : Eyes->IsVisible();
+}
+
 // Exactly the model of the profile with its own materials.
 bool IsOriginal(const ATownCharacterBase* User)
 {
@@ -84,16 +101,56 @@ bool FTownStyleListTest::RunTest(const FString& Parameters)
         }
         else { Look(Option.Art); Look(Option.Extra); }
     }
+    Look(TEXT("Eyes/SM_Eyes_Closed"));
     // All of the meshes, or none while they are not in the game yet.
     TestTrue(TEXT("Every mesh of the list"),!There || !Missing);
     for (int32 I=0;I<int32(EKind::Count);++I) TestTrue(TEXT("Everybody starts with the first line"),TownStyles::Default(EKind(I)).From==ETownStyleFrom::Start);
 
-    TownStyles::TestOptions()=Sample();
     ON_SCOPE_EXIT { TownStyles::TestOptions().Empty(); };
+    // Clothes by chance: everything that is free, nothing from the shop, and nothing else about the person.
+    for (const bool bLong : {false,true})
+    {
+        if (bLong) TownStyles::TestOptions()=Crowd();
+        const FName Face=bLong ? FName(TEXT("Face.2")) : NAME_None;
+        TMap<FName,int32> Drawn;
+        int32 Free=0;
+        bool bPerson=true,bCloth=true,bShop=false;
+        for (const auto& Option : TownStyles::Options()) Free+=TownStyles::IsClothes(Option.Kind) && Option.From==ETownStyleFrom::Start;
+        for (int32 Seed=0;Seed<600;++Seed)
+        {
+            FRandomStream Chance(Seed*7919+1);
+            FTownStyle Before;
+            Before.Face=Face;
+            const auto After=TownStyles::FirstClothes(Before,Chance);
+            for (int32 I=0;I<int32(EKind::Count);++I)
+            {
+                const auto& Worn=TownStyles::Worn(After,EKind(I));
+                if (!TownStyles::IsClothes(EKind(I))) { bPerson&=After.At(EKind(I))==Before.At(EKind(I)); continue; }
+                ++Drawn.FindOrAdd(Worn.Id);
+                bShop|=Worn.From!=ETownStyleFrom::Start;
+            }
+            bCloth&=TownStyles::Worn(After,EKind::TopColor).Color!=TownStyles::Worn(After,EKind::BottomColor).Color;
+        }
+        TestTrue(TEXT("The person stays the same"),bPerson);
+        TestTrue(TEXT("Top and bottom are two colors"),bCloth);
+        TestFalse(TEXT("Nothing that has to be bought"),bShop);
+        TestEqual(TEXT("Everything else can come"),Drawn.Num(),Free);
+    }
+    TownStyles::TestOptions()=Sample();
     // Unknown, of another kind, and the default itself.
     const auto Kept=TownStyles::Clean(Style({{EKind::Hair,TEXT("Hair.B")},{EKind::Face,TEXT("Hair.B")},{EKind::Nose,TEXT("Nose.Gone")},{EKind::Skin,TEXT("Skin.A")}}));
     TestTrue(TEXT("Only what is in the list"),Kept==Style({{EKind::Hair,TEXT("Hair.B")}}));
-    TestEqual(TEXT("The original needs nothing"),TownStyles::Dress(Style({{EKind::Nose,TEXT("Nose.Gone")},{EKind::Hair,TEXT("Hair.A")}})).Pieces.Num(),0);
+    const auto Same=[](const FTownDress& A,const FTownDress& B)
+    {
+        if (A.Pieces.Num()!=B.Pieces.Num()) return false;
+        for (int32 I=0;I<A.Pieces.Num();++I) if (A.Pieces[I].Joint!=B.Pieces[I].Joint || A.Pieces[I].Mesh!=B.Pieces[I].Mesh || A.Pieces[I].Tints!=B.Pieces[I].Tints) return false;
+        return A.Pieces.Num()>0;
+    };
+    TestTrue(TEXT("The first lines for somebody who has chosen nothing"),Same(TownStyles::Dress({}),TownStyles::Dress(Style({{EKind::Nose,TEXT("Nose.Gone")},{EKind::Hair,TEXT("Hair.A")}}))));
+    // A game without parts shows the original and has nothing to say about it.
+    for (auto& Option : TownStyles::TestOptions()) if (!Option.Art.IsEmpty()) Option.Art=TEXT("Nowhere/SM_Nothing");
+    TestEqual(TEXT("Without parts"),TownStyles::Dress({}).Pieces.Num(),0);
+    TownStyles::TestOptions()=Sample();
 
     // On its way to a friend.
     const auto Send=[this](FTownStyle Sent)
@@ -165,9 +222,9 @@ bool FTownStyleBodyTest::RunTest(const FString& Parameters)
     Body->Show(Style({{EKind::Hair,TEXT("Hair.B")}}));
     for (ATownCharacterBase* User : TArray<ATownCharacterBase*>{Player,Twin,Resident}) User->DispatchBeginPlay();
     TestEqual(TEXT("Dressed on arrival"),On(Player,TEXT("Hair")),FString(TEXT("SM_Bass")));
-    TestTrue(TEXT("Others are as they were"),IsOriginal(Twin) && IsOriginal(Resident));
-    TestEqual(TEXT("Without new joints"),Pieces(Twin),17);
-    TestEqual(TEXT("Residents too"),Pieces(Resident),17);
+    TestTrue(TEXT("Somebody who has chosen nothing"),IsDressed(Twin,{}) && On(Twin,TEXT("Lids"))==TEXT("SM_Shell") && On(Twin,TEXT("Hat"))==TEXT("SM_Bream"));
+    TestTrue(TEXT("Residents are as they were"),IsOriginal(Resident));
+    TestEqual(TEXT("Without new joints"),Pieces(Resident),17);
 
     Body->Show(Style({{EKind::Hair,TEXT("Hair.B")},{EKind::Hat,TEXT("Hat.None")},{EKind::Face,TEXT("Face.B")},{EKind::Blush,TEXT("Blush.None")}}));
     TestTrue(TEXT("Without a hat the hair is whole"),On(Player,TEXT("Hair"))==TEXT("SM_Cherry") && On(Player,TEXT("Hat")).IsEmpty() && On(Player,TEXT("Blush")).IsEmpty());
@@ -191,19 +248,50 @@ bool FTownStyleBodyTest::RunTest(const FString& Parameters)
     auto* ASC=Player->GetAbilitySystemComponent();
     ASC->AddLooseGameplayTag(TownTags::Lying);
     ASC->AddLooseGameplayTag(TownTags::Asleep);
-    for (int32 Frame=0;Frame<90;++Frame) Player->Tick(1.f/60);
+    Resident->GetAbilitySystemComponent()->AddLooseGameplayTag(TownTags::Asleep);
+    for (int32 Frame=0;Frame<90;++Frame) for (AActor* User : TArray<AActor*>{Player,Resident}) User->Tick(1.f/60);
     TestTrue(TEXT("Lies down"),FMath::Abs(Joint(Player,TEXT("Body"))->GetRelativeRotation().Pitch)>80.);
     TestTrue(TEXT("Hair lies down too"),FMath::Abs(Joint(Player,TEXT("Hair"))->GetUpVector().Z)<.35);
-    TestTrue(TEXT("Eyes are closed"),FMath::IsNearlyEqual(Joint(Player,TEXT("Eyes"))->GetRelativeScale3D().Z,.09,.001));
+    TestEqual(TEXT("Lids over the eyes"),Lid(Player),0.);
+    TestEqual(TEXT("A resident presses them together"),Lid(Resident),.09,.001);
+    Resident->GetAbilitySystemComponent()->RemoveLooseGameplayTag(TownTags::Asleep);
     // Changing clothes in bed moves nobody.
     const FTransform Before=Joint(Player,TEXT("Head"))->GetComponentTransform();
-    const double Lid=Joint(Player,TEXT("Eyes"))->GetRelativeScale3D().Z;
     Body->Show(Style({{EKind::HairColor,TEXT("HairColor.B")}}));
-    TestTrue(TEXT("Still in the same place"),Before.Equals(Joint(Player,TEXT("Head"))->GetComponentTransform(),.001) && Joint(Player,TEXT("Eyes"))->GetRelativeScale3D().Z==Lid);
+    TestTrue(TEXT("Still in the same place"),Before.Equals(Joint(Player,TEXT("Head"))->GetComponentTransform(),.001) && Lid(Player)==0.);
+    Body->Show(Style({{EKind::Eyes,TEXT("Eyes.Open")}}));
+    TestEqual(TEXT("Pressed together where there are no lids"),Lid(Player),.09,.001);
+    Body->Show(Style({{EKind::HairColor,TEXT("HairColor.B")}}));
+    TestEqual(TEXT("Lids again"),Lid(Player),0.);
     TestEqual(TEXT("With a hat again"),On(Player,TEXT("Hair")),FString(TEXT("SM_Carp")));
-    TestEqual(TEXT("Joints are used again"),Pieces(Player),17+6);
+    TestEqual(TEXT("Joints are used again"),Pieces(Player),17+7);
     ASC->RemoveLooseGameplayTag(TownTags::Lying);
     ASC->RemoveLooseGameplayTag(TownTags::Asleep);
+
+    // Eight seconds of blinking. Both lids are the same things all the time.
+    const auto* Lids=Joint(Player,TEXT("Lids"));
+    const auto* Eyes=Joint(Player,TEXT("Eyes"));
+    const auto Things=[&]{ return TArray<const UObject*>{Joint(Player,TEXT("Lids")),Lids->GetStaticMesh(),Lids->GetMaterial(0),Eyes->GetStaticMesh(),Eyes->GetMaterial(0)}; };
+    const auto First=Things();
+    const double Noon=World->TimeSeconds;
+    int32 Blinks=0,Shut=0,Pressed=0;
+    bool bOne=true,bSame=true,bWas=false;
+    for (int32 Frame=0;Frame<480;++Frame)
+    {
+        World->TimeSeconds+=1./60;
+        for (AActor* User : TArray<AActor*>{Player,Resident}) User->Tick(1.f/60);
+        bOne&=Lid(Player)>=0;
+        bSame&=Things()==First;
+        Shut+=Lid(Player)==0;
+        Blinks+=Lid(Player)==0 && !bWas;
+        bWas=Lid(Player)==0;
+        Pressed+=Lid(Resident)<.99;
+    }
+    World->TimeSeconds=Noon;
+    TestTrue(TEXT("Either the eyes or the lids"),bOne);
+    TestTrue(TEXT("Nothing new for a blink"),bSame);
+    TestTrue(FString::Printf(TEXT("Blinks now and then: %d times, %d frames"),Blinks,Shut),Blinks>=2 && Blinks<=3 && Shut>=Blinks*4 && Shut<=Blinks*9);
+    TestTrue(TEXT("A resident blinks as before"),Pressed>0 && Lid(Resident)>0);
 
     AddExpectedMessage(TEXT("No mesh .*NotThere"),ELogVerbosity::Warning,EAutomationExpectedErrorFlags::Contains,1);
     Body->Show(Style({{EKind::Hair,TEXT("Hair.Lost")}}));
@@ -211,7 +299,7 @@ bool FTownStyleBodyTest::RunTest(const FString& Parameters)
     Body->Show(Style({{EKind::Face,TEXT("Face.B")}}));
     TestFalse(TEXT("Dressed"),IsOriginal(Player));
     Body->Show({});
-    TestTrue(TEXT("The original again"),IsOriginal(Player));
+    TestTrue(TEXT("The first lines again"),IsDressed(Player,{}));
 
     // Colors, with a material like the one the parts will have.
     auto* Paint=NewObject<UMaterial>(GetTransientPackage());
@@ -266,7 +354,7 @@ bool FTownStyleBodyTest::RunTest(const FString& Parameters)
         for (int32 I=0;I+8<Bytes.Num() && !bMentioned;++I) bMentioned=!FMemory::Memcmp(&Bytes[I],Word+1,9);
         TestFalse(TEXT("Written as before"),bMentioned);
         const auto* Read=Cast<UTownOrchardSave>(UGameplayStatics::LoadGameFromMemory(Bytes));
-        TestTrue(FString::Printf(TEXT("Version %d shows the original"),Number),Read && Saves->RestorePersonal(Twin,Read) && IsOriginal(Twin));
+        TestTrue(FString::Printf(TEXT("Version %d has chosen nothing"),Number),Read && Saves->RestorePersonal(Twin,Read) && UTownStyleSubsystem::Chosen(Twin).IsPlain() && IsDressed(Twin,{}));
     }
     for (AActor* User : TArray<AActor*>{Player,Twin,Resident}) User->Destroy();
     return true;
@@ -296,6 +384,21 @@ bool FTownGuestStyleTest::RunTest(const FString& Parameters)
     };
     Step(TEXT("Everybody chooses"),[this,Party,&P]
     {
+        for (const auto& In : P.Windows)
+        {
+            // A new island each.
+            const auto Given=UTownStyleSubsystem::Chosen(In.Player());
+            TestTrue(TEXT("The clothes of the first day"),In.Disk()->Personal.Style==Given && IsDressed(In.Player(),Given));
+        }
+        // The last one keeps them. Not the first line, so that there is something to see.
+        for (int32 Try=0;Try<200 && (UTownStyleSubsystem::Chosen(P[2].Player()).Hat.IsNone() || UTownStyleSubsystem::Chosen(P[2].Player()).TopColor.IsNone());++Try)
+        {
+            P[2].Get<UTownStyleSubsystem>()->Restore(*P[2].Player(),{});
+            P[2].Get<UTownStyleSubsystem>()->GiveFirstClothes(*P[2].Player());
+        }
+        const auto Once=UTownStyleSubsystem::Chosen(P[2].Player());
+        for (int32 Try=0;Try<20;++Try) P[2].Get<UTownStyleSubsystem>()->GiveFirstClothes(*P[2].Player());
+        TestTrue(TEXT("Given once"),Once==Style({{EKind::Hat,TEXT("Hat.None")},{EKind::TopColor,TEXT("TopColor.B")}}) && UTownStyleSubsystem::Chosen(P[2].Player())==Once);
         auto* Styles=P[1].Get<UTownStyleSubsystem>();
         TestTrue(TEXT("The guest"),Styles->Choose(*P[1].Player(),Style({{EKind::Hair,TEXT("Hair.B")},{EKind::Skin,TEXT("Skin.B")}})));
         TestFalse(TEXT("Not in the list"),Styles->Choose(*P[1].Player(),Style({{EKind::Hair,TEXT("Hair.Gone")}})));
@@ -322,7 +425,9 @@ bool FTownGuestStyleTest::RunTest(const FString& Parameters)
     {
         if (!P[2].Away() || !See(P[2],P[1]) || !See(P[2],P[0]) || !See(P[1],P[2]) || !See(P[0],P[2]) ||
             !Everywhere(1,TEXT("Hair"),TEXT("SM_Cherry")) || !Everywhere(0,TEXT("Head"),TEXT("SM_Miso_Head"))) return false;
-        for (const auto& In : P.Windows) TestTrue(TEXT("Somebody who never chose"),IsOriginal(See(In,P[2])));
+        for (const auto& In : P.Windows)
+            if (const auto Given=UTownStyleSubsystem::Chosen(P[2].Player()); !(See(In,P[2])->Style->Get()==Given)) return false;
+            else TestTrue(TEXT("The first clothes of somebody who never chose"),!Given.IsPlain() && IsDressed(See(In,P[2]),Given) && On(See(In,P[2]),TEXT("Hat")).IsEmpty());
         for (const auto& In : P.Windows)
             for (auto* Resident : In.Get<UTownNeighborSubsystem>()->Residents()) TestTrue(TEXT("Residents"),IsOriginal(Resident));
         // The host changes too.
@@ -356,10 +461,10 @@ bool FTownGuestStyleTest::RunTest(const FString& Parameters)
     });
     Pause();
     Step(TEXT("Still the last one"),[this,Party,&P]{ return TestEqual(TEXT("Hair"),On(See(P[2],P[1]),TEXT("Hair")),FString(TEXT("SM_Bass"))); });
-    Step(TEXT("Back to the original"),[this,Party,&P]{ return TestTrue(TEXT("Nothing chosen"),P[1].Get<UTownStyleSubsystem>()->Choose(*P[1].Player(),{})); });
-    Step(TEXT("The original for everybody"),[this,Party,&P]
+    Step(TEXT("Back to the first lines"),[this,Party,&P]{ return TestTrue(TEXT("Nothing chosen"),P[1].Get<UTownStyleSubsystem>()->Choose(*P[1].Player(),{})); });
+    Step(TEXT("The first lines for everybody"),[this,Party,&P]
     {
-        for (const auto& In : P.Windows) if (!IsOriginal(See(In,P[1]))) return false;
+        for (const auto& In : P.Windows) if (!IsDressed(See(In,P[1]),{})) return false;
         TestTrue(TEXT("Chosen once more"),P[1].Get<UTownStyleSubsystem>()->Choose(*P[1].Player(),Style({{EKind::Face,TEXT("Face.B")}})));
         P.Since=FPlatformTime::Seconds();
         return true;

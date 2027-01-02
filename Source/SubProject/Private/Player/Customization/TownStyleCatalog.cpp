@@ -21,7 +21,13 @@ FTownStyleOption StyleColor(EStyle Kind,const TCHAR* Id,const FText& Name,EFrom 
 UStaticMesh* StyleMesh(const FString& Art)
 {
     const FString Path=Art.StartsWith(TEXT("/")) ? Art : TEXT("/Game/SubProject/Player/Customization/")+Art;
-    return LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetBaseFilename(Path)));
+    return LoadObject<UStaticMesh>(nullptr,*(Path+TEXT(".")+FPaths::GetBaseFilename(Path)),nullptr,LOAD_NoWarn | LOAD_Quiet);
+}
+
+// Close enough to look like one piece of cloth. The teal and denim everybody knows are 38 apart.
+bool IsSameCloth(const FColor& A,const FColor& B)
+{
+    return FVector::Dist(FVector(A.R,A.G,A.B),FVector(B.R,B.G,B.B))<30.;
 }
 }
 
@@ -92,6 +98,30 @@ FTownStyle TownStyles::Clean(const FTownStyle& Style)
     return Result;
 }
 
+bool TownStyles::IsClothes(EStyle Kind)
+{
+    return Kind==EStyle::Hat || Kind==EStyle::Outfit || Kind==EStyle::HatColor || Kind==EStyle::TopColor || Kind==EStyle::BottomColor;
+}
+
+FTownStyle TownStyles::FirstClothes(FTownStyle Style,FRandomStream& Chance)
+{
+    const FTownStyleOption* Top=nullptr;
+    // The top comes before the bottom in this order.
+    for (int32 I=0;I<int32(EStyle::Count);++I)
+    {
+        const auto Kind=EStyle(I);
+        if (!IsClothes(Kind)) continue;
+        TArray<const FTownStyleOption*> Free;
+        for (const auto& Option : Options())
+            if (Option.Kind==Kind && Option.From==EFrom::Start && !(Kind==EStyle::BottomColor && Top && IsSameCloth(Option.Color,Top->Color))) Free.Add(&Option);
+        if (Free.IsEmpty()) continue;
+        const auto* Drawn=Free[Chance.RandHelper(Free.Num())];
+        if (Kind==EStyle::TopColor) Top=Drawn;
+        Style.At(Kind)=Drawn->Id;
+    }
+    return Clean(Style);
+}
+
 FLinearColor TownStyles::MouthColor(const FLinearColor& Skin)
 {
     const float Light=Skin.GetLuminance();
@@ -111,18 +141,20 @@ FTownDress TownStyles::Dress(const FTownStyle& Chosen,bool bBareheaded)
 {
     FTownDress Dress;
     const FTownStyle Style=Clean(Chosen);
-    if (Style.IsPlain() && !bBareheaded) return Dress;
     const auto Color=[&Style](EStyle Kind){ return FLinearColor(Worn(Style,Kind).Color); };
     const FLinearColor Skin=Color(EStyle::Skin),Hair=Color(EStyle::HairColor),Top=Color(EStyle::TopColor),Bottom=Color(EStyle::BottomColor);
 
     bool bComplete=true;
-    const auto Put=[&Dress,&bComplete](FName Joint,const FString& Art,TArray<FLinearColor> Tints)
+    const auto Put=[&Dress,&bComplete,&Style](FName Joint,const FString& Art,TArray<FLinearColor> Tints)
     {
+        if (!bComplete) return;
         auto* Mesh=Art.IsEmpty() ? nullptr : StyleMesh(Art);
         if (!Mesh && !Art.IsEmpty())
         {
-            UE_LOG(LogTemp,Warning,TEXT("No mesh %s. The original model is shown."),*Art);
             bComplete=false;
+            // Not worth a word for somebody who has chosen nothing while the game has no parts at all.
+            if (!Style.IsPlain() || !Dress.Pieces.IsEmpty()) UE_LOG(LogTemp,Warning,TEXT("No mesh %s. The original model is shown."),*Art);
+            return;
         }
         Dress.Pieces.Add({Joint,Mesh,MoveTemp(Tints)});
     };
@@ -131,6 +163,9 @@ FTownDress TownStyles::Dress(const FTownStyle& Chosen,bool bBareheaded)
     Put(TEXT("Head"),Worn(Style,EStyle::Face).Art,{Skin});
     Put(TEXT("Hair"),Hat.IsEmpty() || Hairdo.Extra.IsEmpty() ? Hairdo.Art : Hairdo.Extra,{Hair});
     Put(TEXT("Eyes"),Worn(Style,EStyle::Eyes).Art,{Color(EStyle::EyeColor)});
+    // Painted on the face, so they are replaced instead of pressed together. Without this mesh they are pressed.
+    const FString& Shut=Worn(Style,EStyle::Eyes).Extra;
+    if (auto* Lids=StyleMesh(Shut.IsEmpty() ? TEXT("Eyes/SM_Eyes_Closed") : Shut)) Dress.Pieces.Add({TEXT("Lids"),Lids,{MouthColor(Skin)}});
     Put(TEXT("Brows"),Worn(Style,EStyle::Brows).Art,{BrowColor(Hair,Skin)});
     Put(TEXT("Nose"),Worn(Style,EStyle::Nose).Art,{Skin});
     Put(TEXT("Mouth"),Worn(Style,EStyle::Mouth).Art,{MouthColor(Skin)});

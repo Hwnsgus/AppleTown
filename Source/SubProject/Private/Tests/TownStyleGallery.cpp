@@ -1,4 +1,4 @@
-// Everything a player can choose, next to the original. One picture for each kind. Town.StyleGallery in Tools/Dev/gallery.ps1.
+// Everything a player can choose, next to the first line of everything. One picture for each kind. Town.StyleGallery in Tools/Dev/gallery.ps1.
 #include "TownStyleSample.h"
 
 #if WITH_DEV_AUTOMATION_TESTS

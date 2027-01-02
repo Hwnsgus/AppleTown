@@ -21,7 +21,7 @@ struct FTownStyleTab
     float Close;
 };
 
-// The page on which this player chooses what they look like. What it offers is exactly TownStyles::Options().
+// The page on which this player chooses what they look like. What its tabs offer is exactly TownStyles::Options().
 // Until it is saved, only a model on this screen wears it.
 UCLASS()
 class SUBPROJECT_API UTownStyleDesk : public ULocalPlayerSubsystem
@@ -49,7 +49,9 @@ public:
     void Grab(const FVector2D& Pixel);
     void LetGo() { Held.Reset(); }
 
+    // Hats and clothes have no tab. They come from the clothes shop, and this page leaves them alone.
     static TConstArrayView<FTownStyleTab> Tabs();
+    static bool Offers(ETownStyleKind Kind);
     const FTownStyleTab& Tab() const { return Tabs()[Chapter]; }
     int32 TabIndex() const { return Chapter; }
     const FTownStyle& Draft() const { return Wish; }

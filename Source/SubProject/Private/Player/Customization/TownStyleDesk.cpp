@@ -26,10 +26,13 @@ TConstArrayView<FTownStyleTab> UTownStyleDesk::Tabs()
         {LOCTEXT("Brows","눈썹"),EKind::Brows,{},1.f},
         {LOCTEXT("Nose","코"),EKind::Nose,{},1.f},
         {LOCTEXT("Mouth","입"),EKind::Mouth,{},1.f},
-        {LOCTEXT("Blush","볼"),EKind::Blush,{EKind::BlushColor},1.f},
-        {LOCTEXT("Hat","모자"),EKind::Hat,{EKind::HatColor},.6f},
-        {LOCTEXT("Outfit","옷"),EKind::Outfit,{EKind::TopColor,EKind::BottomColor},0.f}};
+        {LOCTEXT("Blush","볼"),EKind::Blush,{EKind::BlushColor},1.f}};
     return All;
+}
+
+bool UTownStyleDesk::Offers(ETownStyleKind Kind)
+{
+    return Tabs().ContainsByPredicate([Kind](const FTownStyleTab& Each){ return Each.Shape==Kind || Each.Colors.Contains(Kind); });
 }
 
 void UTownStyleDesk::Deinitialize()
@@ -77,8 +80,11 @@ bool UTownStyleDesk::IsDue(const ATownController& PC) const
     auto* User=PC.GetPawn<ATownCharacterBase>();
     const auto* World=PC.GetWorld();
     const auto* Saves=World->GetSubsystem<UTownOrchardSaveSubsystem>();
+    // The clothes of a new island are no choice.
+    const auto Look=UTownStyleSubsystem::Chosen(User);
+    for (int32 I=0;I<int32(ETownStyleKind::Count);++I) if (Offers(ETownStyleKind(I)) && !Look.At(ETownStyleKind(I)).IsNone()) return false;
     return User && !IsOpen() && Greeted!=World && Saves->IsKeeping() && Saves->IsNewIsland() &&
-        !UTownNameSubsystem::Chosen(User).IsEmpty() && UTownStyleSubsystem::Chosen(User).IsPlain() && HasChoice(*User) &&
+        !UTownNameSubsystem::Chosen(User).IsEmpty() && HasChoice(*User) &&
         !World->GetSubsystem<UTownInteractionSubsystem>()->ActivePoint(User);
 }
 
@@ -150,7 +156,7 @@ bool UTownStyleDesk::HasChoice(const ATownCharacterBase& User) const
     const auto* Styles=User.GetWorld()->GetSubsystem<UTownStyleSubsystem>();
     int32 Free[int32(ETownStyleKind::Count)]={};
     for (const auto& Option : TownStyles::Options())
-        if (Styles->MayWear(User,Option) && ++Free[int32(Option.Kind)]>1) return true;
+        if (Offers(Option.Kind) && Styles->MayWear(User,Option) && ++Free[int32(Option.Kind)]>1) return true;
     return false;
 }
 
@@ -170,7 +176,7 @@ UTextureRenderTarget2D* UTownStyleDesk::Picture(int32 Line) const
 void UTownStyleDesk::Refresh()
 {
     if (!Platform.IsValid()) return;
-    // The original model is one piece with its hat, so it has to be there as parts.
+    // Without parts the original model is shown, and that is one piece with its hat.
     bBareHair=Tab().Shape==ETownStyleKind::Hair && !TownStyles::Worn(Wish,ETownStyleKind::Hat).Art.IsEmpty() &&
         !TownStyles::Dress(Wish,true).Pieces.IsEmpty();
     Platform->Star()->Wear(Dressed(Wish));
@@ -253,6 +259,7 @@ void UTownStyleDesk::Shuffle()
     for (int32 I=0;I<int32(ETownStyleKind::Count);++I)
     {
         const auto Kind=ETownStyleKind(I);
+        if (!Offers(Kind)) continue;
         auto Free=Lines(Kind);
         Free.RemoveAll([&](int32 Line){ return IsLocked(List[Line]); });
         if (!Free.IsEmpty()) Wish.At(Kind)=List[Free[FMath::RandHelper(Free.Num())]].Id;
@@ -288,8 +295,12 @@ void UTownStyleDesk::Click(FName Button)
         if (Button==TEXT("StyleRandom")) Shuffle();
         else
         {
-            Wish={};
-            for (int32 I=0;I<int32(ETownStyleKind::Count);++I) Reveal(ETownStyleKind(I));
+            for (int32 I=0;I<int32(ETownStyleKind::Count);++I)
+            {
+                const auto Kind=ETownStyleKind(I);
+                if (Offers(Kind)) Wish.At(Kind)=NAME_None;
+                Reveal(Kind);
+            }
             Refresh();
         }
         Feedback->Play(TEXT("Sort"));

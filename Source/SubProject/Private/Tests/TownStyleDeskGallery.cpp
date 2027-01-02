@@ -15,6 +15,7 @@
 #include "Object/Building/TownDoor.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Player/Customization/TownStyleDesk.h"
+#include "Player/Customization/TownStyleSubsystem.h"
 #include "Player/Input/TownController.h"
 #include "Player/Phone/TownPhoneView.h"
 #include "Player/UI/TownHUD.h"
@@ -83,15 +84,14 @@ TArray<FTownStyleOption> Trial()
 
 // Evening, so that the picture also shows whether the colors stay true.
 const FShot Long[]={
-    {TEXT("Phone"),0,TEXT("Phone")},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Face")},
+    {TEXT("Clothes"),2,nullptr},{TEXT("Phone"),0,TEXT("Phone")},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Face")},
     {TEXT("StyleTab"),2,TEXT("Hair")},{TEXT("StylePick"),2,nullptr},{TEXT("StyleColor"),4,nullptr},{TEXT("StylePick"),4,TEXT("HairPicked")},{TEXT("StyleHat"),0,TEXT("HairHat")},
-    {TEXT("StyleNext"),int32(ETownStyleKind::HairColor)+1,nullptr},{TEXT("StyleTab"),8,nullptr},{TEXT("StylePick"),2,nullptr},{TEXT("StyleTab"),2,TEXT("HairBare")},{TEXT("StyleTab"),3,TEXT("Eyes")},{TEXT("StyleTab"),4,TEXT("Brows")},
-    {TEXT("StyleTab"),8,nullptr},{TEXT("StylePick"),3,nullptr},{TEXT("StyleColor"),3,TEXT("Hat")},{TEXT("StyleNext"),int32(ETownStyleKind::Hat)+1,TEXT("HatNext")},
-    {TEXT("StyleTab"),9,nullptr},{TEXT("StylePick"),2,TEXT("Outfit")},{TEXT("StyleRight"),0,nullptr},{TEXT("StyleRight"),0,TEXT("OutfitTurned")},{TEXT("StyleRandom"),0,TEXT("Random")},
+    {TEXT("StyleNext"),int32(ETownStyleKind::HairColor)+1,TEXT("HairColors")},{TEXT("StyleTab"),3,TEXT("Eyes")},{TEXT("StyleTab"),4,TEXT("Brows")},
+    {TEXT("StyleTab"),6,TEXT("Mouth")},{TEXT("StyleTab"),7,TEXT("Blush")},{TEXT("StyleRight"),0,nullptr},{TEXT("StyleRight"),0,TEXT("Turned")},{TEXT("StyleRandom"),0,TEXT("Random")},
     {TEXT("StyleSave"),0,TEXT("Saved")},{TEXT("Welcome"),0,TEXT("First")},{TEXT("StyleCancel"),0,nullptr},
-    {TEXT("Home"),0,nullptr},{TEXT("Phone"),0,nullptr},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,nullptr},{TEXT("StyleTab"),9,TEXT("Indoors")}};
+    {TEXT("Home"),0,nullptr},{TEXT("Phone"),0,nullptr},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Indoors")}};
 const FShot Short[]={
-    {TEXT("Phone"),0,nullptr},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Plain")},{TEXT("StyleTab"),2,TEXT("PlainHair")},{TEXT("StyleTab"),9,TEXT("PlainOutfit")},
+    {TEXT("Phone"),0,nullptr},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Plain")},{TEXT("StyleTab"),2,TEXT("PlainHair")},
     {TEXT("StyleCancel"),0,TEXT("PlainClosed")}};
 
 // Every tile and color of this page can be clicked, and no two buttons share a spot.
@@ -158,7 +158,17 @@ void Stage(UWorld* World,bool bLong,int32 Step)
             const auto Lines=PC->StyleDesk()->Shown(bColor ? Tab.Colors[0] : Tab.Shape);
             Button=FName(TEXT("StylePick"),Lines[FMath::Min(Shot.Number,Lines.Num())-1]+1);
         }
-        if (Button==TEXT("Welcome")) PC->StyleDesk()->Open(PC,true);
+        if (Button.GetComparisonIndex()==FName(TEXT("Clothes")).GetComparisonIndex())
+        {
+            // This number of every kind of clothes, as if it had come with the island.
+            auto* User=PC->GetPawn<ATownPlayerCharacter>();
+            FTownStyle Style;
+            int32 Number[int32(ETownStyleKind::Count)]={};
+            for (const auto& Option : TownStyles::Options())
+                if (TownStyles::IsClothes(Option.Kind) && ++Number[int32(Option.Kind)]<=Shot.Number) Style.At(Option.Kind)=Option.Id;
+            World->GetSubsystem<UTownStyleSubsystem>()->Restore(*User,Style);
+        }
+        else if (Button==TEXT("Welcome")) PC->StyleDesk()->Open(PC,true);
         else if (Button==TEXT("Home"))
         {
             auto* User=PC->GetPawn<ATownPlayerCharacter>();
@@ -183,7 +193,7 @@ void Stage(UWorld* World,bool bLong,int32 Step)
     Later(.4f,Step+1);
 }
 
-void Arrive(UWorld* World,bool bQuit,bool bNamed,int32 Waited)
+void Arrive(UWorld* World,bool bQuit,bool bToday,bool bNamed,int32 Waited)
 {
     auto* PC=Cast<ATownController>(World->GetFirstPlayerController());
     const auto* HUD=PC ? Cast<ATownHUD>(PC->GetHUD()) : nullptr;
@@ -197,8 +207,13 @@ void Arrive(UWorld* World,bool bQuit,bool bNamed,int32 Waited)
     if (bReady && ++Waited==8)
     {
         UE_LOG(LogTemp,Display,TEXT("StyleDeskGallery welcome: %s, %s"),bNamed ? TEXT("asked for the name") : PC->IsNaming() ? TEXT("left before the name") : TEXT("the name is known"),
+            bToday && PC->StyleDesk()->HasChoice(*PC->GetPawn<ATownPlayerCharacter>())==PC->IsStyling() ? TEXT("the page follows the list") :
             !PC->IsStyling() ? TEXT("the page stays closed") : PC->StyleDesk()->IsFirst() ? TEXT("the page has opened") : TEXT("the page is open as from the phone"));
         PC->ClickBag(TEXT("StyleCancel"));
+        FString Clothes;
+        const auto Style=UTownStyleSubsystem::Chosen(PC->GetPawn<ATownPlayerCharacter>());
+        for (int32 I=0;I<int32(ETownStyleKind::Count);++I) Clothes+=TEXT(" ")+Style.At(ETownStyleKind(I)).ToString();
+        UE_LOG(LogTemp,Display,TEXT("StyleDeskGallery wears:%s"),*Clothes);
     }
     if (Waited==10)
     {
@@ -208,18 +223,27 @@ void Arrive(UWorld* World,bool bQuit,bool bNamed,int32 Waited)
         return;
     }
     FTimerHandle Handle;
-    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(World,[=]{ Arrive(World,bQuit,bNamed,Waited); }),.5f,false);
+    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(World,[=]{ Arrive(World,bQuit,bToday,bNamed,Waited); }),.5f,false);
 }
+
+bool IsDisposable() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()).Contains(TEXT("/Saved/DecorQA/")); }
+
+// The clothes of a new island are drawn before any command runs, so the long list has to be there from the beginning.
+const bool bCrowded=[]
+{
+    if (!FParse::Param(FCommandLine::Get(),TEXT("TownStyleCrowd")) || !IsDisposable()) return false;
+    TownStyles::TestOptions()=TownStyleTest::Crowd();
+    return true;
+}();
 
 FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.StyleDeskGallery"),TEXT("Capture the page for one's own look in -game -TownNoSave."),
     FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args,UWorld* World)
     {
         if (GIsEditor || !World || World->WorldType!=EWorldType::Game || !World->GetMapName().EndsWith(TEXT("L_Orchard"))) return;
-        if ((Args.Contains(TEXT("welcome")) || Args.Contains(TEXT("quit"))) &&
-            FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()).Contains(TEXT("/Saved/DecorQA/")))
+        if ((Args.Contains(TEXT("welcome")) || Args.Contains(TEXT("quit"))) && IsDisposable())
         {
-            if (!Args.Contains(TEXT("today"))) TownStyles::TestOptions()=TownStyleTest::Crowd();
-            Arrive(World,Args.Contains(TEXT("quit")),false,0);
+            if (!Args.Contains(TEXT("today")) && !bCrowded) { UE_LOG(LogTemp,Error,TEXT("StyleDeskGallery: start with -TownStyleCrowd")); }
+            Arrive(World,Args.Contains(TEXT("quit")),Args.Contains(TEXT("today")),false,0);
             return;
         }
         if (!FParse::Param(FCommandLine::Get(),TEXT("TownNoSave"))) return;

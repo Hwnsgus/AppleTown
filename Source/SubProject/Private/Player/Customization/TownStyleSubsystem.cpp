@@ -24,6 +24,15 @@ void UTownStyleSubsystem::Restore(ATownCharacterBase& Player,const FTownStyle& S
     Body->Show(Next.Style);
 }
 
+void UTownStyleSubsystem::GiveFirstClothes(ATownCharacterBase& Player) const
+{
+    const auto Now=Chosen(&Player);
+    for (int32 I=0;I<int32(ETownStyleKind::Count);++I)
+        if (TownStyles::IsClothes(ETownStyleKind(I)) && !Now.At(ETownStyleKind(I)).IsNone()) return;
+    FRandomStream Chance(int32(GetTypeHash(FGuid::NewGuid())));
+    Restore(Player,TownStyles::FirstClothes(Now,Chance));
+}
+
 bool UTownStyleSubsystem::MayWear(const ATownCharacterBase&,const FTownStyleOption& Option) const
 {
     // Nothing can be bought yet. The clothes shop adds its question about this player here.

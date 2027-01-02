@@ -38,6 +38,14 @@ void Pick(const FWindow& In,const TCHAR* Id)
     Click(In,TEXT("StylePick"),TownStyles::Options().IndexOfByPredicate([Id](const FTownStyleOption& Option){ return Option.Id==Id; }));
 }
 FTownStyle Chosen(const FWindow& In) { return UTownStyleSubsystem::Chosen(In.Player()); }
+void Restore(const FWindow& In,const FTownStyle& Look) { In.Get<UTownStyleSubsystem>()->Restore(*In.Player(),Look); }
+// What somebody wears who has come to the page in these tests. Nothing on the page may change it.
+FTownStyle Clothes() { return Style({{EKind::Hat,TEXT("Hat.2")},{EKind::HatColor,TEXT("HatColor.4")},{EKind::Outfit,TEXT("Outfit.2")},{EKind::TopColor,TEXT("TopColor.3")}}); }
+FTownStyle Dressed(FTownStyle Look,const FTownStyle& In)
+{
+    for (int32 I=0;I<int32(EKind::Count);++I) if (TownStyles::IsClothes(EKind(I))) Look.At(EKind(I))=In.At(EKind(I));
+    return Look;
+}
 
 // Neither the model nor its camera is left, and the village is seen again.
 bool IsGone(const FWindow& In)
@@ -61,17 +69,24 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
     {
         auto& Me=P[0];
         auto* View=Desk(Me);
+        // Already in the clothes that came with the island, and in nothing else.
+        const auto Given=Chosen(Me);
+        TestTrue(TEXT("Dressed"),!Given.IsPlain() && Dressed({},Given)==Given && Me.Disk()->Personal.Style==Given);
+        for (int32 I=0;I<int32(EKind::Count);++I) TestEqual(TEXT("A tab for everything but the clothes"),UTownStyleDesk::Offers(EKind(I)),!TownStyles::IsClothes(EKind(I)));
         TestTrue(TEXT("New"),Me.Get<UTownOrchardSaveSubsystem>()->IsKeeping() && Me.Get<UTownOrchardSaveSubsystem>()->IsNewIsland());
         TestFalse(TEXT("Not before the name"),View->Welcome(Me.PC()));
         Me.Get<UTownNameSubsystem>()->Choose(*Me.Player(),TEXT("토리"));
-        // A list in which there is nothing to decide, like the one of today.
-        TownStyles::TestOptions().Empty();
-        TestTrue(TEXT("Only if there is a choice"),View->HasChoice(*Me.Player()) || !View->Welcome(Me.PC()));
+        // A list in which there is nothing to decide. Clothes do not count.
+        TownStyles::TestOptions().RemoveAll([](const FTownStyleOption& Option){ return !TownStyles::IsClothes(Option.Kind) && &Option!=&TownStyles::Default(Option.Kind); });
+        TestFalse(TEXT("Only if there is a choice"),View->HasChoice(*Me.Player()) || View->Welcome(Me.PC()));
         TownStyles::TestOptions()=TownStyleTest::Crowd();
         TestTrue(TEXT("Once after the name"),View->Welcome(Me.PC()) && View->IsFirst() && Me.PC()->IsStyling());
+        TestTrue(TEXT("In these clothes"),View->Draft()==Given && Wears(Star(Me),TEXT("Hat"))==Wears(Me.Player(),TEXT("Hat")));
+        Press(Me,TEXT("StyleRandom"));
         Press(Me,TEXT("StyleCancel"));
-        TestTrue(TEXT("Skipped"),IsGone(Me) && Chosen(Me).IsPlain());
+        TestTrue(TEXT("Skipped"),IsGone(Me) && Chosen(Me)==Given && Me.Disk()->Personal.Style==Given);
         TestFalse(TEXT("Not again"),View->Welcome(Me.PC()));
+        Restore(Me,Clothes());
         return true;
     });
     Step(TEXT("From the phone"),[this,Party,&P]
@@ -104,18 +119,18 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
         const FString Before=Wears(Me.Player(),TEXT("Head"));
         Pick(Me,TEXT("Face.2"));
         TestEqual(TEXT("Seen at once"),Wears(Star(Me),TEXT("Head")),FString(TEXT("SM_Miso_Head")));
-        TestTrue(TEXT("Only on the model"),Wears(Me.Player(),TEXT("Head"))==Before && Wears(Me.Player(),TEXT("Hat")).IsEmpty() && Chosen(Me).IsPlain() &&
-            Me.Player()->Style->Get().IsPlain() && Desk(Me)->IsChanged());
+        TestTrue(TEXT("Only on the model"),Wears(Me.Player(),TEXT("Head"))==Before && Chosen(Me)==Clothes() &&
+            Me.Player()->Style->Get()==Clothes() && Desk(Me)->IsChanged());
         Pick(Me,TEXT("Hair.3"));
         TestTrue(TEXT("Only what the tab shows"),Desk(Me)->Draft().Hair.IsNone());
         Pick(Me,TEXT("Skin.4"));
         TestEqual(TEXT("A color of the tab"),Desk(Me)->Draft().Skin,FName(TEXT("Skin.4")));
         TestTrue(TEXT("Marked"),Desk(Me)->IsWorn(*TownStyles::Find(EKind::Skin,TEXT("Skin.4"))) && !Desk(Me)->IsWorn(TownStyles::Default(EKind::Skin)) &&
-            Desk(Me)->IsWorn(TownStyles::Default(EKind::Hat)));
+            Desk(Me)->IsWorn(*TownStyles::Find(EKind::Hat,TEXT("Hat.2"))));
 
-        Tab(Me,EKind::Hat);
-        Pick(Me,TEXT("Hat.2"));
-        TestEqual(TEXT("A hat"),Wears(Star(Me),TEXT("Hat")),FString(TEXT("SM_CherryTree")));
+        for (const TCHAR* Each : {TEXT("Hat.3"),TEXT("HatColor.2"),TEXT("Outfit.1"),TEXT("TopColor.2"),TEXT("BottomColor.2")}) Pick(Me,Each);
+        TestTrue(TEXT("No clothes"),Dressed({},Desk(Me)->Draft())==Clothes());
+        TestEqual(TEXT("The hat"),Wears(Star(Me),TEXT("Hat")),FString(TEXT("SM_CherryTree")));
         Tab(Me,EKind::Hair);
         Pick(Me,TEXT("Hair.3"));
         TestTrue(TEXT("Hair without the hat"),Desk(Me)->IsHatOff() && Wears(Star(Me),TEXT("Hat")).IsEmpty() && Wears(Star(Me),TEXT("Hair"))==TEXT("SM_Toto_Head"));
@@ -123,11 +138,9 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
         Press(Me,TEXT("StyleHat"));
         TestTrue(TEXT("With the hat"),Wears(Star(Me),TEXT("Hat"))==TEXT("SM_CherryTree") && Wears(Star(Me),TEXT("Hair"))==TEXT("SM_Petal"));
         Press(Me,TEXT("StyleHat"));
-        Tab(Me,EKind::Hat);
-        TestEqual(TEXT("Back on its own tab"),Wears(Star(Me),TEXT("Hat")),FString(TEXT("SM_CherryTree")));
-        Pick(Me,TEXT("Hat.None"));
+        Tab(Me,EKind::Eyes);
+        TestEqual(TEXT("On again elsewhere"),Wears(Star(Me),TEXT("Hat")),FString(TEXT("SM_CherryTree")));
         Tab(Me,EKind::Hair);
-        TestFalse(TEXT("No hat to take off"),Desk(Me)->HasBareHair());
 
         // From the shop.
         const auto Kept=Desk(Me)->Draft();
@@ -135,7 +148,15 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Locked"),Desk(Me)->IsLocked(*TownStyles::Find(EKind::Hair,TEXT("Hair.4"))) && Desk(Me)->Draft()==Kept && Said(Me)==TEXT("옷가게에서 살 수 있어요."));
         Pick(Me,TEXT("HairColor.8"));
         TestTrue(TEXT("A locked color"),Desk(Me)->Draft()==Kept);
-        return true;
+        // Somebody without a hat.
+        Press(Me,TEXT("StyleCancel"));
+        Restore(Me,Style({{EKind::Hat,TEXT("Hat.None")}}));
+        Desk(Me)->Open(Me.PC());
+        Tab(Me,EKind::Hair);
+        TestFalse(TEXT("No hat to take off"),Desk(Me)->HasBareHair());
+        Press(Me,TEXT("StyleCancel"));
+        Restore(Me,Clothes());
+        return TestTrue(TEXT("With a hat again"),Desk(Me)->Open(Me.PC()) && !Desk(Me)->IsChanged());
     });
     Step(TEXT("Every line of the list"),[this,Party,&P]
     {
@@ -155,12 +176,14 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
                     Click(Me,TEXT("StyleNext"),int32(Kind));
                 }
         }
-        return TestEqual(TEXT("All of them"),Seen.Num(),TownStyles::Options().Num());
+        int32 All=0;
+        for (const auto& Option : TownStyles::Options()) All+=!TownStyles::IsClothes(Option.Kind);
+        return TestEqual(TEXT("All of them"),Seen.Num(),All);
     });
     Step(TEXT("Turns"),[this,Party,&P]
     {
         auto& Me=P[0];
-        Tab(Me,EKind::Outfit);
+        Tab(Me,EKind::Face);
         Desk(Me)->Update(0);
         const double Front=Star(Me)->GetActorRotation().Yaw;
         Press(Me,TEXT("StyleRight"));
@@ -182,17 +205,20 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
     Step(TEXT("By chance, and as in the beginning"),[this,Party,&P]
     {
         auto& Me=P[0];
-        TSet<FName> Hats;
+        TSet<FName> Hairs;
+        bool bClothes=true;
         for (int32 I=0;I<60;++I)
         {
             Press(Me,TEXT("StyleRandom"));
-            Hats.Add(Desk(Me)->Draft().Hat);
+            Hairs.Add(Desk(Me)->Draft().Hair);
+            bClothes&=Dressed({},Desk(Me)->Draft())==Clothes();
             for (int32 Kind=0;Kind<int32(EKind::Count);++Kind)
                 TestFalse(TEXT("Nothing from the shop"),Desk(Me)->IsLocked(TownStyles::Worn(Desk(Me)->Draft(),EKind(Kind))));
         }
-        TestTrue(TEXT("Different ones"),Hats.Num()>4);
+        TestTrue(TEXT("Different ones"),Hairs.Num()>4);
+        TestTrue(TEXT("In the same clothes"),bClothes);
         Press(Me,TEXT("StylePlain"));
-        TestTrue(TEXT("The original"),!Desk(Me)->IsChanged() && Desk(Me)->Draft().IsPlain());
+        TestTrue(TEXT("The first face in the same clothes"),!Desk(Me)->IsChanged() && Desk(Me)->Draft()==Clothes());
         Tab(Me,EKind::Face);
         Pick(Me,TEXT("Face.3"));
         TestTrue(TEXT("Something to lose"),Desk(Me)->IsChanged());
@@ -204,13 +230,12 @@ bool FTownStyleDeskTest::RunTest(const FString& Parameters)
     {
         auto& Me=P[0];
         if (Me.PC()->IsStyling()) return false;
-        TestTrue(TEXT("As before"),IsGone(Me) && Chosen(Me).IsPlain() && Wears(Me.Player(),TEXT("Head"))==TEXT("SM_Pip_Head"));
-        TestTrue(TEXT("Opens again"),Desk(Me)->Open(Me.PC()) && Desk(Me)->Draft().IsPlain());
+        TestTrue(TEXT("As before"),IsGone(Me) && Chosen(Me)==Clothes() && Wears(Me.Player(),TEXT("Head"))==TEXT("SM_Pip_Head"));
+        TestTrue(TEXT("Opens again"),Desk(Me)->Open(Me.PC()) && Desk(Me)->Draft()==Clothes());
         Pick(Me,TEXT("Face.2"));
-        Tab(Me,EKind::Outfit);
-        Pick(Me,TEXT("TopColor.3"));
+        Pick(Me,TEXT("Skin.3"));
         Press(Me,TEXT("StyleSave"));
-        const auto Wanted=Style({{EKind::Face,TEXT("Face.2")},{EKind::TopColor,TEXT("TopColor.3")}});
+        const auto Wanted=Dressed(Style({{EKind::Face,TEXT("Face.2")},{EKind::Skin,TEXT("Skin.3")}}),Clothes());
         return TestTrue(TEXT("Saved"),IsGone(Me) && Chosen(Me)==Wanted && Wears(Me.Player(),TEXT("Head"))==TEXT("SM_Miso_Head"));
     });
     Step(TEXT("On disk"),[this,Party,&P]

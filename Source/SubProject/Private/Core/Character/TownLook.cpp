@@ -115,7 +115,7 @@ void FTownPoseManager::Dress(ACharacter& Owner)
         {
             // Made when first worn, so residents and plain players have none of these.
             Mesh=NewObject<UStaticMeshComponent>(&Owner,Piece.Joint,RF_Transient);
-            PreparePiece(*Mesh,Parts.FindChecked(TEXT("Head")).Get());
+            PreparePiece(*Mesh,Parts.FindChecked(Piece.Joint==TEXT("Lids") ? TEXT("Eyes") : TEXT("Head")).Get());
             Mesh->RegisterComponent();
             Parts.Add(Piece.Joint,Mesh);
         }
@@ -135,6 +135,18 @@ void FTownPoseManager::Dress(ACharacter& Owner)
             Mesh->SetMaterial(Slot,Paint);
         }
     }
+    Blink();
+}
+
+// Flat eyes would sink into a round face if they were pressed together, so a dress can bring lids. They stay and are only shown or hidden.
+void FTownPoseManager::Blink()
+{
+    auto* Eyes=Parts.FindChecked(TEXT("Eyes")).Get();
+    auto* Lids=Parts.FindRef(TEXT("Lids")).Get();
+    const bool bLids=Lids && Lids->GetStaticMesh(),bShut=bLids && Lid<.8f;
+    Eyes->SetRelativeScale3D(FVector(1,1,bLids ? 1.f : Lid));
+    Eyes->SetVisibility(!bShut);
+    if (Lids) Lids->SetVisibility(bShut);
 }
 
 FVector FTownPoseManager::RodTip() const
@@ -186,8 +198,8 @@ void FTownPoseManager::Update(ATownCharacterBase& Owner, float Seconds)
     At(TEXT("Body"))->SetRelativeLocationAndRotation(Body.GetLocation(),Body.GetRotation());
     At(TEXT("Head"))->SetRelativeRotation(FRotator(7.f+FMath::Sin(Time*(bTalking?7.f:2.1f))*(bTalking?4.f:1.6f)+(bAsleep ? -15.f*(1.f-Lie)+3.f*Breath : 0.f),
         -3.4f*Stride,1.75f*FMath::Sin(Time*1.9f)-2.f*Stride));
-    const float Blink=bAsleep ? .09f : FMath::Clamp(FMath::Abs(FMath::Fmod(Time,3.87f)-.13f)*14.f,.09f,1.f);
-    At(TEXT("Eyes"))->SetRelativeScale3D(FVector(1,1,Blink));
+    Lid=bAsleep ? .09f : FMath::Clamp(FMath::Abs(FMath::Fmod(Time,3.87f)-.13f)*14.f,.09f,1.f);
+    Blink();
     auto Limb=[&](float Side,FName Arm,FName Forearm,FName Leg,FName Shin,FName Foot)
     {
         const bool bHolding=Side>0 && bEquipped;

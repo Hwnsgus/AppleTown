@@ -121,7 +121,8 @@ void Shoot(UWorld* World,int32 Index,int32 Step)
         {
             // Freeze a real blink from TownLook, beside an open eye.
             auto* Eyes=FindObject<UStaticMeshComponent>(Right,TEXT("Eyes"));
-            if (Eyes->GetRelativeScale3D().Z>.17) { Later(Index,Step,.001f); return; }
+            // Lids take the place of the eyes, or these are pressed together.
+            if (Eyes->IsVisible() && Eyes->GetRelativeScale3D().Z>.17) { Later(Index,Step,.001f); return; }
             Right->SetActorTickEnabled(false);
             Later(Index,2,.25f);
             return;

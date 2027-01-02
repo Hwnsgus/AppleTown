@@ -15,6 +15,13 @@ void UTownStyleComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME_CONDITION(UTownStyleComponent,Shown,COND_SkipOwner);
 }
 
+void UTownStyleComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    // Somebody who has chosen nothing wears the first line of everything.
+    OnRep_Shown();
+}
+
 void UTownStyleComponent::Show(const FTownStyle& Style)
 {
     if (Shown==Style) return;

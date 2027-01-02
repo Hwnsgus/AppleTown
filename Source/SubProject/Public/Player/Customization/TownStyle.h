@@ -54,7 +54,7 @@ struct SUBPROJECT_API FTownStyle
 
     FName& At(ETownStyleKind Kind);
     FName At(ETownStyleKind Kind) const { return const_cast<FTownStyle*>(this)->At(Kind); }
-    // Nothing chosen, so the original model is shown.
+    // Nothing chosen, so the first line of everything is shown.
     bool IsPlain() const { return *this==FTownStyle(); }
     bool operator==(const FTownStyle& Other) const = default;
 

@@ -44,7 +44,7 @@ USTRUCT()
 struct SUBPROJECT_API FTownDressPiece
 {
     GENERATED_BODY()
-    // A joint of the profile, or a new one that moves with the head.
+    // A joint of the profile, or a new one that moves with the head. Lids are shown instead of the eyes while these are shut.
     UPROPERTY()
     FName Joint;
     // Null shows nothing there.
@@ -83,9 +83,12 @@ private:
     UPROPERTY()
     FTownDress Worn;
     void Dress(ACharacter& Owner);
+    void Blink();
 
     FVector Rest = FVector::ZeroVector;
     float Walk = 0;
+    // How far the eyes are open.
+    float Lid = 1;
     float Speed = 0;
     float Run = 0;
     bool bArticulated = false;

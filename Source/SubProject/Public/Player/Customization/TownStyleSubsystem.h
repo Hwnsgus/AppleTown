@@ -20,6 +20,8 @@ public:
     void Restore(ATownCharacterBase& Player,const FTownStyle& Saved) const;
     // False when something is not in the list or has not been bought. Nothing changes then.
     bool Choose(ATownCharacterBase& Player,const FTownStyle& Style) const;
+    // Once, for somebody who has just moved to a new island and has no clothes of their own yet.
+    void GiveFirstClothes(ATownCharacterBase& Player) const;
     bool MayWear(const ATownCharacterBase& Player,const FTownStyleOption& Option) const;
 
     // On the host's computer, from a guest's card.

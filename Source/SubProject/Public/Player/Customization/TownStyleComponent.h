@@ -11,6 +11,7 @@ class SUBPROJECT_API UTownStyleComponent : public UActorComponent
     GENERATED_BODY()
 public:
     UTownStyleComponent();
+    virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
     const FTownStyle& Get() const { return Shown; }

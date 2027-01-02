@@ -18,6 +18,7 @@ struct FTownStyleOption
     // An outfit is several meshes and this is the beginning of their names: _Body, _ArmL, _ArmR and so on.
     FString Art;
     // Hair: the same hair under a hat. Outfit: the lower arms, without the L or R at the end.
+    // Eyes: what they look like when shut, if it is not the one for all of them.
     FString Extra;
     FColor Color = FColor::White;
 };
@@ -34,7 +35,12 @@ namespace TownStyles
     // Forgets what is not in the list. Choosing a default is the same as choosing nothing.
     SUBPROJECT_API FTownStyle Clean(const FTownStyle& Style);
 
-    // The meshes and colors of a look. Empty for the original model, also when a mesh is missing.
+    // Hats and clothes, with their colors. They come from the clothes shop.
+    SUBPROJECT_API bool IsClothes(ETownStyleKind Kind);
+    // The same person in clothes drawn from what everybody has from the start. Top and bottom never have the same color.
+    SUBPROJECT_API FTownStyle FirstClothes(FTownStyle Style,FRandomStream& Chance);
+
+    // The meshes and colors of a look, also of somebody who has chosen nothing. Empty for the original model, when a mesh is missing.
     // Bareheaded shows the whole hair, whatever hat was chosen.
     SUBPROJECT_API FTownDress Dress(const FTownStyle& Style,bool bBareheaded=false);
     // Nobody chooses these two. They stay readable on every skin.

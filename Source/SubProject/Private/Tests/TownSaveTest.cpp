@@ -10,6 +10,8 @@
 #include "Player/Catalog/TownFurnitureBookComponent.h"
 #include "Player/Character/TownPlayerCharacter.h"
 #include "Tests/AutomationEditorCommon.h"
+#include "Player/Customization/TownStyleSubsystem.h"
+#include "Tests/TownStyleSample.h"
 #include "Tests/TownTestGround.h"
 #include "Town/Decoration/TownDecorationSubsystem.h"
 #include "Town/Environment/TownIslandSubsystem.h"
@@ -159,6 +161,7 @@ struct FDisk
 {
     FString Slot=TEXT("Test_")+FGuid::NewGuid().ToString();
     TArray<uint8> Original;
+    FTownStyle Given;
     double Deadline=0;
 
     TArray<uint8> Load(const FString& Name) const
@@ -294,7 +297,8 @@ bool FTownSaveDiskTest::RunTest(const FString& Parameters)
         return true;
     }));
     ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
-    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveStep([]{}));
+    // Plenty of clothes to choose from.
+    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveStep([]{ TownStyles::TestOptions()=TownStyleTest::Crowd(); }));
     ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
     ADD_LATENT_AUTOMATION_COMMAND(FTownSaveVisit(this,0.,[this,Disk](UWorld* World,ATownPlayerCharacter* Player)
     {
@@ -302,6 +306,7 @@ bool FTownSaveDiskTest::RunTest(const FString& Parameters)
             World->GetSubsystem<UTownIslandSubsystem>()->Seed()==2027);
         TestTrue(TEXT("The original was kept"),!Disk->Original.IsEmpty() && Disk->Load(Disk->Slot+TEXT("_v12"))==Disk->Original);
         const auto* Now=Read(Disk->Load(Disk->Slot));
+        TestTrue(TEXT("Nobody is dressed anew on an island from before"),UTownStyleSubsystem::Chosen(Player).IsPlain() && Now && Now->Personal.Style.IsPlain());
         TestTrue(TEXT("Written in the new layout"),Now && Now->Version==UTownOrchardSave::CurrentVersion && Now->Personal.Coins==717 && Now->Island.IslandSeed==2027);
         Player->Wallet->Restore(800);
         return true;
@@ -345,10 +350,25 @@ bool FTownSaveDiskTest::RunTest(const FString& Parameters)
         const auto* Now=Read(Disk->Load(Disk->Slot));
         TestTrue(TEXT("The first day at home finds a new island and keeps the person"),Player->Wallet->Balance()==321 && Now &&
             Now->Island.IsFounded() && Now->Personal.Coins==321 && Now->Island.IslandSeed==World->GetSubsystem<UTownIslandSubsystem>()->Seed());
+        // In clothes by chance, before any question. Nothing else was decided for them.
+        const auto Given=UTownStyleSubsystem::Chosen(Player);
+        bool bPerson=false;
+        for (int32 I=0;I<int32(ETownStyleKind::Count);++I) bPerson|=!TownStyles::IsClothes(ETownStyleKind(I)) && !Given.At(ETownStyleKind(I)).IsNone();
+        TestTrue(TEXT("Dressed for the new island"),!Given.IsPlain() && !bPerson && Now && Now->Personal.Style==Given);
+        Disk->Given=Given;
         return true;
     }));
     ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
-    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveStep([]{ UTownOrchardSaveSubsystem::TestSlot.Reset(); }));
+    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveStep([]{}));
+    ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
+    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveVisit(this,0.,[this,Disk](UWorld*,ATownPlayerCharacter* Player)
+    {
+        const auto* Now=Read(Disk->Load(Disk->Slot));
+        TestTrue(TEXT("The same clothes the next time"),UTownStyleSubsystem::Chosen(Player)==Disk->Given && Now && Now->Personal.Style==Disk->Given);
+        return true;
+    }));
+    ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+    ADD_LATENT_AUTOMATION_COMMAND(FTownSaveStep([]{ UTownOrchardSaveSubsystem::TestSlot.Reset(); TownStyles::TestOptions().Empty(); }));
     return true;
 }
 #endif
