@@ -1,0 +1,1430 @@
+{
+  "spec": {
+    "head_pivot": [
+      0,
+      0,
+      79
+    ],
+    "eyes_pivot": [
+      0,
+      0,
+      115
+    ],
+    "neutral_vertex_shade": 0.85,
+    "tint_mask_channel": "VertexColor.A (1.0=tintable, 0.0=fixed, 0..1=soft blend)",
+    "shader_formula": "lerp(VC.rgb, clamp(VC.rgb * (TintColor / 0.85), 0, 1), VC.a)",
+    "body_slots": {
+      "0": "TopColor",
+      "1": "BottomColor"
+    },
+    "adaptive_mouth_rule": "Line mouths (1,2,4,5,7) have VC.a=1.0; skin luma >=0.14 uses #422537, 0.075..0.14 uses #d48f7b, <0.075 uses #e0a08b. Open mouths (3,6,8) stay fixed VC.a=0.0.",
+    "adaptive_brow_rule": "Brows follow HairColor, except when linear RGB distance to SkinColor < 0.13: deepen on light skin (x0.58) or use #1a0e16 on dark skins (Y>=0.065, including Skin 7 #925435 and Skin 8 #75432c) and #6e4938 only if Y<0.065."
+  },
+  "palettes": {
+    "skin": [
+      {
+        "id": 1,
+        "hex": "ffc393",
+        "label": "기본 살구"
+      },
+      {
+        "id": 2,
+        "hex": "ffd8ae",
+        "label": "뽀얀 아이보리"
+      },
+      {
+        "id": 3,
+        "hex": "ffbfb2",
+        "label": "밝은 복숭아"
+      },
+      {
+        "id": 4,
+        "hex": "e3a272",
+        "label": "따뜻한 베이지"
+      },
+      {
+        "id": 5,
+        "hex": "c97f4d",
+        "label": "꿀빛 태닝"
+      },
+      {
+        "id": 6,
+        "hex": "ae663c",
+        "label": "캐러멜"
+      },
+      {
+        "id": 7,
+        "hex": "925435",
+        "label": "깊은 코코아"
+      },
+      {
+        "id": 8,
+        "hex": "75432c",
+        "label": "진한 에스프레소"
+      }
+    ],
+    "hair": [
+      {
+        "id": 1,
+        "hex": "693a35",
+        "label": "기본 밤색"
+      },
+      {
+        "id": 2,
+        "hex": "2c2633",
+        "label": "먹색"
+      },
+      {
+        "id": 3,
+        "hex": "9c5633",
+        "label": "따뜻한 갈색"
+      },
+      {
+        "id": 4,
+        "hex": "e5b254",
+        "label": "꿀금발"
+      },
+      {
+        "id": 5,
+        "hex": "f2e4c9",
+        "label": "크림 백발"
+      },
+      {
+        "id": 6,
+        "hex": "c9463d",
+        "label": "사과 빨강"
+      },
+      {
+        "id": 7,
+        "hex": "e67f3c",
+        "label": "당근 주황"
+      },
+      {
+        "id": 8,
+        "hex": "ea8ea2",
+        "label": "복숭아 분홍"
+      },
+      {
+        "id": 9,
+        "hex": "549e8a",
+        "label": "민트 초록"
+      },
+      {
+        "id": 10,
+        "hex": "4a6fa8",
+        "label": "데님 파랑"
+      }
+    ],
+    "eye": [
+      {
+        "id": 1,
+        "hex": "824427",
+        "label": "기본 호박"
+      },
+      {
+        "id": 2,
+        "hex": "312736",
+        "label": "밤하늘 검정"
+      },
+      {
+        "id": 3,
+        "hex": "d98b2b",
+        "label": "꿀빛 골드"
+      },
+      {
+        "id": 4,
+        "hex": "3b8a64",
+        "label": "숲 초록"
+      },
+      {
+        "id": 5,
+        "hex": "3a7db8",
+        "label": "바다 파랑"
+      },
+      {
+        "id": 6,
+        "hex": "7b5eb5",
+        "label": "라벤더 보라"
+      },
+      {
+        "id": 7,
+        "hex": "c94d66",
+        "label": "베리 분홍"
+      },
+      {
+        "id": 8,
+        "hex": "52b5b0",
+        "label": "청록 민트"
+      }
+    ],
+    "blush": [
+      {
+        "id": 1,
+        "hex": "f37f72",
+        "label": "기본 코랄"
+      },
+      {
+        "id": 2,
+        "hex": "ff8fa3",
+        "label": "딸기 핑크"
+      },
+      {
+        "id": 3,
+        "hex": "e35249",
+        "label": "사과 레드"
+      },
+      {
+        "id": 4,
+        "hex": "f29e4c",
+        "label": "살구 오렌지"
+      },
+      {
+        "id": 5,
+        "hex": "c75d88",
+        "label": "베리 플럼"
+      }
+    ],
+    "hat": [
+      {
+        "id": 1,
+        "hex": "e15442",
+        "label": "기본 사과"
+      },
+      {
+        "id": 2,
+        "hex": "f0c24b",
+        "label": "해바라기"
+      },
+      {
+        "id": 3,
+        "hex": "3f8f7b",
+        "label": "숲 청록"
+      },
+      {
+        "id": 4,
+        "hex": "486b99",
+        "label": "데님 남색"
+      },
+      {
+        "id": 5,
+        "hex": "f2e3c2",
+        "label": "따뜻한 크림"
+      },
+      {
+        "id": 6,
+        "hex": "8f6499",
+        "label": "자두 보라"
+      }
+    ],
+    "cloth": [
+      {
+        "id": 1,
+        "hex": "257e87",
+        "label": "기본 청록"
+      },
+      {
+        "id": 2,
+        "hex": "2c5c78",
+        "label": "기본 데님"
+      },
+      {
+        "id": 3,
+        "hex": "d9584a",
+        "label": "사과 코랄"
+      },
+      {
+        "id": 4,
+        "hex": "e8b143",
+        "label": "꿀 머스타드"
+      },
+      {
+        "id": 5,
+        "hex": "5f965c",
+        "label": "풀잎 초록"
+      },
+      {
+        "id": 6,
+        "hex": "f0e1c4",
+        "label": "오트밀 크림"
+      }
+    ]
+  },
+  "parts": {
+    "SM_Face_01": {
+      "category": "face",
+      "index": 1,
+      "label": "둥근 기본형",
+      "folder": "Player/Customization/Faces",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 2396
+    },
+    "SM_Face_02": {
+      "category": "face",
+      "index": 2,
+      "label": "통통 볼살형",
+      "folder": "Player/Customization/Faces",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 3164
+    },
+    "SM_Face_03": {
+      "category": "face",
+      "index": 3,
+      "label": "갸름 계란형",
+      "folder": "Player/Customization/Faces",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 3164
+    },
+    "SM_Hair_01": {
+      "category": "hair",
+      "index": 1,
+      "label": "기본 몽글 단발",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6532
+    },
+    "SM_Hair_01_Hat": {
+      "category": "hair_hat",
+      "index": 1,
+      "label": "기본 몽글 단발 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6532
+    },
+    "SM_Hair_02": {
+      "category": "hair",
+      "index": 2,
+      "label": "짧은 숏컷",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 5500
+    },
+    "SM_Hair_02_Hat": {
+      "category": "hair_hat",
+      "index": 2,
+      "label": "짧은 숏컷 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 5500
+    },
+    "SM_Hair_03": {
+      "category": "hair",
+      "index": 3,
+      "label": "일자 단발",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 7188
+    },
+    "SM_Hair_03_Hat": {
+      "category": "hair_hat",
+      "index": 3,
+      "label": "일자 단발 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 7188
+    },
+    "SM_Hair_04": {
+      "category": "hair",
+      "index": 4,
+      "label": "긴 생머리",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 4828
+    },
+    "SM_Hair_04_Hat": {
+      "category": "hair_hat",
+      "index": 4,
+      "label": "긴 생머리 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 4828
+    },
+    "SM_Hair_05": {
+      "category": "hair",
+      "index": 5,
+      "label": "하이 포니테일",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6168
+    },
+    "SM_Hair_05_Hat": {
+      "category": "hair_hat",
+      "index": 5,
+      "label": "하이 포니테일 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 5668
+    },
+    "SM_Hair_06": {
+      "category": "hair",
+      "index": 6,
+      "label": "양갈래 만두",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 5108
+    },
+    "SM_Hair_06_Hat": {
+      "category": "hair_hat",
+      "index": 6,
+      "label": "양갈래 만두 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 4684
+    },
+    "SM_Hair_07": {
+      "category": "hair",
+      "index": 7,
+      "label": "양갈래 땋은 머리",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 9108
+    },
+    "SM_Hair_07_Hat": {
+      "category": "hair_hat",
+      "index": 7,
+      "label": "양갈래 땋은 머리 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 9108
+    },
+    "SM_Hair_08": {
+      "category": "hair",
+      "index": 8,
+      "label": "폭신 곱슬",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 8944
+    },
+    "SM_Hair_08_Hat": {
+      "category": "hair_hat",
+      "index": 8,
+      "label": "폭신 곱슬 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6020
+    },
+    "SM_Hair_09": {
+      "category": "hair",
+      "index": 9,
+      "label": "가르마 웨이브",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6248
+    },
+    "SM_Hair_09_Hat": {
+      "category": "hair_hat",
+      "index": 9,
+      "label": "가르마 웨이브 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6248
+    },
+    "SM_Hair_10": {
+      "category": "hair",
+      "index": 10,
+      "label": "뻗친 삐죽 머리",
+      "folder": "Player/Customization/Hairs",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6860
+    },
+    "SM_Hair_10_Hat": {
+      "category": "hair_hat",
+      "index": 10,
+      "label": "뻗친 삐죽 머리 (모자용)",
+      "folder": "Player/Customization/Hairs_Hat",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 6356
+    },
+    "SM_Eyes_01": {
+      "category": "eyes",
+      "index": 1,
+      "label": "기본 동글 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 2572
+    },
+    "SM_Eyes_02": {
+      "category": "eyes",
+      "index": 2,
+      "label": "속눈썹 큰 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 3312
+    },
+    "SM_Eyes_03": {
+      "category": "eyes",
+      "index": 3,
+      "label": "반달 졸린 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 2284
+    },
+    "SM_Eyes_04": {
+      "category": "eyes",
+      "index": 4,
+      "label": "고양이 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 2456
+    },
+    "SM_Eyes_05": {
+      "category": "eyes",
+      "index": 5,
+      "label": "순한 처진 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 2800
+    },
+    "SM_Eyes_06": {
+      "category": "eyes",
+      "index": 6,
+      "label": "단추 콩눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 1128
+    },
+    "SM_Eyes_07": {
+      "category": "eyes",
+      "index": 7,
+      "label": "별빛 반짝 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 2556
+    },
+    "SM_Eyes_08": {
+      "category": "eyes",
+      "index": 8,
+      "label": "초승달 웃는 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 444
+    },
+    "SM_Eyes_Closed": {
+      "category": "eyes_closed",
+      "index": 0,
+      "label": "감은 눈",
+      "folder": "Player/Customization/Eyes",
+      "pivot": [
+        0,
+        0,
+        115
+      ],
+      "tint": "Eye",
+      "triangles": 216
+    },
+    "SM_Brows_01": {
+      "category": "brows",
+      "index": 1,
+      "label": "기본 아치",
+      "folder": "Player/Customization/Brows",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 480
+    },
+    "SM_Brows_02": {
+      "category": "brows",
+      "index": 2,
+      "label": "도톰 일자",
+      "folder": "Player/Customization/Brows",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 480
+    },
+    "SM_Brows_03": {
+      "category": "brows",
+      "index": 3,
+      "label": "순한 처진 눈썹",
+      "folder": "Player/Customization/Brows",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 480
+    },
+    "SM_Brows_04": {
+      "category": "brows",
+      "index": 4,
+      "label": "당찬 눈썹",
+      "folder": "Player/Customization/Brows",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 480
+    },
+    "SM_Brows_05": {
+      "category": "brows",
+      "index": 5,
+      "label": "짧은 동글 눈썹",
+      "folder": "Player/Customization/Brows",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hair",
+      "triangles": 440
+    },
+    "SM_Nose_01": {
+      "category": "nose",
+      "index": 1,
+      "label": "기본 동글 코",
+      "folder": "Player/Customization/Noses",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 220
+    },
+    "SM_Nose_02": {
+      "category": "nose",
+      "index": 2,
+      "label": "작은 점 코",
+      "folder": "Player/Customization/Noses",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 164
+    },
+    "SM_Nose_03": {
+      "category": "nose",
+      "index": 3,
+      "label": "세모 코",
+      "folder": "Player/Customization/Noses",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 136
+    },
+    "SM_Nose_04": {
+      "category": "nose",
+      "index": 4,
+      "label": "납작 넓은 코",
+      "folder": "Player/Customization/Noses",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 220
+    },
+    "SM_Nose_05": {
+      "category": "nose",
+      "index": 5,
+      "label": "아주 옅은 코",
+      "folder": "Player/Customization/Noses",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Skin",
+      "triangles": 36
+    },
+    "SM_Mouth_01": {
+      "category": "mouth",
+      "index": 1,
+      "label": "기본 미소",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "MouthAdaptive",
+      "triangles": 108
+    },
+    "SM_Mouth_02": {
+      "category": "mouth",
+      "index": 2,
+      "label": "고양이 입",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "MouthAdaptive",
+      "triangles": 140
+    },
+    "SM_Mouth_03": {
+      "category": "mouth",
+      "index": 3,
+      "label": "활짝 웃음",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Fixed",
+      "triangles": 696
+    },
+    "SM_Mouth_04": {
+      "category": "mouth",
+      "index": 4,
+      "label": "무표정",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "MouthAdaptive",
+      "triangles": 68
+    },
+    "SM_Mouth_05": {
+      "category": "mouth",
+      "index": 5,
+      "label": "삐죽 입",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "MouthAdaptive",
+      "triangles": 108
+    },
+    "SM_Mouth_06": {
+      "category": "mouth",
+      "index": 6,
+      "label": "동글 놀람",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Fixed",
+      "triangles": 312
+    },
+    "SM_Mouth_07": {
+      "category": "mouth",
+      "index": 7,
+      "label": "씩 웃기",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "MouthAdaptive",
+      "triangles": 76
+    },
+    "SM_Mouth_08": {
+      "category": "mouth",
+      "index": 8,
+      "label": "이빨 활짝",
+      "folder": "Player/Customization/Mouths",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Fixed",
+      "triangles": 780
+    },
+    "SM_Blush_02": {
+      "category": "blush",
+      "index": 2,
+      "label": "기본 타원+반짝",
+      "folder": "Player/Customization/Blushes",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Blush",
+      "triangles": 744
+    },
+    "SM_Blush_03": {
+      "category": "blush",
+      "index": 3,
+      "label": "동글 볼",
+      "folder": "Player/Customization/Blushes",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Blush",
+      "triangles": 568
+    },
+    "SM_Blush_04": {
+      "category": "blush",
+      "index": 4,
+      "label": "빗금 볼",
+      "folder": "Player/Customization/Blushes",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Blush",
+      "triangles": 240
+    },
+    "SM_Blush_05": {
+      "category": "blush",
+      "index": 5,
+      "label": "하트 볼",
+      "folder": "Player/Customization/Blushes",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Blush",
+      "triangles": 172
+    },
+    "SM_Blush_06": {
+      "category": "blush",
+      "index": 6,
+      "label": "주근깨",
+      "folder": "Player/Customization/Blushes",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Blush",
+      "triangles": 120
+    },
+    "SM_Hat_02": {
+      "category": "hat",
+      "index": 2,
+      "label": "기본 사과 베레모",
+      "folder": "Player/Customization/Hats",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hat",
+      "triangles": 2170
+    },
+    "SM_Hat_03": {
+      "category": "hat",
+      "index": 3,
+      "label": "리본 챙모자",
+      "folder": "Player/Customization/Hats",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hat",
+      "triangles": 1288
+    },
+    "SM_Hat_04": {
+      "category": "hat",
+      "index": 4,
+      "label": "폼폼 비니",
+      "folder": "Player/Customization/Hats",
+      "pivot": [
+        0,
+        0,
+        79
+      ],
+      "tint": "Hat",
+      "triangles": 1414
+    },
+    "SM_Player_ForearmL": {
+      "category": "limb",
+      "index": 1,
+      "label": "ForearmL",
+      "folder": "Player/Customization/Limbs",
+      "pivot": [
+        -30,
+        -1,
+        50
+      ],
+      "tint": "Skin",
+      "triangles": 908
+    },
+    "SM_Player_ForearmR": {
+      "category": "limb",
+      "index": 1,
+      "label": "ForearmR",
+      "folder": "Player/Customization/Limbs",
+      "pivot": [
+        30,
+        -1,
+        50
+      ],
+      "tint": "Skin",
+      "triangles": 908
+    },
+    "SM_Outfit_01_Body": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (Body)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "tint": "Top+Bottom",
+      "triangles": 5450
+    },
+    "SM_Outfit_01_ArmL": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (ArmL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_01_LegL": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (LegL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_01_ShinL": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (ShinL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 396
+    },
+    "SM_Outfit_01_FootL": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (FootL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 444
+    },
+    "SM_Outfit_01_ArmR": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (ArmR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_01_LegR": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (LegR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_01_ShinR": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (ShinR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 396
+    },
+    "SM_Outfit_01_FootR": {
+      "category": "outfit_01",
+      "index": 1,
+      "label": "기본 멜빵바지 (FootR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 444
+    },
+    "SM_Outfit_02_Body": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (Body)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "tint": "Top+Bottom",
+      "triangles": 2164
+    },
+    "SM_Outfit_02_ArmL": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (ArmL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_02_LegL": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (LegL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_02_ShinL": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (ShinL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 336
+    },
+    "SM_Outfit_02_FootL": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (FootL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 632
+    },
+    "SM_Outfit_02_ArmR": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (ArmR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_02_LegR": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (LegR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_02_ShinR": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (ShinR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 336
+    },
+    "SM_Outfit_02_FootR": {
+      "category": "outfit_02",
+      "index": 2,
+      "label": "후드 & 조거 (FootR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 632
+    },
+    "SM_Outfit_03_Body": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (Body)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "tint": "Top+Bottom",
+      "triangles": 2164
+    },
+    "SM_Outfit_03_ArmL": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (ArmL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_03_LegL": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (LegL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_03_ShinL": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (ShinL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 336
+    },
+    "SM_Outfit_03_FootL": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (FootL)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        -12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 500
+    },
+    "SM_Outfit_03_ArmR": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (ArmR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        19,
+        0,
+        67
+      ],
+      "tint": "Top",
+      "triangles": 336
+    },
+    "SM_Outfit_03_LegR": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (LegR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        37
+      ],
+      "tint": "Bottom",
+      "triangles": 276
+    },
+    "SM_Outfit_03_ShinR": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (ShinR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        -1,
+        23
+      ],
+      "tint": "Bottom",
+      "triangles": 336
+    },
+    "SM_Outfit_03_FootR": {
+      "category": "outfit_03",
+      "index": 3,
+      "label": "세일러 카디건 (FootR)",
+      "folder": "Player/Customization/Outfits",
+      "pivot": [
+        12,
+        0,
+        13
+      ],
+      "tint": "Fixed",
+      "triangles": 500
+    }
+  },
+  "validation": {
+    "current_pip_tris": 26426,
+    "limit_1_5x_tris": 39639,
+    "default_assembly_tris": 25392,
+    "worst_case_tris": 30148,
+    "eyes_closed_tris": 216,
+    "ratio_default": 0.961,
+    "ratio_worst": 1.141,
+    "face_fit_issues": [],
+    "layer_clearance_cm": {
+      "eyes": {
+        "Face_01": [
+          0.0365,
+          0.5093
+        ],
+        "Face_02": [
+          0.0419,
+          0.3934
+        ],
+        "Face_03": [
+          0.0419,
+          0.3934
+        ]
+      },
+      "mouth": {
+        "Face_01": [
+          0.0551,
+          0.4927
+        ],
+        "Face_02": [
+          0.0504,
+          0.54
+        ],
+        "Face_03": [
+          0.0501,
+          0.3274
+        ]
+      }
+    },
+    "custom_normals_all_ok": true,
+    "hat_poke_issues": [
+      "Hair_01_Hat vs Hat_02: 10 verts above hat"
+    ],
+    "backpack_overlap_issues": []
+  }
+}

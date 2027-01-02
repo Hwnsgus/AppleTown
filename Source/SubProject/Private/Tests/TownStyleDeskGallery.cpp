@@ -1,5 +1,5 @@
 // Disposable offscreen look at the page for one's own look. Run in -game -TownNoSave, with "long" for a long list of stand-ins,
-// or "parts" for the parts that have been imported for a trial. "welcome" answers the first questions of a real start,
+// "final" for the full game list, or "parts" for the parts that have been imported for a trial. "welcome" answers the first questions of a real start,
 // in a folder of its own under Saved/DecorQA, and "quit" leaves before the name.
 #include "TownStyleSample.h"
 
@@ -87,7 +87,7 @@ const FShot Long[]={
     {TEXT("Clothes"),2,nullptr},{TEXT("Phone"),0,TEXT("Phone")},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Face")},
     {TEXT("StyleTab"),2,TEXT("Hair")},{TEXT("StylePick"),2,nullptr},{TEXT("StyleColor"),4,nullptr},{TEXT("StylePick"),4,TEXT("HairPicked")},{TEXT("StyleHat"),0,TEXT("HairHat")},
     {TEXT("StyleNext"),int32(ETownStyleKind::HairColor)+1,TEXT("HairColors")},{TEXT("StyleTab"),3,TEXT("Eyes")},{TEXT("StyleTab"),4,TEXT("Brows")},
-    {TEXT("StyleTab"),6,TEXT("Mouth")},{TEXT("StyleTab"),7,TEXT("Blush")},{TEXT("StyleRight"),0,nullptr},{TEXT("StyleRight"),0,TEXT("Turned")},{TEXT("StyleRandom"),0,TEXT("Random")},
+    {TEXT("StyleTab"),5,TEXT("Nose")},{TEXT("StyleTab"),6,TEXT("Mouth")},{TEXT("StyleTab"),7,TEXT("Blush")},{TEXT("StyleRight"),0,nullptr},{TEXT("StyleRight"),0,TEXT("Turned")},{TEXT("StyleRandom"),0,TEXT("Random")},
     {TEXT("StyleSave"),0,TEXT("Saved")},{TEXT("Welcome"),0,TEXT("First")},{TEXT("StyleCancel"),0,nullptr},
     {TEXT("Home"),0,nullptr},{TEXT("Phone"),0,nullptr},{TEXT("PhoneApp"),int32(ETownPhoneApp::Style)+1,TEXT("Indoors")}};
 const FShot Short[]={
@@ -166,6 +166,8 @@ void Stage(UWorld* World,bool bLong,int32 Step)
             int32 Number[int32(ETownStyleKind::Count)]={};
             for (const auto& Option : TownStyles::Options())
                 if (TownStyles::IsClothes(Option.Kind) && ++Number[int32(Option.Kind)]<=Shot.Number) Style.At(Option.Kind)=Option.Id;
+            // Show the on/off button even when the second hat means no hat.
+            if (TownStyles::TestOptions().IsEmpty()) Style.Hat=NAME_None;
             World->GetSubsystem<UTownStyleSubsystem>()->Restore(*User,Style);
         }
         else if (Button==TEXT("Welcome")) PC->StyleDesk()->Open(PC,true);
@@ -206,6 +208,10 @@ void Arrive(UWorld* World,bool bQuit,bool bToday,bool bNamed,int32 Waited)
     }
     if (bReady && ++Waited==8)
     {
+        if (bToday && (!bNamed || !PC->IsStyling() || !PC->StyleDesk()->IsFirst()))
+        {
+            UE_LOG(LogTemp,Error,TEXT("StyleDeskGallery expected the first style page after naming"));
+        }
         UE_LOG(LogTemp,Display,TEXT("StyleDeskGallery welcome: %s, %s"),bNamed ? TEXT("asked for the name") : PC->IsNaming() ? TEXT("left before the name") : TEXT("the name is known"),
             bToday && PC->StyleDesk()->HasChoice(*PC->GetPawn<ATownPlayerCharacter>())==PC->IsStyling() ? TEXT("the page follows the list") :
             !PC->IsStyling() ? TEXT("the page stays closed") : PC->StyleDesk()->IsFirst() ? TEXT("the page has opened") : TEXT("the page is open as from the phone"));
@@ -251,7 +257,7 @@ FAutoConsoleCommandWithWorldAndArgs Gallery(TEXT("Town.StyleDeskGallery"),TEXT("
         if (bParts) TownStyles::TestOptions()=Trial();
         else if (bLong) TownStyles::TestOptions()=TownStyleTest::Crowd();
         if (bLong && TownStyles::TestOptions().IsEmpty()) { UE_LOG(LogTemp,Error,TEXT("StyleDeskGallery: no parts in the trial folder")); }
-        Stage(World,bLong,0);
+        Stage(World,bLong || Args.Contains(TEXT("final")),0);
     }));
 }
 #endif

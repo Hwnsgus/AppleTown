@@ -1,12 +1,12 @@
 # 사과마을 협업 안내
 
-2027-01-01 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **13**
+2027-01-02 · Unreal Engine 5.7 · 모듈 `SubProject` · 저장 버전 **13**
 
 새 작업을 시작할 때 [AGENTS.md](AGENTS.md)의 컴포넌트와 GAS 규칙, [전체 인수인계](Docs/Handover.md)의 설계 결정, 수정할 경로의 하위 지침을 먼저 읽는다. 이 파일과 프로젝트 안의 문서로 Claude Code와 Codex가 작업 상태를 공유한다.
 
 ## 최신 작업
 
-- [플레이어 꾸미기](Docs/Customization.md)는 바탕과 폰의 [내 모습](Docs/Customization.md#내-모습-화면) 화면이 있고 정식 부품은 아직 없다. 화면은 목록만 보고 그리므로 줄을 더해도 고치지 않는다. 고르는 중에는 `ATownStyleStage`의 인형만 입고, 저장해야 플레이어와 친구에게 간다. 고른 모습은 개인 기록의 `Style`에 ID로 저장하고, 고를 수 있는 것은 `Player/Customization/TownStyleCatalog.cpp`에 한 줄씩 더한다. 아무것도 고르지 않은 플레이어는 종류마다 첫 줄을 입고, 부품 파일이 빠지면 기존 핍으로 보인다. **모자와 옷은 화면에 탭이 없다.** [새 섬에서 한 번 무작위로](Docs/Customization.md#새-섬의-첫-옷) 받고 그 뒤에는 옷가게에서 산다(예정). 눈을 감을 때는 `Lids`로 [바꿔 보인다](Docs/Customization.md#감은-눈). ID와 칸 이름은 바꾸지 않는다. 모습을 바꿀 때는 `UTownStyleSubsystem::Choose`, 가졌는지는 `MayWear`만 쓴다. `ArtSource/PlayerParts.*`가 있는 동안 `import_orchard.py`는 `-ArtGroup`을 붙여 돌린다.
+- [플레이어 꾸미기](Docs/Customization.md)는 정식 부품 87개와 모양·색 101줄이 있다. 새 섬에서는 이름을 정한 뒤 [내 모습](Docs/Customization.md#내-모습-화면)이 한 번 열린다. 하던 섬에서는 폰으로 연다. 화면은 목록만 보고 그리므로 줄을 더해도 고치지 않는다. 고르는 중에는 `ATownStyleStage`의 인형만 입고, 저장해야 플레이어와 친구에게 간다. 고른 모습은 개인 기록의 `Style`에 ID로 저장하고, 고를 수 있는 것은 `Player/Customization/TownStyleCatalog.cpp`에 한 줄씩 더한다. 아무것도 고르지 않은 플레이어는 종류마다 첫 줄을 입고, 부품 파일이 빠지면 기존 핍으로 보인다. **모자와 옷은 화면에 탭이 없다.** [새 섬에서 한 번 무작위로](Docs/Customization.md#새-섬의-첫-옷) 받고 그 뒤에는 옷가게에서 산다(예정). 눈을 감을 때는 `Lids`로 [바꿔 보인다](Docs/Customization.md#감은-눈). ID와 칸 이름은 바꾸지 않는다. 모습을 바꿀 때는 `UTownStyleSubsystem::Choose`, 가졌는지는 `MayWear`만 쓴다. 정식 부품은 [내보낸 뒤](Docs/Customization.md#부품을-넣는-순서) `import_orchard.py -ArtGroup=PlayerParts -PlayerPartsFinal`로 가져온다. 전체 가져오기는 이 부품을 건너뛴다. 목록이 달라져 `TalkVersion`은 4다.
 
 - [다섯 주민의 집](Docs/Residents.md#다섯-집의-가구)에 집주인 가구를 놓았다. 저장 버전은 13이고 `FTownRoomLayout.bUseResidentFurniture`는 기본값이 false다. 저장 목록은 플레이어 가구만 담는다. 실제 배치는 `UTownDecorationSubsystem::Pieces(주소)`로 읽는다.
 

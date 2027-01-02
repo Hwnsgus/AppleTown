@@ -84,7 +84,7 @@ bool FTownStyleListTest::RunTest(const FString& Parameters)
         const FString Path=Art.StartsWith(TEXT("/")) ? Art : TEXT("/Game/SubProject/Player/Customization/")+Art;
         if (FPackageName::DoesPackageExist(Path)) { ++There; return; }
         ++Missing;
-        if (There) AddError(Path+TEXT(" is missing"));
+        AddError(Path+TEXT(" is missing"));
     };
     for (const auto& Option : TownStyles::Options())
     {
@@ -102,8 +102,7 @@ bool FTownStyleListTest::RunTest(const FString& Parameters)
         else { Look(Option.Art); Look(Option.Extra); }
     }
     Look(TEXT("Eyes/SM_Eyes_Closed"));
-    // All of the meshes, or none while they are not in the game yet.
-    TestTrue(TEXT("Every mesh of the list"),!There || !Missing);
+    TestTrue(TEXT("Every mesh of the list"),There>0 && !Missing);
     for (int32 I=0;I<int32(EKind::Count);++I) TestTrue(TEXT("Everybody starts with the first line"),TownStyles::Default(EKind(I)).From==ETownStyleFrom::Start);
 
     ON_SCOPE_EXIT { TownStyles::TestOptions().Empty(); };
@@ -197,10 +196,10 @@ bool FTownStyleListTest::RunTest(const FString& Parameters)
 
     // Brows and mouth on light and dark skin.
     const auto Hex=[](const TCHAR* Code){ return FLinearColor(FColor::FromHex(Code)); };
-    TestTrue(TEXT("Mouth"),TownStyles::MouthColor(Hex(TEXT("a65f37")))==Hex(TEXT("422537")) && TownStyles::MouthColor(Hex(TEXT("80472a")))==Hex(TEXT("d48f7b")) &&
+    TestTrue(TEXT("Mouth"),TownStyles::MouthColor(Hex(TEXT("a65f37")))==Hex(TEXT("422537")) && TownStyles::MouthColor(Hex(TEXT("75432c")))==Hex(TEXT("d48f7b")) &&
         TownStyles::MouthColor(Hex(TEXT("5e3320")))==Hex(TEXT("e0a08b")));
     TestTrue(TEXT("Brows"),TownStyles::BrowColor(Hex(TEXT("693a35")),Hex(TEXT("ffc393")))==Hex(TEXT("693a35")) &&
-        TownStyles::BrowColor(Hex(TEXT("693a35")),Hex(TEXT("80472a")))==Hex(TEXT("1a0e16")) && TownStyles::BrowColor(Hex(TEXT("2c2633")),Hex(TEXT("5e3320")))==Hex(TEXT("b07d65")));
+        TownStyles::BrowColor(Hex(TEXT("693a35")),Hex(TEXT("75432c")))==Hex(TEXT("1a0e16")) && TownStyles::BrowColor(Hex(TEXT("2c2633")),Hex(TEXT("5e3320")))==Hex(TEXT("6e4938")));
     return true;
 }
 

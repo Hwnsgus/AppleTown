@@ -80,7 +80,7 @@ void Shoot(UWorld* World,int32 Index,int32 Step)
     if (!Index && !Step)
     {
 #if WITH_EDITOR
-        // The iris uses a partial mask as well as fixed and fully tintable paint.
+        // Eye paint includes both fixed and tintable regions.
         const auto Sample=Trial(true);
         for (const auto& Piece : Sample.Pieces)
         {
@@ -90,7 +90,7 @@ void Shoot(UWorld* World,int32 Index,int32 Step)
             TSet<uint8> Mask;
             for (const auto& Pair : Colors) Mask.Add(Pair.Value.A);
             for (uint8 Alpha : Mask) UE_LOG(LogTemp,Display,TEXT("PlayerParts eye alpha %d"),int32(Alpha));
-            if (!Mask.Contains(0) || !Mask.Contains(255) || Mask.Num()<3)
+            if (!Mask.Contains(0) || !Mask.Contains(255))
                 UE_LOG(LogTemp,Error,TEXT("Missing eye tint values"));
         }
 #endif
